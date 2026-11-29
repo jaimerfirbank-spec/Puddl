@@ -1516,7 +1516,7 @@ let TIMELINE_ON=false;
 const _focusHidden=new Set();            // Focus view: everything further than the chosen number of steps from one item
 let FOCUS_VIEW=null;                     // {id,depth,shown} while Focus is on
 const _dateHidden=new Set();              // map's own node fields: [{id,name}] — values live in node.customFields[id]
-let SIZE_BY_CONNECTIONS=false;   // true whenever SIZE_BY is set (kept for the radius refresh logic)
+let SIZE_BY_CONNECTIONS=true;   // true whenever SIZE_BY is set (kept for the radius refresh logic)
 let SIMPLE_MODE='auto';          // 'auto' | 'on' | 'off' — fast square drawing for big maps
 const SIMPLE_THRESHOLD=600;
 const THIN_LINES_AT=300;          // from this many nodes, lines are drawn fine (widths scaled by strength)
@@ -1617,7 +1617,8 @@ function syncLegendVisibility(){
   }
 }      // nodes at which 'auto' switches to simple drawing
 let _simpleNow=false;
-let SIZE_BY='';                  // '' | 'connections' | 'field:<id>'
+let SIZE_BY='auto';              // 'auto' | '' (off) | 'connections' | 'betweenness' | 'field:<id>'
+const SIZE_AUTO_MAX=200;         // 'auto' sizes by connections below this many nodes, uniform at or above
 let COLOUR_BY='';                // '' | 'connections' | 'field:<id>'
 let _degCache=null;             // node id -> connection count, rebuilt each frame
 let showNodeLabels=true;
@@ -6901,8 +6902,12 @@ function _measure(n,key){
   return null;
 }
 function sizeScale(n){
-  if(SIZE_BY==='connections') return connectionScale(n);
-  const t=_measure(n,SIZE_BY); return t===null?1:1+1.6*t;
+  // 'auto' means size by connections, but only while the map is small enough to read;
+  // past SIZE_AUTO_MAX nodes it falls back to uniform size.
+  const mode=(SIZE_BY==='auto')?(nodes.length<SIZE_AUTO_MAX?'connections':''):SIZE_BY;
+  if(!mode) return 1;
+  if(mode==='connections') return connectionScale(n);
+  const t=_measure(n,mode); return t===null?1:1+1.6*t;
 }
 const HEAT_STOPS=['#FDE7D3','#FDBE85','#F68D4E','#D9531E','#9A2F0C'];
 const CAT_PALETTE=['#7FB3E6','#F4A261','#8BD3A6','#F28B9B','#B39DDB','#F6D06F','#6CC5C0','#D4A373','#9AA8BC','#E78AC3'];
