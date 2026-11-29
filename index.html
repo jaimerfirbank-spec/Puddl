@@ -10081,8 +10081,10 @@ function stretchToScreen(){
   return k;
 }
 
-function rearrangeLayout(){
-  if(nodes.length<2) return;
+// The full tidy: seed by groups, settle, fan each hub's leaves into an arc, space
+// everything out and push lines off unrelated nodes. Used by Auto-arrange and by a
+// fresh build so a newly imported map already reads as clean hub-and-spoke.
+function _arrangeAll(){
   layoutImportedNodes(nodes.slice());
   untangleLayout(350);
   fanSingleConnections();
@@ -10090,6 +10092,10 @@ function rearrangeLayout(){
   stretchToScreen();
   clearLinesOffNodes(26);
   resolveOverlaps({silent:true,labelAware:true});
+}
+function rearrangeLayout(){
+  if(nodes.length<2) return;
+  _arrangeAll();
   addLog('auto-arranged layout');
   saveState(); markUnsaved(); draw();
   if(typeof fitAll==='function') fitAll();
@@ -10345,7 +10351,10 @@ function confirmImport(){
   const mergedNodeCount=toUpdate.filter(u=>u.isMerge).length;
   if(mergedNodeCount) parts.push(`${mergedNodeCount} node${mergedNodeCount!==1?'s':''} identified as same`);
   const msg=parts.length?parts.join(', ')+'.':'Nothing new to import.';
-  if(added){ layoutImportedNodes(nodes.slice(nodes.length-added)); untangleLayout(350); resolveOverlaps({silent:true}); }
+  if(added){
+    if(nodes.length===added){ _arrangeAll(); }  // whole map is new: full tidy, fanned hub-and-spoke
+    else { layoutImportedNodes(nodes.slice(nodes.length-added)); untangleLayout(350); resolveOverlaps({silent:true}); }  // adding to an existing map: lay out only the new nodes
+  }
   const autoCluster=document.getElementById('import-auto-cluster');
   if(autoCluster&&autoCluster.checked) autoClusterMap('radial');
   if(added||connsAdded||mergedCount||mergedNodeCount||changedCount||missingCount||backCount||_linkNow){
