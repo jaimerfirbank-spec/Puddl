@@ -9969,6 +9969,44 @@ function tidyLayout(){
 // Gather everything that connects to one thing only into a fan around whatever it connects to,
 // pointing away from that node's other links. A hub and its dependents then read as one group,
 // and the long lines that used to reach across the map disappear with them.
+// Push hubs (nodes that have their own fan of single-connection leaves) far enough
+// apart that each hub's fan gets a clear patch and neighbouring fans don't overlap.
+// Run before fanSingleConnections, which then fans the leaves into the cleared space.
+function spreadHubs(){
+  if(nodes.length<4) return;
+  const byId=new Map(nodes.map(n=>[n.id,n]));
+  const deg=new Map(nodes.map(n=>[n.id,0])), nb=new Map(nodes.map(n=>[n.id,[]]));
+  edges.forEach(e=>{
+    const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
+    if(a===b||!byId.has(a)||!byId.has(b)) return;
+    deg.set(a,deg.get(a)+1); deg.set(b,deg.get(b)+1); nb.get(a).push(b); nb.get(b).push(a);
+  });
+  const hubs=[];
+  nodes.forEach(n=>{
+    if(deg.get(n.id)<2) return;
+    const leaves=nb.get(n.id).filter(id=>deg.get(id)===1&&byId.get(id)&&byId.get(id).type!=='centre');
+    if(!leaves.length) return;
+    const k=leaves.length, pr=_layoutR(n), lr=Math.max(...leaves.map(id=>_layoutR(byId.get(id))));
+    // Match fanSingleConnections' radius, so the territory equals the fan's real reach
+    const spread=Math.min(Math.PI*1.45,0.5*k+0.45), step=k>1?spread/(k-1):0;
+    const need=k>1?(2*lr+NODE_BREATHING)/(2*Math.sin(Math.max(step,0.1)/2)):0;
+    const R=Math.max(pr+lr+NODE_BREATHING,need);
+    hubs.push({n,terr:R+lr});
+  });
+  if(hubs.length<2) return;
+  for(let iter=0;iter<80;iter++){
+    let moved=false;
+    for(let i=0;i<hubs.length;i++) for(let j=i+1;j<hubs.length;j++){
+      const A=hubs[i],B=hubs[j];
+      let dx=B.n.x-A.n.x, dy=B.n.y-A.n.y, d=Math.hypot(dx,dy)||0.01;
+      const want=A.terr+B.terr+NODE_BREATHING*1.5;
+      if(d<want){ const push=(want-d)/2, ux=dx/d, uy=dy/d;
+        A.n.x-=ux*push; A.n.y-=uy*push; B.n.x+=ux*push; B.n.y+=uy*push; moved=true; }
+    }
+    if(!moved) break;
+  }
+  hubs.forEach(h=>{ h.n.fx=h.n.x; h.n.fy=h.n.y; h.n.vx=0; h.n.vy=0; });
+}
 function fanSingleConnections(){
   if(nodes.length<3) return 0;
   const byId=new Map(nodes.map(n=>[n.id,n]));
@@ -10087,6 +10125,7 @@ function stretchToScreen(){
 function _arrangeAll(){
   layoutImportedNodes(nodes.slice());
   untangleLayout(350);
+  spreadHubs();
   fanSingleConnections();
   resolveOverlaps({silent:true,labelAware:true});
   stretchToScreen();
