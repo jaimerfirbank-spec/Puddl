@@ -22,3 +22,20 @@ Last updated: 28 Nov 2026. Keep this short. Update it at the end of a working se
 ## Notes
 - Planning/strategy lives in the "Puddle" Project in normal Claude, not here. Dev state only. No council content, no secrets.
 - Puddle is desktop only (small-screen gate), so no mobile perf worry.
+
+## Planned (not built): Saved Views
+Named snapshots of how the map is filtered and shown, so a user returns to a slice in one click ("health and housing", "our partners", a focused node). Build on existing filter/focus/display state; no new analysis.
+
+A view captures (all state already exists): search text + the multi-select filters (cat/area/tag/member/conn-type via msSelected), CONN_MIN/MAX, DATE_FROM/DATE_TO; MAP_FOCUS (and Focus mode); COLOUR_BY, SIZE_BY, LABEL_THIN, SIMPLE_MODE, theme; optional camera (zoom, panX, panY).
+
+Storage: a `savedViews=[]` array, serialised in snap() + restored in restoreSnap(), exactly like `savedPresentations` (same pattern, same place). Each view: `{id, name, createdAt, filters:{...}, display:{...}, focus, camera?}`. So views ride inside the map and are shared with the team by default (personal views would need separate storage — defer).
+
+Apply a view = set those globals from the saved object, then applyFilters()/draw() (reuse clearSearch + applyFilters paths). Save current = read the same globals into a view object.
+
+UI: mirror the saved-presentations modal/dropdown (openSavedPresentations is the template). A "Views" control near Search/filter: list of views (click to apply), Save current view, rename, delete. Optional "set as default view" that applies on map open.
+
+Edge cases: a view's filter may reference a deleted category/tag/node or a focus node that's gone — apply what still exists, ignore the rest, don't error (filters already tolerate this). Applying a view is not a map-data change, so it should not markUnsaved for the content, but saving/renaming/deleting a view does (it changes the stored list).
+
+Effort: small-to-medium. The state and the save/restore pattern already exist; most of the work is the capture/apply helpers and a modest UI.
+
+Open decisions for Jaime: (1) include camera framing in a view, or filters/focus/display only? (2) allow a default view that opens with the map? (3) team-shared views only to start, or personal too?
