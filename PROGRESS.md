@@ -39,3 +39,8 @@ Edge cases: a view's filter may reference a deleted category/tag/node or a focus
 Effort: small-to-medium. The state and the save/restore pattern already exist; most of the work is the capture/apply helpers and a modest UI.
 
 Open decisions for Jaime: (1) include camera framing in a view, or filters/focus/display only? (2) allow a default view that opens with the map? (3) team-shared views only to start, or personal too?
+
+### Saved Views — refinement (seed + edit model)
+A view's membership is a rule PLUS manual edits, not one or the other. Store: the rule (filter/focus), an explicit `added` set and a `removed` set. On apply: nodes = rule result, plus `added`, minus `removed`. So a user seeds a selection fast (filter or lasso), then clicks individual nodes in/out to fine-tune, including unconnected nodes or a single branch.
+- Two behaviours to offer: "live" (rule keeps pulling in new matching nodes as the map grows, minus removed) — the default; and "freeze" (flatten to the exact node set at save time, won't change) — for pinned/funder reports.
+- Editing the selection by clicking in/out depends on the lasso + multi-select tools (Codex backlog). Rule-only views can ship before that; seed+edit comes once selection tools exist.
