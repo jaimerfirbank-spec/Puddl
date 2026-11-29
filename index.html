@@ -1545,6 +1545,7 @@ body.share-mode #present-exit{display:none !important;}
     <span id="sel-bar-count" style="margin-right:2px;">No nodes selected</span>
     <button onclick="selectFiltered()" title="Select everything the current filter shows" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">In filter</button>
     <button onclick="selectConnectedGrow()" title="Add everything the selected nodes connect to" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Grow</button>
+    <button onclick="isolateSelection()" title="Show only these nodes and scope At a glance to them" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Isolate</button>
     <button onclick="saveSelectionAsView()" title="Save this selection as a view" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Save as view</button>
     <button onclick="clearSelection()" title="Clear selection (Esc)" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Clear</button>
   </div>
@@ -4963,6 +4964,7 @@ function focusOnNode(id,depth){
 function _focusRecompute(){
   _focusHidden.clear();
   if(!FOCUS_VIEW) return;
+  if(FOCUS_VIEW.set){ const ids=new Set(FOCUS_VIEW.ids||[]); nodes.forEach(n=>{ if(!ids.has(n.id)) _focusHidden.add(n.id); }); FOCUS_VIEW.shown=nodes.length-_focusHidden.size; return; }
   const adj=new Map();
   const link=(a,b)=>{ if(!adj.has(a)) adj.set(a,[]); adj.get(a).push(b); };
   edges.forEach(e=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; link(a,b); link(b,a); });
@@ -4992,8 +4994,28 @@ function focusStep(delta){
 }
 function exitFocusMode(){
   if(!FOCUS_VIEW) return;
+  const wasSet=!!FOCUS_VIEW.set;
   FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar();
+  if(wasSet){ highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear(); if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen(); }
   fitAll();
+}
+// Isolate an explicit set of nodes: hide the rest, and scope the At-a-glance insights to just these.
+function _isolateNodeSet(ids){
+  const idset=new Set((ids||[]).filter(id=>nodes.some(n=>n.id===id)));
+  if(!idset.size){ showStatus('None of those nodes are on the map any more.'); return; }
+  FOCUS_VIEW={set:true, ids:[...idset], shown:idset.size};
+  _focusHidden.clear(); nodes.forEach(n=>{ if(!idset.has(n.id)) _focusHidden.add(n.id); });
+  highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  idset.forEach(id=>highlightIds.add(id));
+  edges.forEach((e,i)=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; if(idset.has(a)&&idset.has(b)) highlightEdges.add(i); });
+  _focusViewBar();
+  if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  _focusFit();
+}
+function isolateSelection(){
+  if(!selectedIds.size){ showStatus('Select some nodes first.'); return; }
+  _isolateNodeSet([...selectedIds]);
+  showStatus('Showing only your selection. At a glance now covers just these. "Show everything" brings the rest back.');
 }
 function _focusViewBar(){
   const area=document.getElementById('canvas-area'); if(!area) return;
@@ -5003,6 +5025,10 @@ function _focusViewBar(){
     bar=document.createElement('div'); bar.id='focus-bar';
     bar.style.cssText='position:absolute;top:calc(12px + var(--demo-banner-offset,0px));max-width:calc(100% - 240px);left:50%;transform:translateX(-50%);z-index:17;display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:var(--shadow-lg);padding:6px 8px 6px 12px;font-size:12px;color:var(--ink);max-width:calc(100% - 200px);white-space:nowrap;font-family:\'DM Sans\',sans-serif;';
     area.appendChild(bar);
+  }
+  if(FOCUS_VIEW.set){
+    bar.innerHTML=`<span style="font-weight:700;">Showing selection</span><span style="color:var(--ink-h);">${FOCUS_VIEW.shown} of ${nodes.length} shown</span><button onclick="exitFocusMode()" style="height:26px;padding:0 9px;font-size:11.5px;">Show everything</button>`;
+    bar.style.display='flex'; return;
   }
   const n=nodes.find(x=>x.id===FOCUS_VIEW.id), d=FOCUS_VIEW.depth;
   const btn='height:26px;padding:0 9px;font-size:11.5px;';
@@ -5016,7 +5042,7 @@ function _focusViewBar(){
 (function(){
   document.addEventListener('puddl-focus-reset',function(){ _focusViewBar(); });
   // Searching for, or lighting up, something that Focus is hiding would otherwise do nothing you can see
-  document.addEventListener('puddl-nodepicked',function(e){ if(FOCUS_VIEW&&_focusHidden.has(e.detail)) focusOnNode(e.detail,FOCUS_VIEW.depth); });
+  document.addEventListener('puddl-nodepicked',function(e){ if(FOCUS_VIEW&&!FOCUS_VIEW.set&&_focusHidden.has(e.detail)) focusOnNode(e.detail,FOCUS_VIEW.depth); });
   document.addEventListener('puddl-lit',function(){ if(FOCUS_VIEW&&[...highlightIds].some(id=>_focusHidden.has(id))) exitFocusMode(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&FOCUS_VIEW&&!document.querySelector('#import-modal-bg:not(.hidden)')) exitFocusMode(); });
 })();
@@ -5177,7 +5203,7 @@ function captureSavedView(name){
   };
 }
 function saveCurrentView(){
-  const name=(prompt('Name this view:','')||'').trim();
+  const name=(prompt('Name this view:', 'Saved view '+(savedViews.length+1))||'').trim();
   if(!name) return;
   savedViews.push(captureSavedView(name));
   renderSavedViews(); saveState(); markUnsaved();
@@ -5204,13 +5230,12 @@ function applySavedView(id){
   if(typeof applyFilters==='function') applyFilters();
   // Hand-picked views carry an explicit node set: show just those, dim the rest, and keep them selected so the set is editable
   if(v.nodeIds && v.nodeIds.length){
-    const idset=new Set(v.nodeIds.filter(id=>nodes.some(n=>n.id===id)));
-    highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
-    idset.forEach(id=>highlightIds.add(id));
-    edges.forEach((e,i)=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; if(idset.has(a)&&idset.has(b)) highlightEdges.add(i); });
-    selectedIds=new Set(idset);
+    // A hand-picked view shows only its nodes and scopes At a glance to them
+    selectedIds=new Set(v.nodeIds.filter(id=>nodes.some(n=>n.id===id)));
+    _isolateNodeSet([...selectedIds]);
+  } else {
+    if(typeof fitAll==='function') fitAll();
   }
-  if(typeof fitAll==='function') fitAll();
   showStatus('View "'+(v.name||'')+'" applied.');
 }
 function renameSavedView(id){

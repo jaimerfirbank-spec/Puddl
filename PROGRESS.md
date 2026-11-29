@@ -48,3 +48,6 @@ A view's membership is a rule PLUS manual edits, not one or the other. Store: th
 ## Done: lasso / multi-select (rectangle, add + subtract)
 Select mode (toolbar button): drag a box to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
 Next on this thread: wire selection into Saved Views (save selection as a view, add/remove selected from a view) for the seed+edit model; and the logic selectors "select connected from here" and "select everything in the current filter".
+
+## Done: isolate a selection into a sectional view (+ scoped insights)
+Select mode now has an "Isolate" button: it hides every node outside the selection (reusing the Focus engine's _focusHidden) so you see only that section, and it scopes At a glance / Insights to just those nodes (computeInsights already pools on highlightIds, which isolate sets to the selection). A "Showing selection — N of M shown — Show everything" bar exits it. Saved hand-picked views now isolate on apply (show only those nodes, scoped insights) instead of dimming. Save view prompt defaults to "Saved view N".
