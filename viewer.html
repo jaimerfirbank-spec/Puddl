@@ -1344,8 +1344,11 @@ body.share-mode #present-exit{display:none !important;}
   </div>
 
   <!-- Map info bar -->
-  <div id="sel-bar" style="display:none;position:absolute;bottom:44px;left:50%;transform:translateX(-50%);align-items:center;gap:10px;padding:7px 10px 7px 14px;background:var(--ink);color:var(--surf);border-radius:999px;box-shadow:var(--shadow-lg);z-index:30;font-family:'DM Sans',sans-serif;font-size:12px;">
-    <span id="sel-bar-count">0 nodes selected</span>
+  <div id="sel-bar" style="display:none;position:absolute;bottom:44px;left:50%;transform:translateX(-50%);align-items:center;gap:8px;padding:7px 9px 7px 14px;background:var(--ink);color:var(--surf);border-radius:999px;box-shadow:var(--shadow-lg);z-index:30;font-family:'DM Sans',sans-serif;font-size:12px;white-space:nowrap;">
+    <span id="sel-bar-count" style="margin-right:2px;">No nodes selected</span>
+    
+    
+    
     
   </div>
   <div id="map-info-bar" style="position:absolute;bottom:0;left:0;right:0;padding:6px 16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--txt-m);z-index:10;">
@@ -3413,7 +3416,8 @@ function captureSavedView(name){
       'conn-type-filter':(typeof getMsValues==='function'&&msSelected['conn-type-filter'])?getMsValues('conn-type-filter'):[]
     },
     connMin:CONN_MIN, connMax:CONN_MAX, dateFrom:DATE_FROM, dateTo:DATE_TO,
-    colourBy:COLOUR_BY, sizeBy:SIZE_BY
+    colourBy:COLOUR_BY, sizeBy:SIZE_BY,
+    nodeIds:(typeof selectedIds!=='undefined'&&selectedIds.size)?[...selectedIds]:null
   };
 }
 function saveCurrentView(){
@@ -3442,6 +3446,14 @@ function applySavedView(id){
   if(v.colourBy!==undefined && typeof setColourBy==='function'){ const cs=document.getElementById('settings-colour-by'); if(cs) cs.value=v.colourBy; setColourBy(v.colourBy); }
   if(v.sizeBy!==undefined && typeof setSizeBy==='function'){ const ss=document.getElementById('settings-size-by'); if(ss) ss.value=v.sizeBy; setSizeBy(v.sizeBy); }
   if(typeof applyFilters==='function') applyFilters();
+  // Hand-picked views carry an explicit node set: show just those, dim the rest, and keep them selected so the set is editable
+  if(v.nodeIds && v.nodeIds.length){
+    const idset=new Set(v.nodeIds.filter(id=>nodes.some(n=>n.id===id)));
+    highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+    idset.forEach(id=>highlightIds.add(id));
+    edges.forEach((e,i)=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; if(idset.has(a)&&idset.has(b)) highlightEdges.add(i); });
+    selectedIds=new Set(idset);
+  }
   if(typeof fitAll==='function') fitAll();
   showStatus('View "'+(v.name||'')+'" applied.');
 }
