@@ -2995,6 +2995,11 @@ let EDGE_GRADIENT=false;         // fade each plain line from one end's colour t
 let EDGE_CURVE=0.2;              // how much a connection bows, as a share of its length (Kumu-style arcs: longer lines sweep more)
 let EDGE_OPACITY=0.8;            // how solid ordinary connections are; lit-up ones are always full
 function _curveOffset(dist){ return MAP_TYPE==='argument'?0:dist*EDGE_CURVE; }
+// Every connection bows the same way around the map's centre, so the curves read
+// as one uniform swirl instead of bending toward each other, which also cuts crossings.
+let _arcCx=0,_arcCy=0;
+function _updateArcCentre(){ let sx=0,sy=0,n=nodes.length||1; for(let i=0;i<nodes.length;i++){ sx+=nodes[i].x; sy+=nodes[i].y; } _arcCx=sx/n; _arcCy=sy/n; }
+function _arcSign(a,b){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; return ((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; }
 let EDGE_COLOUR_BY_STRENGTH=false; // when on, connections draw in their strength's colour
 function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
@@ -3456,6 +3461,7 @@ function edgeIndexAt(sx,sy){
   // Returns the index of the closest edge curve under the pointer.
   const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom;
   const thresh=8/zoom;
+  _updateArcCentre();
   for(let i=0;i<edges.length;i++){
     const e=edges[i];
     const a=typeof e.source==='object'?e.source:nodes.find(n=>n.id===e.source);
@@ -3464,8 +3470,9 @@ function edgeIndexAt(sx,sy){
     if(_focusHidden.size&&(_focusHidden.has(a.id)||_focusHidden.has(b.id))) continue;
     const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
     const curve=_curveOffset(dist);
-    const mx=(a.x+b.x)/2-dy/dist*curve;
-    const my=(a.y+b.y)/2+dx/dist*curve;
+    const s=_arcSign(a,b);
+    const mx=(a.x+b.x)/2-s*dy/dist*curve;
+    const my=(a.y+b.y)/2+s*dx/dist*curve;
     // Sample points along the quadratic bezier
     for(let t=0;t<=1;t+=0.05){
       const qx=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x;
@@ -3895,6 +3902,7 @@ function setSimpleMode(v){
 // ── Draw ──────────────────────────────────────────────────────────────────────
 function draw(){
   refreshClusterCache();
+  _updateArcCentre();
   if((_pinnedLoops.size||_insightFocus)&&_pinEdgeSig!==edges.length) refreshLoopPins();
   _lblBoxCache=new Map();
   _checkLegend();
@@ -4102,8 +4110,9 @@ function draw(){
     } else if(_arc){
       mx=_arc.x; my=_arc.y;
     } else {
-      mx=(ap.x+bp.x)/2-dy/dist*curve;
-      my=(ap.y+bp.y)/2+dx/dist*curve;
+      const s=_arcSign(a,b);
+      mx=(ap.x+bp.x)/2-s*dy/dist*curve;
+      my=(ap.y+bp.y)/2+s*dx/dist*curve;
     }
 
     ctx.save();
@@ -11584,13 +11593,15 @@ canvas.addEventListener('click',e=>{
   if(mode==='delconn'){
     const wx=(e.offsetX-panX)/zoom,wy=(e.offsetY-panY)/zoom;
     let best=null,bestD=14/zoom;
+    _updateArcCentre();
     edges.forEach((ed,i)=>{
       const a=typeof ed.source==='object'?ed.source:nodes.find(n=>n.id===ed.source);
       const b=typeof ed.target==='object'?ed.target:nodes.find(n=>n.id===ed.target);
       if(!a||!b) return;
       const dx=b.x-a.x,dy=b.y-a.y,dist=Math.sqrt(dx*dx+dy*dy)||1;
       const curve=_curveOffset(dist);
-      const mx=(a.x+b.x)/2-dy/dist*curve,my=(a.y+b.y)/2+dx/dist*curve;
+      const s=_arcSign(a,b);
+      const mx=(a.x+b.x)/2-s*dy/dist*curve,my=(a.y+b.y)/2+s*dx/dist*curve;
       for(let t=0;t<=1;t+=0.04){
         const qx=(1-t)**2*a.x+2*(1-t)*t*mx+t*t*b.x;
         const qy=(1-t)**2*a.y+2*(1-t)*t*my+t*t*b.y;
