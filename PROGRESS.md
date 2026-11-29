@@ -44,3 +44,7 @@ Open decisions for Jaime: (1) include camera framing in a view, or filters/focus
 A view's membership is a rule PLUS manual edits, not one or the other. Store: the rule (filter/focus), an explicit `added` set and a `removed` set. On apply: nodes = rule result, plus `added`, minus `removed`. So a user seeds a selection fast (filter or lasso), then clicks individual nodes in/out to fine-tune, including unconnected nodes or a single branch.
 - Two behaviours to offer: "live" (rule keeps pulling in new matching nodes as the map grows, minus removed) — the default; and "freeze" (flatten to the exact node set at save time, won't change) — for pinned/funder reports.
 - Editing the selection by clicking in/out depends on the lasso + multi-select tools (Codex backlog). Rule-only views can ship before that; seed+edit comes once selection tools exist.
+
+## Done: lasso / multi-select (rectangle, add + subtract)
+Select mode (toolbar button): drag a box to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
+Next on this thread: wire selection into Saved Views (save selection as a view, add/remove selected from a view) for the seed+edit model; and the logic selectors "select connected from here" and "select everything in the current filter".
