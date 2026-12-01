@@ -51,3 +51,6 @@ Next on this thread: wire selection into Saved Views (save selection as a view, 
 
 ## Done: isolate a selection into a sectional view (+ scoped insights)
 Select mode now has an "Isolate" button: it hides every node outside the selection (reusing the Focus engine's _focusHidden) so you see only that section, and it scopes At a glance / Insights to just those nodes (computeInsights already pools on highlightIds, which isolate sets to the selection). A "Showing selection — N of M shown — Show everything" bar exits it. Saved hand-picked views now isolate on apply (show only those nodes, scoped insights) instead of dimming. Save view prompt defaults to "Saved view N".
+
+## Decision: photo-to-map lives under "Lens"
+The photo-to-map workflow (capture -> read -> review/fix the found nodes -> import) will be housed under the "Lens" name, not a new "Focus" section. "Focus" is already a live map feature (focus-on-node; Isolate reuses its engine and bar), so reusing that word would confuse. "Puddle Lens" is already Codex's name for the phone capture, so the whole photo workflow sits there. Not built yet; photo-to-map (#13) and Puddle Lens (#16) remain unfinished Codex drafts.
