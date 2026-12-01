@@ -3103,13 +3103,13 @@ function draw(){
     selectedIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(!n) return; const d=nodeDims(n); ctx.beginPath(); ctx.arc(n.x,n.y,(d.r||40)+6/zoom,0,Math.PI*2); ctx.stroke(); });
     ctx.restore();
   }
-  if(marquee){
-    const x0=(Math.min(marquee.sx0,marquee.sx1)-panX)/zoom, y0=(Math.min(marquee.sy0,marquee.sy1)-panY)/zoom;
-    const x1=(Math.max(marquee.sx0,marquee.sx1)-panX)/zoom, y1=(Math.max(marquee.sy0,marquee.sy1)-panY)/zoom;
+  if(marquee && marquee.pts && marquee.pts.length){
     ctx.save();
     ctx.strokeStyle=marquee.sub?'#DC2626':'#2563EB'; ctx.fillStyle=marquee.sub?'rgba(220,38,38,0.08)':'rgba(37,99,235,0.08)';
-    ctx.lineWidth=1.5/zoom; ctx.setLineDash([5/zoom,3/zoom]);
-    ctx.fillRect(x0,y0,x1-x0,y1-y0); ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+    ctx.lineWidth=1.5/zoom; ctx.setLineDash([5/zoom,3/zoom]); ctx.lineJoin='round';
+    ctx.beginPath();
+    marquee.pts.forEach((pt,i)=>{ const wx=(pt[0]-panX)/zoom, wy=(pt[1]-panY)/zoom; if(i===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 

@@ -1178,7 +1178,7 @@ body.share-mode #present-exit{display:none !important;}
     <button class="active" id="btn-move" onclick="setMode('move')" title="Drag nodes to move them. Hold Shift while dragging to bring its connected nodes too.">↖ Move</button>
     <button id="btn-connect" onclick="setMode('connect')">⟶ Connect</button>
     <button id="btn-delconn" onclick="setMode('delconn')">✕ Edit link</button>
-    <button id="btn-select" onclick="setMode('select')" title="Select multiple nodes: drag a box to add, Alt-drag to remove, click a node to toggle it. Drag a selected node to move the whole group.">▦ Select</button>
+    <button id="btn-select" onclick="setMode('select')" title="Select multiple nodes: draw a loop around them to add, Alt-draw to remove, click a node to toggle it. Drag a selected node to move the whole group.">▦ Select</button>
     <div class="dd-wrap">
       <button id="btn-menu-layout" onclick="syncTreeBtn();toggleMenu('menu-layout',event)" title="Spacing and arranging">Layout ▾</button>
       <div class="dd-menu" id="menu-layout">
@@ -4740,13 +4740,13 @@ function draw(){
     selectedIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(!n) return; const d=nodeDims(n); ctx.beginPath(); ctx.arc(n.x,n.y,(d.r||40)+6/zoom,0,Math.PI*2); ctx.stroke(); });
     ctx.restore();
   }
-  if(marquee){
-    const x0=(Math.min(marquee.sx0,marquee.sx1)-panX)/zoom, y0=(Math.min(marquee.sy0,marquee.sy1)-panY)/zoom;
-    const x1=(Math.max(marquee.sx0,marquee.sx1)-panX)/zoom, y1=(Math.max(marquee.sy0,marquee.sy1)-panY)/zoom;
+  if(marquee && marquee.pts && marquee.pts.length){
     ctx.save();
     ctx.strokeStyle=marquee.sub?'#DC2626':'#2563EB'; ctx.fillStyle=marquee.sub?'rgba(220,38,38,0.08)':'rgba(37,99,235,0.08)';
-    ctx.lineWidth=1.5/zoom; ctx.setLineDash([5/zoom,3/zoom]);
-    ctx.fillRect(x0,y0,x1-x0,y1-y0); ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+    ctx.lineWidth=1.5/zoom; ctx.setLineDash([5/zoom,3/zoom]); ctx.lineJoin='round';
+    ctx.beginPath();
+    marquee.pts.forEach((pt,i)=>{ const wx=(pt[0]-panX)/zoom, wy=(pt[1]-panY)/zoom; if(i===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
@@ -4755,6 +4755,14 @@ function draw(){
   updateColourLegend();
 }
 function clearSelection(){ selectedIds.clear(); _afterSelectionChange(); draw(); }
+function _pointInPoly(px,py,pts){
+  let inside=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const xi=pts[i][0],yi=pts[i][1],xj=pts[j][0],yj=pts[j][1];
+    if(((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/((yj-yi)||1e-9)+xi)) inside=!inside;
+  }
+  return inside;
+}
 function _afterSelectionChange(){
   const bar=document.getElementById('sel-bar'); if(!bar) return;
   if(mode==='select'){
@@ -10825,7 +10833,7 @@ function setMode(m){
   ['move','connect','delconn','loop','select'].forEach(x=>{const b=document.getElementById('btn-'+x);if(b)b.classList.remove('active');});
   const b=document.getElementById('btn-'+m);if(b)b.classList.add('active');
   canvas.style.cursor=(m==='move'||m==='select')?'default':'crosshair';
-  if(m==='select'){ showStatus('Drag a box to select. Alt-drag removes. Click a node to add or remove. Drag a selected node to move the group. Esc clears.'); if(typeof _afterSelectionChange==='function') _afterSelectionChange(); }
+  if(m==='select'){ showStatus('Draw a loop around nodes to select. Alt-draw removes. Click a node to add or remove. Drag a selected node to move the group. Esc clears.'); if(typeof _afterSelectionChange==='function') _afterSelectionChange(); }
   // Loop panel visibility
   const lp=document.getElementById('loop-panel');
   if(m==='loop'){
@@ -11568,13 +11576,13 @@ canvas.addEventListener('mousedown',e=>{
   } else if(mode==='select'){
     const n=nodeAt(e.offsetX,e.offsetY);
     if(n){ selDrag={nodeId:n.id,startSX:e.offsetX,startSY:e.offsetY,moved:false,init:null}; }
-    else { marquee={sx0:e.offsetX,sy0:e.offsetY,sx1:e.offsetX,sy1:e.offsetY,sub:e.altKey}; }
+    else { marquee={pts:[[e.offsetX,e.offsetY]], sub:e.altKey}; }   // freehand lasso
   }
 });
 
 canvas.addEventListener('mousemove',e=>{
   lastMouse={x:e.offsetX,y:e.offsetY};
-  if(marquee){ marquee.sx1=e.offsetX; marquee.sy1=e.offsetY; draw(); return; }
+  if(marquee){ marquee.pts.push([e.offsetX,e.offsetY]); draw(); return; }
   if(selDrag){
     if(!selDrag.moved && (Math.abs(e.offsetX-selDrag.startSX)>3||Math.abs(e.offsetY-selDrag.startSY)>3)){
       selDrag.moved=true;
@@ -11688,11 +11696,10 @@ canvas.addEventListener('mousemove',e=>{
 
 canvas.addEventListener('mouseup',e=>{
   if(marquee){
-    const movedBox=Math.abs(marquee.sx1-marquee.sx0)>3||Math.abs(marquee.sy1-marquee.sy0)>3;
-    if(movedBox){
-      const x0=Math.min(marquee.sx0,marquee.sx1), y0=Math.min(marquee.sy0,marquee.sy1), x1=Math.max(marquee.sx0,marquee.sx1), y1=Math.max(marquee.sy0,marquee.sy1);
-      nodes.forEach(n=>{ const sx=n.x*zoom+panX, sy=n.y*zoom+panY; if(sx>=x0&&sx<=x1&&sy>=y0&&sy<=y1){ if(marquee.sub) selectedIds.delete(n.id); else selectedIds.add(n.id); } });
-    } else { selectedIds.clear(); }   // a plain click on empty space clears
+    const pts=marquee.pts;
+    if(pts.length>=3){
+      nodes.forEach(n=>{ const sx=n.x*zoom+panX, sy=n.y*zoom+panY; if(_pointInPoly(sx,sy,pts)){ if(marquee.sub) selectedIds.delete(n.id); else selectedIds.add(n.id); } });
+    } else { selectedIds.clear(); }   // a tap on empty space clears
     marquee=null; _afterSelectionChange(); draw(); return;
   }
   if(selDrag){
