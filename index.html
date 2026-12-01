@@ -18649,6 +18649,11 @@ function cloudEnsureModal(){
         '<span id="cloud-maps-count" style="font-size:12px;color:var(--ink-m);"></span>' +
       '</div>' +
       '<p style="color:var(--ink-m);margin:6px 0 18px 0;font-size:13px;">Saved to your account. They open on any computer you sign in from.</p>' +
+      '<div id="cloud-maps-bulk" style="display:none;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;border:1px solid var(--bdr);border-radius:var(--radius);background:var(--surf-2);">' +
+        '<span id="cloud-maps-bulk-n" style="font-size:12px;color:var(--ink);flex:1;"></span>' +
+        '<button type="button" onclick="deleteSelectedMaps()" style="padding:6px 10px;background:none;border:1px solid var(--coral-t);color:var(--coral-t);border-radius:var(--radius);font-family:inherit;font-size:12px;cursor:pointer;">Delete selected</button>' +
+        '<button type="button" onclick="clearMapSelection()" style="padding:6px 10px;background:none;border:1px solid var(--bdr);color:var(--ink-m);border-radius:var(--radius);font-family:inherit;font-size:12px;cursor:pointer;">Clear</button>' +
+      '</div>' +
       '<div id="cloud-maps-list" style="overflow-y:auto;flex:1;min-height:60px;"></div>' +
       '<div style="display:flex;gap:10px;margin-top:18px;">' +
         '<button type="button" id="cloud-newmap-btn" onclick="cloudNewMap()" style="flex:1;padding:10px;background:var(--accent-2);color:#fff;border:none;border-radius:var(--radius);font-family:inherit;font-weight:600;cursor:pointer;font-size:14px;">Start a new map</button>' +
@@ -18792,11 +18797,74 @@ async function openTeamPanel(){
 function cloudCloseModal(){
   const bg = document.getElementById('cloud-maps-bg');
   if (bg) bg.style.display = 'none';
+  if (typeof clearMapSelection === 'function') clearMapSelection();
   refreshStartMaps();
+}
+
+// Deleting maps: tick several, and confirm in place next to the row rather than in a browser pop-up.
+let _mapSelIds = new Set();
+function closeInlineDelete(){
+  const old = document.querySelector('#cloud-maps-bg .inline-del');
+  if (old) old.remove();
+}
+function showInlineDelete(container, text, onYes){
+  closeInlineDelete();
+  const p = document.createElement('div');
+  p.className = 'inline-del';
+  p.style.cssText = 'border-top:1px solid #fecaca;background:#fef2f2;padding:10px;border-radius:0 0 var(--radius) var(--radius);';
+  const msg = document.createElement('div');
+  msg.style.cssText = 'font-size:12px;font-weight:700;color:#b91c1c;margin-bottom:2px;';
+  msg.textContent = text;
+  const sub = document.createElement('div');
+  sub.style.cssText = 'font-size:11px;color:#7a2222;margin-bottom:8px;';
+  sub.textContent = 'This cannot be undone.';
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;gap:8px;';
+  const yes = document.createElement('button');
+  yes.type = 'button'; yes.textContent = 'Yes, delete';
+  yes.style.cssText = 'padding:6px 12px;background:#b91c1c;color:#fff;border:none;border-radius:var(--radius);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;';
+  yes.onclick = function(){ yes.disabled = true; yes.textContent = 'Deleting...'; onYes(); };
+  const no = document.createElement('button');
+  no.type = 'button'; no.textContent = 'Cancel';
+  no.style.cssText = 'padding:6px 12px;background:none;color:#7a2222;border:1px solid #fecaca;border-radius:var(--radius);font-family:inherit;font-size:12px;cursor:pointer;';
+  no.onclick = closeInlineDelete;
+  btns.appendChild(yes); btns.appendChild(no);
+  p.appendChild(msg); p.appendChild(sub); p.appendChild(btns);
+  container.appendChild(p);
+  p.scrollIntoView({ block:'nearest' });
+}
+function updateMapSelBar(){
+  const bar = document.getElementById('cloud-maps-bulk');
+  if (!bar) return;
+  const n = _mapSelIds.size;
+  bar.style.display = n ? 'flex' : 'none';
+  const lbl = document.getElementById('cloud-maps-bulk-n');
+  if (lbl) lbl.textContent = n + (n === 1 ? ' map selected' : ' maps selected');
+  if (!n) closeInlineDelete();
+}
+function clearMapSelection(){
+  _mapSelIds.clear();
+  closeInlineDelete();
+  document.querySelectorAll('#cloud-maps-list input[type=checkbox]').forEach(function(cb){ cb.checked = false; });
+  updateMapSelBar();
+}
+async function deleteSelectedMaps(){
+  const ids = Array.from(_mapSelIds);
+  if (!ids.length) return;
+  showInlineDelete(document.getElementById('cloud-maps-bulk'), 'Delete ' + ids.length + (ids.length === 1 ? ' map?' : ' maps?'), async function(){
+    let ok = 0;
+    for (const id of ids) { if (await cloudDeleteMap(id)) ok++; }
+    _mapSelIds.clear();
+    if (typeof showStatus === 'function') showStatus(ok + (ok === 1 ? ' map deleted.' : ' maps deleted.'));
+    openMyMaps();
+  });
 }
 
 async function openMyMaps(){
   cloudEnsureModal();
+  _mapSelIds.clear();
+  closeInlineDelete();
+  updateMapSelBar();
   const bg = document.getElementById('cloud-maps-bg');
   const list = document.getElementById('cloud-maps-list');
   const newBtn = document.getElementById('cloud-newmap-btn');
@@ -18818,10 +18886,25 @@ async function openMyMaps(){
   }
   list.innerHTML = '';
   maps.forEach(function(m){
+    const item = document.createElement('div');
+    item.style.cssText = 'border:1px solid var(--bdr);border-radius:var(--radius);margin-bottom:8px;';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--bdr);border-radius:var(--radius);margin-bottom:8px;';
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px;';
+    item.appendChild(row);
     const when = new Date(m.updated_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
     const isOpen = (m.id === _cloudMapId);
+    const canDelete = (m.scope === 'personal' && m.mine) || (m.scope === 'team' && _cloudTeam && _cloudTeam.role === 'owner');
+    if (canDelete) {
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.title = 'Tick to delete several at once';
+      cb.style.cssText = 'width:16px;height:16px;flex-shrink:0;cursor:pointer;accent-color:var(--coral-t);margin:0;';
+      cb.onchange = function(){
+        if (cb.checked) _mapSelIds.add(m.id); else _mapSelIds.delete(m.id);
+        updateMapSelBar();
+      };
+      row.appendChild(cb);
+    }
     const name = document.createElement('div');
     name.style.cssText = 'flex:1;min-width:0;';
     const t = document.createElement('div');
@@ -18871,12 +18954,12 @@ async function openMyMaps(){
       if (await cloudShareMap(m.id, false)) openMyMaps();
     }));
     if (m.scope === 'team') row.appendChild(mk('History', 'See earlier versions of this map' + (cloudIsViewer() ? '' : ' and go back to one'), function(){ openMapHistory(m); }));
-    const canDelete = (m.scope === 'personal' && m.mine) || (m.scope === 'team' && _cloudTeam && _cloudTeam.role === 'owner');
-    if (canDelete) row.appendChild(mk('Delete', 'Delete this map for good', async function(){
-      if (!window.confirm('Delete "' + (m.title||'Untitled map') + '"?\n\nThis cannot be undone.')) return;
-      if (await cloudDeleteMap(m.id)) openMyMaps();
+    if (canDelete) row.appendChild(mk('Delete', 'Delete this map for good', function(){
+      showInlineDelete(item, 'Delete "' + (m.title||'Untitled map') + '"?', async function(){
+        if (await cloudDeleteMap(m.id)) openMyMaps(); else closeInlineDelete();
+      });
     }));
-    list.appendChild(row);
+    list.appendChild(item);
   });
   renderRecoveryCopies(list);
 }
