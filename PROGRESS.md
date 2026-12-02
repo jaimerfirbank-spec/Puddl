@@ -1,12 +1,14 @@
 # Puddl — where we're up to
 
-Last updated: 28 Nov 2026. Keep this short. Update it at the end of a working session ("save progress").
+Last updated: 2 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **Flow animation rebased onto current main** on branch `claude/flow-animation` (this session). Systems-map directed edges show moving dashes along the arrow direction; toolbar toggle (btn-flow-toggle), toggle-only, throttled (~22fps, auto-pauses when tab hidden or edges>400). Not a saved map property. Not merged yet — preview it, then decide on merging.
-- Phase 1b / next: persistent flow in the shared viewer (currently viewer only shows flow if toggled, and the toggle is stripped from the viewer, so effectively off there). Then node pulse on hover, then polarity interaction.
+- **`claude/flow-animation` is 23 commits ahead of main and growing. Test it and merge it before starting anything else.** Nothing on it has been tried on a real map.
+- On the branch: flow animation + speed setting; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); multi-delete and in-place confirms in Your maps.
+- Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover, then polarity interaction.
 
 ## Recently done
+- 2 Dec: multi-select tick boxes + in-place red confirms for deleting saved maps; flow speed (Slow/Normal/Fast) moved into Map Editor > Connections and saved with the map; hub fans split onto several arcs so a 30-leaf hub no longer dwarfs the map (outer radius ~1250 -> ~580).
 - Merged #81 (fold Explore, spreadsheet template) and #82 (clustering, smooth zoom, 2s hover highlight, text-only nodes, Map Editor rename) into main. Code-reviewed #82 first; Codex fixed four findings before merge (cluster-delete crash, clusterBounds guard, hidden notes in insights, edge-preview autosave).
 
 ## Branch housekeeping (still messy)
@@ -45,8 +47,8 @@ A view's membership is a rule PLUS manual edits, not one or the other. Store: th
 - Two behaviours to offer: "live" (rule keeps pulling in new matching nodes as the map grows, minus removed) — the default; and "freeze" (flatten to the exact node set at save time, won't change) — for pinned/funder reports.
 - Editing the selection by clicking in/out depends on the lasso + multi-select tools (Codex backlog). Rule-only views can ship before that; seed+edit comes once selection tools exist.
 
-## Done: lasso / multi-select (rectangle, add + subtract)
-Select mode (toolbar button): drag a box to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
+## Done: lasso / multi-select (add + subtract)
+Select mode (toolbar button): draw a lasso to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
 Next on this thread: wire selection into Saved Views (save selection as a view, add/remove selected from a view) for the seed+edit model; and the logic selectors "select connected from here" and "select everything in the current filter".
 
 ## Done: isolate a selection into a sectional view (+ scoped insights)
@@ -54,3 +56,13 @@ Select mode now has an "Isolate" button: it hides every node outside the selecti
 
 ## Decision: photo-to-map lives under "Lens"
 The photo-to-map workflow (capture -> read -> review/fix the found nodes -> import) will be housed under the "Lens" name, not a new "Focus" section. "Focus" is already a live map feature (focus-on-node; Isolate reuses its engine and bar), so reusing that word would confuse. "Puddle Lens" is already Codex's name for the phone capture, so the whole photo workflow sits there. Not built yet; photo-to-map (#13) and Puddle Lens (#16) remain unfinished Codex drafts.
+
+## Done: hub fans spread over several arcs
+A hub's single-link leaves used to sit on one arc, whose radius had to grow with every leaf added, so a 30-leaf hub drew a wheel wider than the rest of the map. `_fanPlan()` now costs a single arc against a multi-arc plan and takes whichever is smaller, staggering alternate arcs so the lines out have a gap. `spreadHubs()` uses the same plan, so reserved territory matches the fan actually drawn. Small fans are unchanged.
+
+## Still outstanding
+- Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.
+- CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
+- Open PRs: #43 (VCFS wording), and three Codex drafts — #13 photo-to-map, #16 Puddle Lens, #12 map saving.
+- Saved Views decisions still open: camera framing in a view? a default view on open? team-only or personal too?
+
