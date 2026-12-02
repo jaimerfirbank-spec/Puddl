@@ -1755,11 +1755,19 @@ function _animateHoverFocus(){
 }
 let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
 const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
+const FLOW_SPEEDS=[{name:'Normal',step:1.4,ms:45},{name:'Fast',step:2.0,ms:32},{name:'Slow',step:0.8,ms:60}]; // chosen in the Map Editor, under Connections
+let flowSpeed=0;
 function _flowShouldRun(){
   if(MAP_TYPE!=='systems') return false;
   if(typeof document!=='undefined' && document.hidden) return false;
   if(edges.length>FLOW_MAX_EDGES) return false;
   return flowAnim;
+}
+function syncFlowBtn(){
+  const b=document.getElementById('btn-flow-toggle');
+  if(!b) return;
+  b.style.opacity=flowAnim?'1':'0.45';
+  b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
 }
 let presMapOnly=false;           // hide notes: map fills the screen, controls float
 let presentationStops=[];       // [{id,panX,panY,zoom,header,subheader,body}] — the draft being built
@@ -1964,7 +1972,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -2077,6 +2085,7 @@ function restoreSnap(s,keepVersions){
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
+  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===d.flowSpeed); flowSpeed=fi<0?0:fi; syncFlowBtn(); }
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;

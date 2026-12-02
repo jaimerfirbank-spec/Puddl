@@ -2791,6 +2791,17 @@ function selectConnColour(col){
           <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line from one end's colour to the other</label>
           <button onclick="resetEdgeLook()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset the line look</button>
         </div>
+        <div style="margin-bottom:28px;">
+          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Flowing arrows</h4>
+          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">On a systems map the arrows can show movement along each connection. Switch it on with the flow button in the toolbar. This sets how fast it moves.</p>
+          <label style="display:block;font-size:12px;color:var(--ink);">Speed
+            <select id="settings-flow-speed" onchange="setFlowSpeed(this.value)" style="display:block;margin-top:6px;width:100%;height:32px;padding:0 8px;font-size:12px;font-family:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);">
+              <option value="Slow">Slow</option>
+              <option value="Normal">Normal</option>
+              <option value="Fast">Fast</option>
+            </select>
+          </label>
+        </div>
       </div>
     </div>
     
@@ -3249,6 +3260,8 @@ function _animateHoverFocus(){
 // ── Connection flow animation (systems maps). Toggle-only, throttled. ──────────
 let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
 const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
+const FLOW_SPEEDS=[{name:'Normal',step:1.4,ms:45},{name:'Fast',step:2.0,ms:32},{name:'Slow',step:0.8,ms:60}]; // chosen in the Map Editor, under Connections
+let flowSpeed=0;
 function _flowShouldRun(){
   if(MAP_TYPE!=='systems') return false;
   if(typeof document!=='undefined' && document.hidden) return false;
@@ -3259,17 +3272,35 @@ function flowTick(ts){
   _flowRaf=null;
   if(_flowShouldRun()){
     if(!ts) ts=(typeof performance!=='undefined'?performance.now():Date.now());
-    if(ts-_flowLast>=45){ _flowLast=ts; _flowPhase+=1.4; draw(); } // cap redraws so flow never hogs frames
+    const sp=FLOW_SPEEDS[flowSpeed]||FLOW_SPEEDS[0];
+    if(ts-_flowLast>=sp.ms){ _flowLast=ts; _flowPhase+=sp.step; draw(); } // cap redraws so flow never hogs frames
     _flowRaf=requestAnimationFrame(flowTick);
   } else { draw(); } // one clean frame so the moving dashes clear when flow stops
 }
 function flowEnsureRunning(){ if(!_flowRaf && _flowShouldRun()) _flowRaf=requestAnimationFrame(flowTick); }
 function toggleFlow(){
   flowAnim=!flowAnim; syncFlowBtn();
-  showStatus(flowAnim ? (MAP_TYPE==='systems'?'Connection flow on.':'Flow shows on systems maps.') : 'Connection flow off.');
+  showStatus(flowAnim
+    ? (MAP_TYPE==='systems' ? 'Connection flow on, ' + FLOW_SPEEDS[flowSpeed].name.toLowerCase() + '.' : 'Flow shows on systems maps.')
+    : 'Connection flow off.');
   flowEnsureRunning(); if(!flowAnim) draw();
 }
-function syncFlowBtn(){ const b=document.getElementById('btn-flow-toggle'); if(b) b.style.opacity=flowAnim?'1':'0.45'; }
+function syncFlowBtn(){
+  const b=document.getElementById('btn-flow-toggle');
+  if(!b) return;
+  b.style.opacity=flowAnim?'1':'0.45';
+  b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
+}
+function setFlowSpeed(v){
+  const i=FLOW_SPEEDS.findIndex(s=>s.name===v);
+  flowSpeed=i<0?0:i;
+  syncFlowBtn();
+  saveState(); markUnsaved();
+}
+function syncFlowSpeedControl(){
+  const sel=document.getElementById('settings-flow-speed');
+  if(sel) sel.value=FLOW_SPEEDS[flowSpeed].name;
+}
 
 // ── Presentation Mode state ───────────────────────────────────────────────────
 let presMapOnly=false;           // hide notes: map fills the screen, controls float
@@ -3548,7 +3579,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -3669,6 +3700,7 @@ function restoreSnap(s,keepVersions){
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
+  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===d.flowSpeed); flowSpeed=fi<0?0:fi; syncFlowBtn(); }
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -16347,6 +16379,7 @@ function switchCustomizeTab(tab){
     initLoopStyleDraft();
     initConnDraft();
     renderConnectionStylesList();
+    syncFlowSpeedControl();
   }
 }
 
