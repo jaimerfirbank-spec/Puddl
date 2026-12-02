@@ -10200,6 +10200,48 @@ function tidyLayout(){
 // Push hubs (nodes that have their own fan of single-connection leaves) far enough
 // apart that each hub's fan gets a clear patch and neighbouring fans don't overlap.
 // Run before fanSingleConnections, which then fans the leaves into the cleared space.
+// Work out where a hub's single-link leaves go. On one arc the radius has to grow with every
+// leaf added, so a hub with twenty or thirty of them ends up with spokes far longer than
+// anything else on the map. Past a ringful the leaves step out onto a second arc, then a third,
+// which keeps even a big fan roughly the size of its neighbours.
+function _fanPlan(p, leaves, base){
+  const k=leaves.length;
+  const pr=_layoutR(p), lr=Math.max(...leaves.map(l=>_layoutR(l)));
+  const gap=NODE_BREATHING*0.6;                 // siblings in one fan sit closer than the map's general spacing
+  const chord=2*lr+gap;
+  const spread=Math.min(Math.PI*1.45, 0.5*k+0.45);
+  const R1=pr+lr+gap;
+  // one arc, pushed out until the leaves clear each other
+  const oneRing=k>1 ? Math.max(R1, chord/(2*Math.sin(Math.max(spread/(k-1),0.08)/2))) : R1;
+  // or several arcs at a fixed step apart, each holding as many as its circumference allows
+  const roomOn=R=>Math.max(1, Math.floor(spread*R/chord)+1);
+  let rings=1, caps=[];
+  for(;;){
+    caps=[]; for(let r=0;r<rings;r++) caps.push(roomOn(R1+r*chord));
+    if(caps.reduce((a,b)=>a+b,0)>=k||rings>=12) break;
+    rings++;
+  }
+  let counts=[k], radii=[oneRing];
+  if(rings>1 && R1+(rings-1)*chord < oneRing){   // only worth splitting if it brings the fan in
+    const total=caps.reduce((a,b)=>a+b,0);
+    counts=caps.map(c=>Math.min(c,Math.floor(k*c/total)));
+    let left=k-counts.reduce((a,b)=>a+b,0);
+    for(let r=rings-1, guard=0; left>0 && guard<500; r=(r-1+rings)%rings, guard++){
+      if(counts[r]<caps[r]){ counts[r]++; left--; }
+    }
+    radii=counts.map((c,r)=>R1+r*chord);
+  }
+  const pts=[]; let i=0, outer=R1;
+  counts.forEach((take,r)=>{
+    if(!take) return;
+    const R=radii[r];
+    const step=take>1?spread/(take-1):0;
+    const skew=(r%2)?step/2:0;                  // offset every other ring so the lines out have a gap to pass through
+    for(let j=0;j<take;j++) pts.push({node:leaves[i+j], a:base+(take>1?-spread/2+j*step:0)+skew, R});
+    i+=take; outer=R;
+  });
+  return { pts, outer: outer+lr };
+}
 function spreadHubs(){
   if(nodes.length<4) return;
   const byId=new Map(nodes.map(n=>[n.id,n]));
@@ -10214,12 +10256,8 @@ function spreadHubs(){
     if(deg.get(n.id)<2) return;
     const leaves=nb.get(n.id).filter(id=>deg.get(id)===1&&byId.get(id)&&byId.get(id).type!=='centre');
     if(!leaves.length) return;
-    const k=leaves.length, pr=_layoutR(n), lr=Math.max(...leaves.map(id=>_layoutR(byId.get(id))));
-    // Match fanSingleConnections' radius, so the territory equals the fan's real reach
-    const spread=Math.min(Math.PI*1.45,0.5*k+0.45), step=k>1?spread/(k-1):0;
-    const need=k>1?(2*lr+NODE_BREATHING)/(2*Math.sin(Math.max(step,0.1)/2)):0;
-    const R=Math.max(pr+lr+NODE_BREATHING,need);
-    hubs.push({n,terr:R+lr});
+    // Same plan fanSingleConnections will use, so the territory equals the fan's real reach
+    hubs.push({n, terr:_fanPlan(n, leaves.map(id=>byId.get(id)), 0).outer});
   });
   if(hubs.length<2) return;
   for(let iter=0;iter<80;iter++){
@@ -10264,16 +10302,9 @@ function fanSingleConnections(){
     });
     const base=(ax||ay)?Math.atan2(-ay,-ax):-Math.PI/2;
     leaves.sort((a,b)=>String(a.label||'').localeCompare(String(b.label||'')));
-    const k=leaves.length;
-    const pr=_layoutR(p), lr=Math.max(...leaves.map(l=>_layoutR(l)));
-    const spread=Math.min(Math.PI*1.45, 0.5*k+0.45);
-    const step=k>1?spread/(k-1):0;
-    // far enough out that neighbours on the arc still clear each other
-    const need=k>1?(2*lr+NODE_BREATHING)/(2*Math.sin(Math.max(step,0.1)/2)):0;
-    const R=Math.max(pr+lr+NODE_BREATHING, need);
-    leaves.forEach((l,i)=>{
-      const a=base+(k>1?(-spread/2+i*step):0);
-      l.x=l.fx=p.x+Math.cos(a)*R; l.y=l.fy=p.y+Math.sin(a)*R;
+    _fanPlan(p, leaves, base).pts.forEach(pt=>{
+      const l=pt.node;
+      l.x=l.fx=p.x+Math.cos(pt.a)*pt.R; l.y=l.fy=p.y+Math.sin(pt.a)*pt.R;
       l.vx=0; l.vy=0; l.pinned=true; placed++;
     });
   });
