@@ -2642,6 +2642,11 @@ function selectConnColour(col){
           <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-label-overflow" onchange="setNodeLabelOverflow(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Allow inside text to extend beyond the node boundary</label>
         </div>
         <div style="margin-bottom:24px;">
+          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Node size</h4>
+          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">How big every node on this map is. A node given its own size in the Add/Edit box, or grown by its number of connections, keeps that difference and is scaled along with the rest.</p>
+          <label style="display:block;font-size:12px;color:var(--ink);">Size <span id="settings-node-scale-val" style="color:var(--txt-m);">Medium</span> <input type="range" id="settings-node-scale" min="0.5" max="2.2" step="0.1" value="1" oninput="setNodeScale(this.value)" style="width:100%;max-width:340px;"></label>
+        </div>
+        <div style="margin-bottom:24px;">
           <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Node shape</h4>
           <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Choose the shape for nodes already on this map and for new nodes. Text only removes the visible node while keeping its connections.</p>
           <select id="settings-default-node-shape" onchange="setDefaultNodeShape(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
@@ -2951,6 +2956,7 @@ let panDragging=false,panSX=0,panSY=0,panPX=0,panPY=0;
 let forceOn=false;
 let NODE_LABEL_POSITION='below'; // 'below' | 'inside'
 let TITLE_SCALE=1;               // scales every node title at once, set in the Map Editor
+let NODE_SCALE=1;                // scales every node at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
 let DEFAULT_CONNECTION_DOTTED=false;
@@ -3513,7 +3519,7 @@ function getCentreNodeSize(n){
 function nodeBaseRadius(n){
   let r = n.nodeSize==='small' ? 28 : n.nodeSize==='large' ? 60 : n.nodeSize==='xl' ? 120 : n.nodeSize==='xxl' ? 240 : 40;
   if(SIZE_BY_CONNECTIONS){ r = Math.round(r * sizeScale(n)); }
-  return Math.round(r * nodeSizeScale());
+  return Math.max(6, Math.round(r * nodeSizeScale() * NODE_SCALE));
 }
 
 function nodeDims(n){
@@ -3652,7 +3658,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeScale:NODE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -3779,6 +3785,7 @@ function restoreSnap(s,keepVersions){
     flowSpeed=fi>=0?fi:(FLOW_SPEED_LEGACY[d.flowSpeed]!==undefined?FLOW_SPEED_LEGACY[d.flowSpeed]:2);
     syncFlowBtn(); syncFlowSpeedControl(); }
   TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(d.titleScale)||1)); syncTitleScaleControl();
+  NODE_SCALE=Math.max(0.5,Math.min(2.2,Number(d.nodeScale)||1)); syncNodeScaleControl();
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -16636,6 +16643,7 @@ function switchCustomizeTab(tab){
   if (tab === 'map') { const rb=document.getElementById('btn-settings-remove-bg'); if(rb) rb.style.display=bgImg?'':'none'; return; }
   if (tab === 'nodes') {
     syncTitleScaleControl();
+    syncNodeScaleControl();
     const mm=document.getElementById('settings-mergemarks');
     if(mm) mm.style.display=nodes.some(n=>n.merged)?'block':'none';   // nothing merged, nothing to hide
     renderSettingsFields();
@@ -16789,6 +16797,16 @@ function resetStrengthColours(){
   renderConnectionStylesList(); draw(); saveState(); markUnsaved();
 }
 
+function setNodeScale(v){
+  NODE_SCALE=Math.max(0.5,Math.min(2.2,Number(v)||1));
+  syncNodeScaleControl();
+  _degCache=null; draw(); saveState(); markUnsaved();
+}
+function syncNodeScaleControl(){
+  const sl=document.getElementById('settings-node-scale'); if(sl) sl.value=NODE_SCALE;
+  const lbl=document.getElementById('settings-node-scale-val');
+  if(lbl) lbl.textContent=NODE_SCALE<0.8?'Small':NODE_SCALE<1.25?'Medium':NODE_SCALE<1.7?'Large':'Extra large';
+}
 function setTitleScale(v){
   TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(v)||1));
   syncTitleScaleControl();
@@ -17055,6 +17073,7 @@ function renderCustomizePanel(){
   { const chk=document.getElementById('settings-default-dotted'); if(chk) chk.checked=DEFAULT_CONNECTION_DOTTED; }
   syncMergeMarksUI();
   syncTitleScaleControl();
+  syncNodeScaleControl();
   syncFlowSpeedControl();
   syncNodeStyleButtons();
   syncSizeByConnButtons();
@@ -17545,7 +17564,7 @@ function resetCustomizations(){
     AREAS = [];
 
     SIZE_BY_CONNECTIONS = true; SIZE_BY='auto'; COLOUR_BY='';
-    TITLE_SCALE = 1; flowSpeed = 2;
+    TITLE_SCALE = 1; NODE_SCALE = 1; flowSpeed = 2;
 
     // Reset connection styles
     CONNECTION_STYLES = _defaultConnStyles();

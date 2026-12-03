@@ -1528,6 +1528,7 @@ let marquee=null;         // {sx0,sy0,sx1,sy1,sub} while dragging a selection bo
 let forceOn=false;
 let NODE_LABEL_POSITION='below'; // 'below' | 'inside'
 let TITLE_SCALE=1;               // scales every node title at once, set in the Map Editor
+let NODE_SCALE=1;                // scales every node at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
 let DEFAULT_CONNECTION_DOTTED=false;
@@ -1891,7 +1892,7 @@ function getCentreNodeSize(n){
 function nodeBaseRadius(n){
   let r = n.nodeSize==='small' ? 28 : n.nodeSize==='large' ? 60 : n.nodeSize==='xl' ? 120 : n.nodeSize==='xxl' ? 240 : 40;
   if(SIZE_BY_CONNECTIONS){ r = Math.round(r * sizeScale(n)); }
-  return Math.round(r * nodeSizeScale());
+  return Math.max(6, Math.round(r * nodeSizeScale() * NODE_SCALE));
 }
 function nodeDims(n){
   if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13*TITLE_SCALE}; }
@@ -2016,7 +2017,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeScale:NODE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -2135,6 +2136,7 @@ function restoreSnap(s,keepVersions){
     flowSpeed=fi>=0?fi:(FLOW_SPEED_LEGACY[d.flowSpeed]!==undefined?FLOW_SPEED_LEGACY[d.flowSpeed]:2);
     syncFlowBtn(); syncFlowSpeedControl(); }
   TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(d.titleScale)||1)); syncTitleScaleControl();
+  NODE_SCALE=Math.max(0.5,Math.min(2.2,Number(d.nodeScale)||1)); syncNodeScaleControl();
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -7249,6 +7251,11 @@ function setTheme(theme){
   if(btn) btn.title=theme==='dark'?'Switch to light mode':'Switch to dark mode';
   const tl=document.getElementById('theme-btn-label'); if(tl) tl.textContent=theme==='dark'?'Light mode':'Dark mode';
   draw();
+}
+function syncNodeScaleControl(){
+  const sl=document.getElementById('settings-node-scale'); if(sl) sl.value=NODE_SCALE;
+  const lbl=document.getElementById('settings-node-scale-val');
+  if(lbl) lbl.textContent=NODE_SCALE<0.8?'Small':NODE_SCALE<1.25?'Medium':NODE_SCALE<1.7?'Large':'Extra large';
 }
 function syncTitleScaleControl(){
   const sl=document.getElementById('settings-title-scale'); if(sl) sl.value=TITLE_SCALE;
