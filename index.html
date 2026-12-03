@@ -2627,16 +2627,17 @@ function selectConnColour(col){
     </div>
     
     <!-- Content Area -->
-    <div style="flex:1;overflow-y:auto;padding:24px;">
+    <div id="customize-scroll" style="flex:1;overflow-y:auto;padding:24px;">
       <!-- Nodes Tab -->
       <div id="customize-content-nodes">
         <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Label position</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Show the node name inside the shape or below it.</p>
+          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Titles</h4>
+          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Show each node's title inside the shape or below it, and set how big every title is. A node given its own title size in the Add/Edit box keeps it, scaled by this.</p>
           <div style="display:flex;gap:8px;">
             <button id="btn-label-below" onclick="setNodeLabelPosition('below')" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Below</button>
             <button id="btn-label-inside" onclick="setNodeLabelPosition('inside')" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Inside</button>
           </div>
+          <label style="display:block;font-size:12px;color:var(--ink);margin-top:12px;">Title size <span id="settings-title-scale-val" style="color:var(--txt-m);">Medium</span> <input type="range" id="settings-title-scale" min="0.6" max="2.2" step="0.1" value="1" oninput="setTitleScale(this.value)" style="width:100%;max-width:340px;"></label>
           <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-label-overflow" onchange="setNodeLabelOverflow(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Allow inside text to extend beyond the node boundary</label>
         </div>
         <div style="margin-bottom:24px;">
@@ -2646,7 +2647,7 @@ function selectConnColour(col){
             <option value="circle">Circle</option><option value="square">Square</option><option value="rectangle">Wide rectangle</option><option value="diamond">Diamond</option><option value="triangle">Triangle</option><option value="hexagon">Hexagon</option><option value="pill">Pill</option><option value="star">Star</option><option value="none">Text only (no visible node)</option>
           </select>
         </div>
-        <div style="margin-bottom:24px;">
+        <div id="settings-mergemarks" style="margin-bottom:24px;display:none;">
           <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Merge marks</h4>
           <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">The small badge on a node whose spellings were merged on import. Hide it for presentations. The record of what was merged stays in Insights.</p>
           <div style="display:flex;gap:8px;">
@@ -2684,7 +2685,14 @@ function selectConnColour(col){
             <option value="">The default for this map type</option>
             <option value="person">People</option>
             <option value="organisation">Organisations</option>
+            <option value="group">Groups</option>
             <option value="service">Services</option>
+            <option value="project">Projects</option>
+            <option value="place">Places</option>
+            <option value="team">Teams</option>
+            <option value="partner">Partners</option>
+            <option value="factor">Factors</option>
+            <option value="stakeholder">Stakeholders</option>
             <option value="item">Items</option>
           </select>
         </div>
@@ -2797,23 +2805,13 @@ function selectConnColour(col){
         </div>
         <div style="margin-bottom:28px;">
           <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">How the lines look</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Longer lines sweep more when they curve. Fainter lines let the items stand out. Lit-up lines are always full strength.</p>
+          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Longer lines sweep more when they curve. Fainter lines let the items stand out. Lit-up lines are always full strength. Flow speed sets how fast the arrows travel on a systems map, once you switch flow on from the toolbar.</p>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Curve <input type="range" id="settings-edge-curve" min="0" max="0.4" step="0.02" oninput="setEdgeLook()" style="width:100%;"></label>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Line strength <input type="range" id="settings-edge-opacity" min="0.25" max="1" step="0.05" oninput="setEdgeLook()" style="width:100%;"></label>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Arrow size <input type="range" id="settings-arrow-size" min="0.4" max="3" step="0.1" oninput="setEdgeLook()" style="width:100%;"></label>
+          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Flow speed <span id="settings-flow-speed-val" style="color:var(--txt-m);">3</span> <input type="range" id="settings-flow-speed" min="1" max="5" step="1" value="3" oninput="setFlowSpeed(this.value)" style="width:100%;"></label>
           <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line from one end's colour to the other</label>
           <button onclick="resetEdgeLook()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset the line look</button>
-        </div>
-        <div style="margin-bottom:28px;">
-          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Flowing arrows</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">On a systems map the arrows can show movement along each connection. Switch it on with the flow button in the toolbar. This sets how fast it moves.</p>
-          <label style="display:block;font-size:12px;color:var(--ink);">Speed
-            <select id="settings-flow-speed" onchange="setFlowSpeed(this.value)" style="display:block;margin-top:6px;width:100%;height:32px;padding:0 8px;font-size:12px;font-family:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);">
-              <option value="Slow">Slow</option>
-              <option value="Normal">Normal</option>
-              <option value="Fast">Fast</option>
-            </select>
-          </label>
         </div>
       </div>
     </div>
@@ -2961,6 +2959,7 @@ let selDrag=null;         // {nodeId,startSX,startSY,moved,init} while clicking/
 let panDragging=false,panSX=0,panSY=0,panPX=0,panPY=0;
 let forceOn=false;
 let NODE_LABEL_POSITION='below'; // 'below' | 'inside'
+let TITLE_SCALE=1;               // scales every node title at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
 let DEFAULT_CONNECTION_DOTTED=false;
@@ -3339,8 +3338,10 @@ function _animateHoverFocus(){
 // ── Connection flow animation (systems maps). Toggle-only, throttled. ──────────
 let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
 const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
-const FLOW_SPEEDS=[{name:'Normal',step:1.4,ms:45},{name:'Fast',step:2.0,ms:32},{name:'Slow',step:0.8,ms:60}]; // chosen in the Map Editor, under Connections
-let flowSpeed=0;
+// Five steps, 1 the old Slow and 3 the old Normal, set on a slider in the Map Editor under Connections
+const FLOW_SPEEDS=[{name:'1',step:0.8,ms:60},{name:'2',step:1.1,ms:52},{name:'3',step:1.4,ms:45},{name:'4',step:1.9,ms:36},{name:'5',step:2.5,ms:30}];
+const FLOW_SPEED_LEGACY={Slow:0,Normal:2,Fast:3};   // maps made before the slider
+let flowSpeed=2;
 function _flowShouldRun(){
   if(MAP_TYPE!=='systems') return false;
   if(typeof document!=='undefined' && document.hidden) return false;
@@ -3360,7 +3361,7 @@ function flowEnsureRunning(){ if(!_flowRaf && _flowShouldRun()) _flowRaf=request
 function toggleFlow(){
   flowAnim=!flowAnim; syncFlowBtn();
   showStatus(flowAnim
-    ? (MAP_TYPE==='systems' ? 'Connection flow on, ' + FLOW_SPEEDS[flowSpeed].name.toLowerCase() + '.' : 'Flow shows on systems maps.')
+    ? (MAP_TYPE==='systems' ? 'Connection flow on, speed ' + FLOW_SPEEDS[flowSpeed].name + ' of 5.' : 'Flow shows on systems maps.')
     : 'Connection flow off.');
   flowEnsureRunning(); if(!flowAnim) draw();
 }
@@ -3371,14 +3372,15 @@ function syncFlowBtn(){
   b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
 }
 function setFlowSpeed(v){
-  const i=FLOW_SPEEDS.findIndex(s=>s.name===v);
-  flowSpeed=i<0?0:i;
+  const i=Math.round(Number(v))-1;
+  flowSpeed=(i>=0&&i<FLOW_SPEEDS.length)?i:2;
+  const lbl=document.getElementById('settings-flow-speed-val'); if(lbl) lbl.textContent=FLOW_SPEEDS[flowSpeed].name;
   syncFlowBtn();
   saveState(); markUnsaved();
 }
 function syncFlowSpeedControl(){
-  const sel=document.getElementById('settings-flow-speed');
-  if(sel) sel.value=FLOW_SPEEDS[flowSpeed].name;
+  const sl=document.getElementById('settings-flow-speed'); if(sl) sl.value=flowSpeed+1;
+  const lbl=document.getElementById('settings-flow-speed-val'); if(lbl) lbl.textContent=FLOW_SPEEDS[flowSpeed].name;
 }
 
 // ── Presentation Mode state ───────────────────────────────────────────────────
@@ -3524,8 +3526,8 @@ function nodeBaseRadius(n){
 }
 
 function nodeDims(n){
-  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13}; }
-  const FS=n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11;
+  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13*TITLE_SCALE}; }
+  const FS=(n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11)*TITLE_SCALE;
   ctx.font=`600 ${FS}px 'DM Sans',sans-serif`;
   const lw=ctx.measureText(n.label).width;
   ctx.font=`500 ${FS}px 'DM Sans',sans-serif`;
@@ -3659,7 +3661,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -3766,7 +3768,7 @@ function restoreSnap(s,keepVersions){
   NODE_SIZE_MODE=['auto','always','never'].includes(d.nodeSizeMode)?d.nodeSizeMode:'auto';
   NODE_RING=d.nodeRing===true;
   MAP_TYPE=MAP_TYPES.includes(d.mapType)?d.mapType:'general';
-  MAP_NOUN=['person','organisation','service','item'].includes(d.mapNoun)?d.mapNoun:'';
+  MAP_NOUN=['person','organisation','group','service','project','place','team','partner','factor','stakeholder','item'].includes(d.mapNoun)?d.mapNoun:'';
   { const _mn=document.getElementById('settings-map-noun'); if(_mn) _mn.value=MAP_NOUN; }
   updateHeaderMapType();
   if(MAP_TYPE==='argument'){
@@ -3782,7 +3784,10 @@ function restoreSnap(s,keepVersions){
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
-  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===d.flowSpeed); flowSpeed=fi<0?0:fi; syncFlowBtn(); }
+  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===String(d.flowSpeed));
+    flowSpeed=fi>=0?fi:(FLOW_SPEED_LEGACY[d.flowSpeed]!==undefined?FLOW_SPEED_LEGACY[d.flowSpeed]:2);
+    syncFlowBtn(); syncFlowSpeedControl(); }
+  TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(d.titleScale)||1)); syncTitleScaleControl();
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -6251,7 +6256,10 @@ function argumentAnalysis(pool){
           offTree:claims.length?pool.filter(n=>n.argPart&&!seen.has(n.id)):[]};
 }
 function mapNounPack(){
-  const _o={person:['person','people'],organisation:['organisation','organisations'],service:['service','services'],item:['item','items']}[MAP_NOUN];
+  const _o={person:['person','people'],organisation:['organisation','organisations'],group:['group','groups'],
+    service:['service','services'],project:['project','projects'],place:['place','places'],team:['team','teams'],
+    partner:['partner','partners'],factor:['factor','factors'],stakeholder:['stakeholder','stakeholders'],
+    item:['item','items']}[MAP_NOUN];
   if(_o) return _o;
   return MAP_TYPE==='network'?['person','people']:MAP_TYPE==='systems'?['factor','factors']:MAP_TYPE==='stakeholder'?['stakeholder','stakeholders']:MAP_TYPE==='argument'?['point','points']:['node','nodes'];
 }
@@ -14487,7 +14495,7 @@ function pickMapType(t){
   if(cr) cr.style.display=_splashMapType==='argument'?'block':'none';
 }
 function setMapNoun(v){
-  MAP_NOUN=['person','organisation','service','item'].includes(v)?v:'';
+  MAP_NOUN=['person','organisation','group','service','project','place','team','partner','factor','stakeholder','item'].includes(v)?v:'';
   const mn=document.getElementById('settings-map-noun'); if(mn) mn.value=MAP_NOUN;
   saveState(); markUnsaved();
   if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
@@ -16565,7 +16573,9 @@ function openCustomizePanel(){
     return;
   }
   modal.classList.remove('hidden');
+  switchCustomizeTab('nodes');          // always open on the first tab...
   renderCustomizePanel();
+  const sc=document.getElementById('customize-scroll'); if(sc) sc.scrollTop=0;   // ...and at the top
 }
 
 function closeCustomizePanel(){
@@ -16591,8 +16601,12 @@ function switchCustomizeTab(tab){
   document.getElementById('customize-content-nodes').style.display = tab === 'nodes' ? 'block' : 'none';
   document.getElementById('customize-content-connections').style.display = tab === 'connections' ? 'block' : 'none';
   document.getElementById('customize-content-map').style.display = tab === 'map' ? 'block' : 'none';
+  const _sc=document.getElementById('customize-scroll'); if(_sc) _sc.scrollTop=0;
   if (tab === 'map') { const rb=document.getElementById('btn-settings-remove-bg'); if(rb) rb.style.display=bgImg?'':'none'; return; }
   if (tab === 'nodes') {
+    syncTitleScaleControl();
+    const mm=document.getElementById('settings-mergemarks');
+    if(mm) mm.style.display=nodes.some(n=>n.merged)?'block':'none';   // nothing merged, nothing to hide
     renderSettingsFields();
     renderCategoriesList();
     renderClusterSettings();
@@ -16745,6 +16759,16 @@ function resetStrengthColours(){
   renderConnectionStylesList(); draw(); saveState(); markUnsaved();
 }
 
+function setTitleScale(v){
+  TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(v)||1));
+  syncTitleScaleControl();
+  draw(); saveState(); markUnsaved();
+}
+function syncTitleScaleControl(){
+  const sl=document.getElementById('settings-title-scale'); if(sl) sl.value=TITLE_SCALE;
+  const lbl=document.getElementById('settings-title-scale-val');
+  if(lbl) lbl.textContent=TITLE_SCALE<0.9?'Small':TITLE_SCALE<1.25?'Medium':TITLE_SCALE<1.7?'Large':'Extra large';
+}
 function setNodeLabelPosition(pos){
   NODE_LABEL_POSITION=pos;
   const bb=document.getElementById('btn-label-below');
@@ -17000,6 +17024,8 @@ function renderCustomizePanel(){
   { const sel=document.getElementById('settings-default-node-shape'); if(sel) sel.value=DEFAULT_NODE_SHAPE; }
   { const chk=document.getElementById('settings-default-dotted'); if(chk) chk.checked=DEFAULT_CONNECTION_DOTTED; }
   syncMergeMarksUI();
+  syncTitleScaleControl();
+  syncFlowSpeedControl();
   syncNodeStyleButtons();
   syncSizeByConnButtons();
 }
@@ -17489,6 +17515,7 @@ function resetCustomizations(){
     AREAS = [];
 
     SIZE_BY_CONNECTIONS = true; SIZE_BY='auto'; COLOUR_BY='';
+    TITLE_SCALE = 1; flowSpeed = 2;
 
     // Reset connection styles
     CONNECTION_STYLES = _defaultConnStyles();

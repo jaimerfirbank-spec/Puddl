@@ -1528,6 +1528,7 @@ let selectedIds=new Set();
 let marquee=null;         // {sx0,sy0,sx1,sy1,sub} while dragging a selection box
 let forceOn=false;
 let NODE_LABEL_POSITION='below'; // 'below' | 'inside'
+let TITLE_SCALE=1;               // scales every node title at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
 let DEFAULT_CONNECTION_DOTTED=false;
@@ -1792,8 +1793,10 @@ function _animateHoverFocus(){
 }
 let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
 const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
-const FLOW_SPEEDS=[{name:'Normal',step:1.4,ms:45},{name:'Fast',step:2.0,ms:32},{name:'Slow',step:0.8,ms:60}]; // chosen in the Map Editor, under Connections
-let flowSpeed=0;
+// Five steps, 1 the old Slow and 3 the old Normal, set on a slider in the Map Editor under Connections
+const FLOW_SPEEDS=[{name:'1',step:0.8,ms:60},{name:'2',step:1.1,ms:52},{name:'3',step:1.4,ms:45},{name:'4',step:1.9,ms:36},{name:'5',step:2.5,ms:30}];
+const FLOW_SPEED_LEGACY={Slow:0,Normal:2,Fast:3};   // maps made before the slider
+let flowSpeed=2;
 function _flowShouldRun(){
   if(MAP_TYPE!=='systems') return false;
   if(typeof document!=='undefined' && document.hidden) return false;
@@ -1805,6 +1808,10 @@ function syncFlowBtn(){
   if(!b) return;
   b.style.opacity=flowAnim?'1':'0.45';
   b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
+}
+function syncFlowSpeedControl(){
+  const sl=document.getElementById('settings-flow-speed'); if(sl) sl.value=flowSpeed+1;
+  const lbl=document.getElementById('settings-flow-speed-val'); if(lbl) lbl.textContent=FLOW_SPEEDS[flowSpeed].name;
 }
 let presMapOnly=false;           // hide notes: map fills the screen, controls float
 let presentationStops=[];       // [{id,panX,panY,zoom,header,subheader,body}] — the draft being built
@@ -1888,8 +1895,8 @@ function nodeBaseRadius(n){
   return Math.round(r * nodeSizeScale());
 }
 function nodeDims(n){
-  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13}; }
-  const FS=n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11;
+  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13*TITLE_SCALE}; }
+  const FS=(n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11)*TITLE_SCALE;
   ctx.font=`600 ${FS}px 'DM Sans',sans-serif`;
   const lw=ctx.measureText(n.label).width;
   ctx.font=`500 ${FS}px 'DM Sans',sans-serif`;
@@ -2010,7 +2017,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -2109,7 +2116,7 @@ function restoreSnap(s,keepVersions){
   NODE_SIZE_MODE=['auto','always','never'].includes(d.nodeSizeMode)?d.nodeSizeMode:'auto';
   NODE_RING=d.nodeRing===true;
   MAP_TYPE=MAP_TYPES.includes(d.mapType)?d.mapType:'general';
-  MAP_NOUN=['person','organisation','service','item'].includes(d.mapNoun)?d.mapNoun:'';
+  MAP_NOUN=['person','organisation','group','service','project','place','team','partner','factor','stakeholder','item'].includes(d.mapNoun)?d.mapNoun:'';
   { const _mn=document.getElementById('settings-map-noun'); if(_mn) _mn.value=MAP_NOUN; }
   updateHeaderMapType();
   if(MAP_TYPE==='argument'){
@@ -2125,7 +2132,10 @@ function restoreSnap(s,keepVersions){
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
-  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===d.flowSpeed); flowSpeed=fi<0?0:fi; syncFlowBtn(); }
+  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===String(d.flowSpeed));
+    flowSpeed=fi>=0?fi:(FLOW_SPEED_LEGACY[d.flowSpeed]!==undefined?FLOW_SPEED_LEGACY[d.flowSpeed]:2);
+    syncFlowBtn(); syncFlowSpeedControl(); }
+  TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(d.titleScale)||1)); syncTitleScaleControl();
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -4212,7 +4222,10 @@ function argumentAnalysis(pool){
           offTree:claims.length?pool.filter(n=>n.argPart&&!seen.has(n.id)):[]};
 }
 function mapNounPack(){
-  const _o={person:['person','people'],organisation:['organisation','organisations'],service:['service','services'],item:['item','items']}[MAP_NOUN];
+  const _o={person:['person','people'],organisation:['organisation','organisations'],group:['group','groups'],
+    service:['service','services'],project:['project','projects'],place:['place','places'],team:['team','teams'],
+    partner:['partner','partners'],factor:['factor','factors'],stakeholder:['stakeholder','stakeholders'],
+    item:['item','items']}[MAP_NOUN];
   if(_o) return _o;
   return MAP_TYPE==='network'?['person','people']:MAP_TYPE==='systems'?['factor','factors']:MAP_TYPE==='stakeholder'?['stakeholder','stakeholders']:MAP_TYPE==='argument'?['point','points']:['node','nodes'];
 }
@@ -7119,6 +7132,11 @@ function setTheme(theme){
   if(btn) btn.title=theme==='dark'?'Switch to light mode':'Switch to dark mode';
   const tl=document.getElementById('theme-btn-label'); if(tl) tl.textContent=theme==='dark'?'Light mode':'Dark mode';
   draw();
+}
+function syncTitleScaleControl(){
+  const sl=document.getElementById('settings-title-scale'); if(sl) sl.value=TITLE_SCALE;
+  const lbl=document.getElementById('settings-title-scale-val');
+  if(lbl) lbl.textContent=TITLE_SCALE<0.9?'Small':TITLE_SCALE<1.25?'Medium':TITLE_SCALE<1.7?'Large':'Extra large';
 }
 function syncSizeByConnButtons(){
   { const sm=document.getElementById('settings-simple-mode'); if(sm) sm.value=SIMPLE_MODE; }
