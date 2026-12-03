@@ -10204,17 +10204,20 @@ function tidyLayout(){
 // leaf added, so a hub with twenty or thirty of them ends up with spokes far longer than
 // anything else on the map. Past a ringful the leaves step out onto a second arc, then a third,
 // which keeps even a big fan roughly the size of its neighbours.
-function _fanPlan(p, leaves, base){
+function _fanPlan(p, leaves, base, opt){
   const k=leaves.length;
+  opt=opt||{};
   const pr=_layoutR(p), lr=Math.max(...leaves.map(l=>_layoutR(l)));
-  const gap=NODE_BREATHING*0.6;                 // siblings in one fan sit closer than the map's general spacing
+  // siblings in one fan sit closer than the map's general spacing; a cluster can ask for its own
+  const gap=(opt.gap!=null?opt.gap:NODE_BREATHING*0.6);
   const chord=2*lr+gap;
-  const spread=Math.min(Math.PI*1.45, 0.5*k+0.45);
+  const full=!!opt.full;                        // a cluster can ask for the whole circle rather than an arc
+  const spread=full?Math.PI*2:(opt.spread!=null?opt.spread:Math.min(Math.PI*1.45, 0.5*k+0.45));
   const R1=pr+lr+gap;
   // one arc, pushed out until the leaves clear each other
-  const oneRing=k>1 ? Math.max(R1, chord/(2*Math.sin(Math.max(spread/(k-1),0.08)/2))) : R1;
+  const oneRing=k>1 ? Math.max(R1, chord/(2*Math.sin(Math.max(spread/(full?k:k-1),0.08)/2))) : R1;
   // or several arcs at a fixed step apart, each holding as many as its circumference allows
-  const roomOn=R=>Math.max(1, Math.floor(spread*R/chord)+1);
+  const roomOn=R=>Math.max(1, Math.floor(spread*R/chord)+(full?0:1));
   let rings=1, caps=[];
   for(;;){
     caps=[]; for(let r=0;r<rings;r++) caps.push(roomOn(R1+r*chord));
@@ -10235,9 +10238,9 @@ function _fanPlan(p, leaves, base){
   counts.forEach((take,r)=>{
     if(!take) return;
     const R=radii[r];
-    const step=take>1?spread/(take-1):0;
+    const step=full?spread/take:(take>1?spread/(take-1):0);
     const skew=(r%2)?step/2:0;                  // offset every other ring so the lines out have a gap to pass through
-    for(let j=0;j<take;j++) pts.push({node:leaves[i+j], a:base+(take>1?-spread/2+j*step:0)+skew, R});
+    for(let j=0;j<take;j++) pts.push({node:leaves[i+j], a:base+(full?j*step:(take>1?-spread/2+j*step:0))+skew, R});
     i+=take; outer=R;
   });
   return { pts, outer: outer+lr };
@@ -14985,10 +14988,27 @@ function clusterMemberFlagged(c,id){
 function arrangeCluster(c){
   const centre=nodes.find(n=>n.id===c.centerId); if(!centre) return;
   const members=c.nodeIds.map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
-  const gap=Number(c.spacing)||110, N=members.length;
-  members.forEach((n,i)=>{
-    const angle=c.layout==='fan' ? (-Math.PI*0.78+(N===1?0:i/(N-1))*Math.PI*1.56) : (-Math.PI/2+i*Math.PI*2/N);
-    n.x=centre.x+Math.cos(angle)*gap; n.y=centre.y+Math.sin(angle)*gap;
+  if(!members.length) return;
+  // Use the same plan as the automatic fanning: it sizes the ring from the nodes themselves and
+  // steps onto further rings once one is full, so a thirty-member cluster no longer piles up.
+  const mem=new Set(c.nodeIds);
+  let ax=0, ay=0;
+  edges.forEach(e=>{
+    const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
+    const other = a===c.centerId ? b : (b===c.centerId ? a : null);
+    if(other===null||mem.has(other)) return;
+    const o=nodes.find(n=>n.id===other); if(!o) return;
+    const d=Math.hypot(o.x-centre.x,o.y-centre.y)||1; ax+=(o.x-centre.x)/d; ay+=(o.y-centre.y)/d;
+  });
+  const base=(ax||ay)?Math.atan2(-ay,-ax):-Math.PI/2;    // aim away from the centre's other links
+  const gap=Math.max(10,(Number(c.spacing)||110)-70);    // the slider now sets breathing room, not a fixed radius
+  const N=members.length;
+  const opt=(c.layout==='fan') ? {gap} : {gap, full:true};
+  members.sort((a,b)=>String(a.label||'').localeCompare(String(b.label||'')));
+  _fanPlan(centre, members, base, opt).pts.forEach(pt=>{
+    const n=pt.node;
+    n.x=centre.x+Math.cos(pt.a)*pt.R; n.y=centre.y+Math.sin(pt.a)*pt.R;
+    n.vx=0; n.vy=0;
     if(c.locked){ n.fx=n.x; n.fy=n.y; n.pinned=true; }
   });
   if(c.locked){ centre.fx=centre.x; centre.fy=centre.y; centre.pinned=true; }
