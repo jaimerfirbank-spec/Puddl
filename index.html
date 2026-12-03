@@ -1179,6 +1179,7 @@ body.share-mode #present-exit{display:none !important;}
     <button id="btn-connect" onclick="setMode('connect')">⟶ Connect</button>
     <button id="btn-delconn" onclick="setMode('delconn')">✕ Edit link</button>
     <button id="btn-select" onclick="setMode('select')" title="Select multiple nodes: draw a loop around them to add, Alt-draw to remove, click a node to toggle it. Drag a selected node to move the whole group.">▦ Select</button>
+    <button id="btn-region" onclick="setMode('region')" title="Shade an area: draw a loop around part of the map to fill it with colour. Click a shape's outline to colour, name, move or remove it.">◍ Shade</button>
     <div class="dd-wrap">
       <button id="btn-menu-layout" onclick="syncTreeBtn();toggleMenu('menu-layout',event)" title="Spacing and arranging">Layout ▾</button>
       <div class="dd-menu" id="menu-layout">
@@ -1260,7 +1261,6 @@ body.share-mode #present-exit{display:none !important;}
   <button id="ctx-btn-cluster-auto" onclick="ctxCreateCluster(false)">Arrange exclusive neighbours as cluster</button>
   <button id="ctx-btn-cluster-manual" onclick="ctxCreateCluster(true)">Cluster highlighted nodes here</button>
   <button id="ctx-btn-cluster-lock" onclick="ctxToggleClusterLock()" style="display:none;">Unlock cluster</button>
-  <button id="ctx-btn-cluster-region" onclick="ctxToggleClusterRegion()" style="display:none;">Add shaded region</button>
   <button id="ctx-btn-cluster-remove" onclick="ctxRemoveFromCluster()" style="display:none;">Remove from cluster</button>
   <button id="ctx-btn-cluster-dissolve" onclick="ctxDissolveCluster()" style="display:none;">Dissolve cluster</button>
   <div class="ctx-sep"></div>
@@ -1706,6 +1706,19 @@ body.share-mode #present-exit{display:none !important;}
       <button onclick="scaleLoop(selectedLoopId,1.175)" style="flex:1;font-size:13px;padding:4px 2px;height:28px;" title="Scale up">⊕</button>
     </div>
     <button onclick="deleteLoop(selectedLoopId)" style="width:100%;font-size:11px;padding:4px 6px;height:28px;background:var(--coral);color:#fff;border-color:var(--coral-t);">✕ Remove loop</button>
+  </div>
+
+  <!-- ── Shaded area panel ────────────────────────────────────────────────── -->
+  <div id="region-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:9px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:7px;width:188px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--bdr);">Shaded area</div>
+    <input type="text" id="region-label-input" placeholder="Name this area" autocomplete="off" oninput="setRegionLabel(this.value)" style="width:100%;height:28px;font-size:11px;padding:0 8px;border-radius:7px;border:1.5px solid var(--bdr-m);background:var(--surf);color:var(--ink);box-sizing:border-box;">
+    <div id="region-swatches" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+    <label style="font-size:11px;color:var(--ink-m);">Shade <input type="range" id="region-opacity" min="0.04" max="0.55" step="0.01" value="0.16" oninput="setRegionOpacity(this.value)" style="width:100%;"></label>
+    <div style="display:flex;gap:5px;">
+      <button onclick="regionToBack()" style="flex:1;font-size:11px;padding:4px 2px;height:28px;" title="Put this area behind the others">Back</button>
+      <button onclick="regionToFront()" style="flex:1;font-size:11px;padding:4px 2px;height:28px;" title="Bring this area in front of the others">Front</button>
+    </div>
+    <button onclick="deleteRegion()" style="width:100%;font-size:11px;padding:4px 6px;height:28px;background:var(--coral);color:#fff;border-color:var(--coral-t);">✕ Remove area</button>
   </div>
 
   <!-- ── Loop builder panel ───────────────────────────────────────────────── -->
@@ -3230,6 +3243,72 @@ const _pinColourIdx=new Map();  // loop key -> colour number
 let _pinEdgeCols=new Map(), _pinNodeCols=new Map();  // edge index / node id -> [colour numbers]
 let _loopCircle=null;           // {cx,cy,r,order:Map(id->position),n} while a loop is shown as a circle
 let CLUSTERS=[];
+// ── Hand-drawn shaded regions ────────────────────────────────────────────────
+// Drawn with the same lasso as Select, but around an area rather than to pick nodes.
+// A region remembers which nodes were inside it when it was drawn and travels with them,
+// so the shape stays with its group without ever being reshaped behind the user's back.
+let REGIONS=[], regionDraw=null, selectedRegionId=null, regionDrag=null;
+const REGION_PALETTE=['#60A5FA','#F4A261','#8BD3A6','#F28B9B','#B39DDB','#F6D06F','#6CC5C0','#D4A373','#9AA8BC','#E78AC3'];
+function regionAnchor(r){                 // remember where its nodes sit now; later moves are measured from here
+  let sx=0,sy=0,k=0;
+  (r.nodeIds||[]).forEach(id=>{ const n=nodes.find(m=>m.id===id); if(n){ sx+=n.x; sy+=n.y; k++; } });
+  if(k){ r.ax=sx/k; r.ay=sy/k; } else { r.ax=null; r.ay=null; }
+}
+function regionOffset(r){
+  if(!r.nodeIds||!r.nodeIds.length||!Number.isFinite(r.ax)) return {dx:0,dy:0};
+  let sx=0,sy=0,k=0;
+  r.nodeIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(n){ sx+=n.x; sy+=n.y; k++; } });
+  if(!k) return {dx:0,dy:0};
+  return {dx:sx/k-r.ax, dy:sy/k-r.ay};
+}
+function regionPts(r){ const o=regionOffset(r); return r.pts.map(q=>[q[0]+o.dx,q[1]+o.dy]); }
+function regionBake(r){                   // fold the travelled distance into the shape itself
+  const o=regionOffset(r);
+  if(o.dx||o.dy) r.pts=r.pts.map(q=>[q[0]+o.dx,q[1]+o.dy]);
+  regionAnchor(r);
+}
+function _regionThin(pts,minD){           // drop the samples a dragging mouse piles up
+  const out=[pts[0]];
+  for(let i=1;i<pts.length;i++){ const a=out[out.length-1]; if(Math.hypot(pts[i][0]-a[0],pts[i][1]-a[1])>=minD) out.push(pts[i]); }
+  return out;
+}
+function _regionPath(c,pts){              // smooth the shaky outline by curving through the midpoints
+  if(!pts||pts.length<3) return;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const m0=mid(pts[pts.length-1],pts[0]);
+  c.beginPath(); c.moveTo(m0[0],m0[1]);
+  for(let i=0;i<pts.length;i++){
+    const cur=pts[i], nxt=pts[(i+1)%pts.length], m=mid(cur,nxt);
+    c.quadraticCurveTo(cur[0],cur[1],m[0],m[1]);
+  }
+  c.closePath();
+}
+function regionBounds(pts){
+  const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+}
+function _distToSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy;
+  const t=L?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L)):0;
+  return Math.hypot(px-(ax+t*dx), py-(ay+t*dy));
+}
+// Only a region's outline and its label are clickable, so the shading never swallows
+// a click meant for a node sitting on top of it.
+function regionAt(sx,sy){
+  const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom, tol=9/zoom;
+  for(let i=REGIONS.length-1;i>=0;i--){
+    const r=REGIONS[i], pts=regionPts(r);
+    if(pts.length<3) continue;
+    for(let j=0,k=pts.length-1;j<pts.length;k=j++){
+      if(_distToSeg(wx,wy,pts[k][0],pts[k][1],pts[j][0],pts[j][1])<=tol) return r;
+    }
+    if(r.label){
+      const b=regionBounds(pts), cx=(b.minX+b.maxX)/2, ly=b.minY-7/zoom;
+      if(Math.abs(wx-cx)<=(r.label.length*4+10)/zoom && wy<=ly+3/zoom && wy>=ly-16/zoom) return r;
+    }
+  }
+  return null;
+}
 let CLUSTER_MIN_SIZE=3;
 function loopColourOf(idx,dark){
   const c=LOOP_COLOURS[idx%LOOP_COLOURS.length];
@@ -3556,6 +3635,7 @@ function snap(includeVersions=true){
     currentMapMode,
     loops:loops||[],
     clusters:CLUSTERS||[],
+    regions:REGIONS||[],
     clusterMinSize:CLUSTER_MIN_SIZE,
     loopConnectionStyle:LOOP_CONNECTION_STYLE,
     connectionStyles:CONNECTION_STYLES,
@@ -3659,6 +3739,8 @@ function restoreSnap(s,keepVersions){
   if(d.currentMapMode) currentMapMode=d.currentMapMode;
   if(d.loops) loops=d.loops; else loops=[];
   CLUSTERS=Array.isArray(d.clusters)?d.clusters:[];
+  REGIONS=Array.isArray(d.regions)?d.regions:[];
+  selectedRegionId=null; regionDraw=null; regionDrag=null;
   CLUSTER_MIN_SIZE=Math.max(2,Math.min(50,Number(d.clusterMinSize)||3));
   if(d.loopConnectionStyle) LOOP_CONNECTION_STYLE={...LOOP_CONNECTION_STYLE,...d.loopConnectionStyle};
   if(d.connectionStyles&&Array.isArray(d.connectionStyles)) CONNECTION_STYLES=d.connectionStyles;
@@ -3987,24 +4069,26 @@ function draw(){
 
   const hasHL=highlightIds.size>0;
 
-  // Shaded regions sit behind every connection and node. Attached regions
-  // follow their cluster; detached regions keep their last position.
-  CLUSTERS.forEach(c=>{
-    if(!c.region) return;
-    const bounds=clusterBounds(c);
-    if(!bounds) return;
-    const r=c.region, b=r.detached&&Number.isFinite(r.cx)?r:bounds;
+  // Hand-drawn shaded regions sit behind every connection and node, in the order drawn.
+  REGIONS.forEach(r=>{
+    const pts=regionPts(r); if(pts.length<3) return;
+    const sel=(r.id===selectedRegionId);
     ctx.save();
     ctx.globalAlpha=Math.max(0.04,Math.min(0.55,Number(r.opacity)||0.16));
     ctx.fillStyle=r.colour||'#60A5FA';
+    _regionPath(ctx,pts); ctx.fill();
+    ctx.globalAlpha=sel?0.95:0.5;
     ctx.strokeStyle=r.colour||'#60A5FA';
-    ctx.lineWidth=2/zoom;
-    ctx.beginPath();
-    if(r.shape==='round') rr(ctx,b.cx-b.rx,b.cy-b.ry,b.rx*2,b.ry*2,Math.min(32,b.rx,b.ry));
-    else ctx.ellipse(b.cx,b.cy,b.rx,b.ry,0,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    ctx.globalAlpha=0.8;
-    if(r.label){ ctx.fillStyle=_dark?'#ffffff':'#18181b'; ctx.font=`600 ${12/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(r.label,b.cx,b.cy-b.ry-6/zoom); }
+    ctx.lineWidth=(sel?3:2)/zoom; ctx.lineJoin='round';
+    if(sel) ctx.setLineDash([7/zoom,5/zoom]);
+    _regionPath(ctx,pts); ctx.stroke();
+    ctx.setLineDash([]);
+    if(r.label){
+      const b=regionBounds(pts);
+      ctx.globalAlpha=0.9; ctx.fillStyle=_dark?'#ffffff':'#18181b';
+      ctx.font=`600 ${13/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText(r.label,(b.minX+b.maxX)/2,b.minY-7/zoom);
+    }
     ctx.restore();
   });
 
@@ -4779,6 +4863,15 @@ function draw(){
     ctx.beginPath();
     marquee.pts.forEach((pt,i)=>{ const wx=(pt[0]-panX)/zoom, wy=(pt[1]-panY)/zoom; if(i===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy); });
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  if(regionDraw && regionDraw.pts.length>1){
+    ctx.save();
+    ctx.strokeStyle=regionDraw.colour; ctx.fillStyle=regionDraw.colour; ctx.globalAlpha=0.18;
+    const wpts=regionDraw.pts.map(pt=>[(pt[0]-panX)/zoom,(pt[1]-panY)/zoom]);
+    _regionPath(ctx,wpts); ctx.fill();
+    ctx.globalAlpha=0.9; ctx.lineWidth=2/zoom; ctx.setLineDash([6/zoom,4/zoom]); ctx.lineJoin='round';
+    _regionPath(ctx,wpts); ctx.stroke();
     ctx.restore();
   }
 
@@ -10506,7 +10599,7 @@ function confirmImport(){
 
   // --- Replace mode: clear canvas first ---
   if(_importMode==='replace'){
-    nodes.length=0; edges.length=0; loops.length=0; CLUSTERS.length=0; idCtr=0;
+    nodes.length=0; edges.length=0; loops.length=0; CLUSTERS.length=0; REGIONS.length=0; idCtr=0;
     freshMapPanels();
   }
   if(!MAP_NOUN){
@@ -10896,9 +10989,11 @@ function setMode(m){
   const prev=mode;
   mode=m; connectFrom=null;
   if(prev==='select'&&m!=='select') clearSelection();
-  ['move','connect','delconn','loop','select'].forEach(x=>{const b=document.getElementById('btn-'+x);if(b)b.classList.remove('active');});
+  if(prev==='region'&&m!=='region'){ selectedRegionId=null; regionDraw=null; hideRegionPanel(); draw(); }
+  ['move','connect','delconn','loop','select','region'].forEach(x=>{const b=document.getElementById('btn-'+x);if(b)b.classList.remove('active');});
   const b=document.getElementById('btn-'+m);if(b)b.classList.add('active');
   canvas.style.cursor=(m==='move'||m==='select')?'default':'crosshair';
+  if(m==='region') showStatus('Draw a loop around the part of the map you want to shade. Click a shape\'s outline to colour, name, move or remove it. Esc clears.');
   if(m==='select'){ showStatus('Draw a loop around nodes to select. Alt-draw removes. Click a node to add or remove. Drag a selected node to move the group. Esc clears.'); if(typeof _afterSelectionChange==='function') _afterSelectionChange(); }
   // Loop panel visibility
   const lp=document.getElementById('loop-panel');
@@ -10927,6 +11022,55 @@ function showLoopControlPanel(loop, screenX, screenY){
   if(left+pr.width>window.innerWidth-4) left=window.innerWidth-pr.width-4;
   if(top<4) top=screenY+14;
   panel.style.left=left+'px'; panel.style.top=top+'px';
+}
+function currentRegion(){ return REGIONS.find(r=>r.id===selectedRegionId)||null; }
+function showRegionPanel(r,clientX,clientY){
+  const panel=document.getElementById('region-panel'); if(!panel) return;
+  const lab=document.getElementById('region-label-input'); if(lab) lab.value=r.label||'';
+  const op=document.getElementById('region-opacity'); if(op) op.value=r.opacity||0.16;
+  const sw=document.getElementById('region-swatches');
+  if(sw) sw.innerHTML=REGION_PALETTE.map(hex=>'<div onclick="setRegionColour(\''+hex+'\')" title="'+hex+'" style="width:18px;height:18px;border-radius:5px;background:'+hex+';cursor:pointer;box-sizing:border-box;'+(hex.toLowerCase()===String(r.colour||'').toLowerCase()?'outline:2px solid var(--ink);outline-offset:1px;':'')+'"></div>').join('');
+  panel.style.display='flex';
+  const pr=panel.getBoundingClientRect();
+  let left=clientX-pr.width/2, top=clientY-pr.height-12;
+  if(left<4) left=4;
+  if(left+pr.width>window.innerWidth-4) left=window.innerWidth-pr.width-4;
+  if(top<4) top=clientY+16;
+  panel.style.left=left+'px'; panel.style.top=top+'px';
+}
+function hideRegionPanel(){ const p=document.getElementById('region-panel'); if(p) p.style.display='none'; }
+function setRegionColour(hex){
+  const r=currentRegion(); if(!r) return;
+  r.colour=hex;
+  const sw=document.getElementById('region-swatches');
+  if(sw) sw.querySelectorAll('div').forEach(d=>{ d.style.outline=(d.title.toLowerCase()===hex.toLowerCase())?'2px solid var(--ink)':''; d.style.outlineOffset='1px'; });
+  draw(); saveState(); markUnsaved();
+}
+function setRegionOpacity(v){
+  const r=currentRegion(); if(!r) return;
+  r.opacity=Math.max(0.04,Math.min(0.55,Number(v)||0.16));
+  draw(); saveState(); markUnsaved();
+}
+function setRegionLabel(v){
+  const r=currentRegion(); if(!r) return;
+  r.label=String(v||'').slice(0,60);
+  draw(); markUnsaved();
+}
+function regionToFront(){
+  const r=currentRegion(); if(!r) return;
+  REGIONS=REGIONS.filter(x=>x!==r); REGIONS.push(r);
+  draw(); saveState(); markUnsaved();
+}
+function regionToBack(){
+  const r=currentRegion(); if(!r) return;
+  REGIONS=REGIONS.filter(x=>x!==r); REGIONS.unshift(r);
+  draw(); saveState(); markUnsaved();
+}
+function deleteRegion(){
+  const r=currentRegion(); if(!r) return;
+  REGIONS=REGIONS.filter(x=>x!==r);
+  selectedRegionId=null; hideRegionPanel(); draw(); saveState(); markUnsaved();
+  showStatus('Shaded area removed. The nodes inside it are untouched.');
 }
 function hideLoopControlPanel(){
   const panel=document.getElementById('loop-ctrl-panel');
@@ -11643,12 +11787,35 @@ canvas.addEventListener('mousedown',e=>{
     const n=nodeAt(e.offsetX,e.offsetY);
     if(n){ selDrag={nodeId:n.id,startSX:e.offsetX,startSY:e.offsetY,moved:false,init:null}; }
     else { marquee={pts:[[e.offsetX,e.offsetY]], sub:e.altKey}; }   // freehand lasso
+  } else if(mode==='region'){
+    const hit=regionAt(e.offsetX,e.offsetY);
+    if(hit){                                    // grab its outline to drag the whole shape
+      selectedRegionId=hit.id; regionBake(hit);
+      regionDrag={id:hit.id,startSX:e.offsetX,startSY:e.offsetY,moved:false,init:hit.pts.map(q=>[q[0],q[1]])};
+      showRegionPanel(hit,e.clientX,e.clientY); draw();
+    } else {
+      selectedRegionId=null; hideRegionPanel();
+      regionDraw={pts:[[e.offsetX,e.offsetY]], colour:REGION_PALETTE[REGIONS.length%REGION_PALETTE.length]};
+    }
   }
 });
 
 canvas.addEventListener('mousemove',e=>{
   lastMouse={x:e.offsetX,y:e.offsetY};
   if(marquee){ marquee.pts.push([e.offsetX,e.offsetY]); draw(); return; }
+  if(regionDraw){ regionDraw.pts.push([e.offsetX,e.offsetY]); draw(); return; }
+  if(regionDrag){
+    const r=REGIONS.find(x=>x.id===regionDrag.id);
+    if(r){
+      if(!regionDrag.moved && (Math.abs(e.offsetX-regionDrag.startSX)>3||Math.abs(e.offsetY-regionDrag.startSY)>3)) regionDrag.moved=true;
+      if(regionDrag.moved){
+        const ddx=(e.offsetX-regionDrag.startSX)/zoom, ddy=(e.offsetY-regionDrag.startSY)/zoom;
+        r.pts=regionDrag.init.map(q=>[q[0]+ddx,q[1]+ddy]);
+        draw();
+      }
+    }
+    return;
+  }
   if(selDrag){
     if(!selDrag.moved && (Math.abs(e.offsetX-selDrag.startSX)>3||Math.abs(e.offsetY-selDrag.startSY)>3)){
       selDrag.moved=true;
@@ -11761,6 +11928,31 @@ canvas.addEventListener('mousemove',e=>{
 });
 
 canvas.addEventListener('mouseup',e=>{
+  if(regionDraw){
+    const raw=_regionThin(regionDraw.pts,5);
+    if(raw.length>=4){
+      const pts=raw.map(pt=>[(pt[0]-panX)/zoom,(pt[1]-panY)/zoom]);
+      const inside=nodes.filter(n=>_pointInPoly(n.x,n.y,pts)).map(n=>n.id);
+      const r={id:'region_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+               pts, nodeIds:inside, colour:regionDraw.colour, opacity:0.16, label:'', ax:null, ay:null};
+      regionAnchor(r);
+      REGIONS.push(r); selectedRegionId=r.id;
+      regionDraw=null; draw(); saveState(); markUnsaved();
+      const cr=canvas.getBoundingClientRect();
+      showRegionPanel(r, cr.left+e.offsetX, cr.top+e.offsetY);
+      showStatus(inside.length?`Area shaded around ${inside.length} node${inside.length===1?'':'s'}. It will travel with them.`:'Area shaded. It has no nodes inside, so it stays put.');
+    } else { regionDraw=null; draw(); }
+    return;
+  }
+  if(regionDrag){
+    const r=REGIONS.find(x=>x.id===regionDrag.id);
+    if(r&&regionDrag.moved){
+      // moving the shape re-reads which nodes it now covers, so it follows its new group
+      r.nodeIds=nodes.filter(n=>_pointInPoly(n.x,n.y,r.pts)).map(n=>n.id);
+      regionAnchor(r); saveState(); markUnsaved();
+    }
+    regionDrag=null; draw(); return;
+  }
   if(marquee){
     const pts=marquee.pts;
     if(pts.length>=3){
@@ -11990,6 +12182,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(selectedIds.size){ clearSelection(); return; }
+    if(selectedRegionId||regionDraw){ selectedRegionId=null; regionDraw=null; hideRegionPanel(); draw(); return; }
     if(selectedLoopId){ selectedLoopId=null; hideLoopControlPanel(); draw(); return; }
     connectFrom=null;clearSearch();
     closeEdgeEditPopup();
@@ -15017,7 +15210,7 @@ function createCluster(centerId,memberIds,layout){
   const ids=[...new Set(memberIds)].filter(id=>id!==centerId&&nodes.some(n=>n.id===id));
   if(ids.length<CLUSTER_MIN_SIZE){ showStatus(`A cluster needs at least ${CLUSTER_MIN_SIZE} peripheral nodes.`); return null; }
   CLUSTERS=CLUSTERS.filter(c=>c.centerId!==centerId&&!c.nodeIds.some(id=>ids.includes(id)));
-  const c={id:'cluster_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),centerId,nodeIds:ids,layout:layout||'radial',spacing:110,locked:true,region:null};
+  const c={id:'cluster_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),centerId,nodeIds:ids,layout:layout||'radial',spacing:110,locked:true};
   CLUSTERS.push(c); arrangeCluster(c); refreshClusterCache(); renderClusterSettings(); buildSim(); draw(); saveState(); markUnsaved();
   return c;
 }
@@ -15046,40 +15239,18 @@ function removeNodeFromClusters(id){
   });
   refreshClusterCache();
 }
-function setClusterRegion(id,on){
-  const c=CLUSTERS.find(x=>x.id===id); if(!c) return;
-  c.region=on?(c.region||{colour:'#60A5FA',opacity:0.16,shape:'ellipse',label:'',detached:false}):null;
-  renderClusterSettings(); draw(); saveState(); markUnsaved();
-}
-function updateClusterRegion(id,key,value){
-  const c=CLUSTERS.find(x=>x.id===id); if(!c||!c.region) return;
-  if(key==='opacity') c.region.opacity=Math.max(0.04,Math.min(0.55,Number(value)||0.16));
-  else if(key==='detached'){
-    c.region.detached=!!value;
-    if(c.region.detached){ const b=clusterBounds(c); if(b){ c.region.cx=b.cx; c.region.cy=b.cy; c.region.rx=b.rx; c.region.ry=b.ry; } else c.region.detached=false; }
-  } else c.region[key]=value;
-  draw(); saveState(); markUnsaved();
-}
-function nudgeClusterRegion(id,dx,dy){ const c=CLUSTERS.find(x=>x.id===id); if(!c||!c.region||!c.region.detached) return; c.region.cx+=dx; c.region.cy+=dy; draw(); saveState(); markUnsaved(); }
-function clusterBounds(c){
-  const ns=[c.centerId,...c.nodeIds].map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
-  if(!ns.length) return null;
-  const xs=ns.map(n=>n.x), ys=ns.map(n=>n.y), pad=65;
-  const minX=Math.min(...xs)-pad,maxX=Math.max(...xs)+pad,minY=Math.min(...ys)-pad,maxY=Math.max(...ys)+pad;
-  return {cx:(minX+maxX)/2,cy:(minY+maxY)/2,rx:(maxX-minX)/2,ry:(maxY-minY)/2};
-}
+// Shaded areas are now hand-drawn with the Shade tool, not generated from a cluster.
 function renderClusterSettings(){
   const el=document.getElementById('cluster-settings-list'); if(!el) return;
   const min=document.getElementById('cluster-min-size'); if(min) min.value=CLUSTER_MIN_SIZE;
   if(!CLUSTERS.length){ el.innerHTML='<div style="font-size:11px;color:var(--ink-h);">No clusters yet.</div>'; return; }
   el.innerHTML=CLUSTERS.map(c=>{
-    const centre=nodes.find(n=>n.id===c.centerId), flagged=c.nodeIds.filter(id=>clusterMemberFlagged(c,id)).length, r=c.region;
-    return `<div style="border:1px solid var(--bdr);border-radius:8px;padding:9px;margin-top:7px;font-size:11px;"><div style="display:flex;gap:7px;align-items:center;"><strong style="flex:1;">${escHtml(centre?centre.label:'Cluster')} · ${c.nodeIds.length}</strong><button onclick="updateCluster('${c.id}','locked',${!c.locked})">${c.locked?'Unlock':'Lock'}</button><button onclick="dissolveCluster('${c.id}')">Dissolve</button></div><div style="display:flex;gap:7px;align-items:center;margin-top:7px;"><select onchange="updateCluster('${c.id}','layout',this.value)"><option value="radial" ${c.layout==='radial'?'selected':''}>Radial</option><option value="fan" ${c.layout==='fan'?'selected':''}>Fan</option></select><label>Spacing <input type="range" min="60" max="260" value="${c.spacing||110}" oninput="updateCluster('${c.id}','spacing',this.value)"></label><label><input type="checkbox" ${r?'checked':''} onchange="setClusterRegion('${c.id}',this.checked)"> Shaded region</label></div>${flagged?`<div style="color:#B45309;margin-top:6px;">${flagged} peripheral node${flagged===1?' has':'s have'} gained another connection.</div>`:''}${r?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px;"><input type="color" value="${escHtml(r.colour)}" onchange="updateClusterRegion('${c.id}','colour',this.value)"><label>Opacity <input type="range" min="0.04" max="0.55" step="0.01" value="${r.opacity}" oninput="updateClusterRegion('${c.id}','opacity',this.value)"></label><select onchange="updateClusterRegion('${c.id}','shape',this.value)"><option value="ellipse" ${r.shape==='ellipse'?'selected':''}>Ellipse</option><option value="round" ${r.shape==='round'?'selected':''}>Rounded</option></select><input type="text" value="${escHtml(r.label||'')}" placeholder="Region label" onchange="updateClusterRegion('${c.id}','label',this.value)"><label><input type="checkbox" ${r.detached?'checked':''} onchange="updateClusterRegion('${c.id}','detached',this.checked)"> Detach</label>${r.detached?`<span>Move <button onclick="nudgeClusterRegion('${c.id}',-20,0)">←</button><button onclick="nudgeClusterRegion('${c.id}',0,-20)">↑</button><button onclick="nudgeClusterRegion('${c.id}',0,20)">↓</button><button onclick="nudgeClusterRegion('${c.id}',20,0)">→</button></span>`:''}</div>`:''}</div>`;
+    const centre=nodes.find(n=>n.id===c.centerId), flagged=c.nodeIds.filter(id=>clusterMemberFlagged(c,id)).length;
+    return `<div style="border:1px solid var(--bdr);border-radius:8px;padding:9px;margin-top:7px;font-size:11px;"><div style="display:flex;gap:7px;align-items:center;"><strong style="flex:1;">${escHtml(centre?centre.label:'Cluster')} · ${c.nodeIds.length}</strong><button onclick="updateCluster('${c.id}','locked',${!c.locked})">${c.locked?'Unlock':'Lock'}</button><button onclick="dissolveCluster('${c.id}')">Dissolve</button></div><div style="display:flex;gap:7px;align-items:center;margin-top:7px;"><select onchange="updateCluster('${c.id}','layout',this.value)"><option value="radial" ${c.layout==='radial'?'selected':''}>Radial</option><option value="fan" ${c.layout==='fan'?'selected':''}>Fan</option></select><label>Spacing <input type="range" min="60" max="260" value="${c.spacing||110}" oninput="updateCluster('${c.id}','spacing',this.value)"></label></div>${flagged?`<div style="color:#B45309;margin-top:6px;">${flagged} peripheral node${flagged===1?' has':'s have'} gained another connection.</div>`:''}</div>`;
   }).join('');
 }
 function ctxCreateCluster(manual){ const id=ctxMenuNodeId; closeNodeCtxMenu(); const ids=manual?[...highlightIds].filter(x=>x!==id):clusterExclusiveMembers(id); createCluster(id,ids,'radial'); }
 function ctxToggleClusterLock(){ const c=clusterForNode(ctxMenuNodeId); closeNodeCtxMenu(); if(c) updateCluster(c.id,'locked',!c.locked); }
-function ctxToggleClusterRegion(){ const c=clusterForNode(ctxMenuNodeId); closeNodeCtxMenu(); if(c) setClusterRegion(c.id,!c.region); }
 function ctxDissolveCluster(){ const c=clusterForNode(ctxMenuNodeId); closeNodeCtxMenu(); if(c) dissolveCluster(c.id); }
 function ctxRemoveFromCluster(){
   const id=ctxMenuNodeId,c=clusterForNode(id); closeNodeCtxMenu(); if(!c||id===c.centerId) return;
@@ -15103,9 +15274,8 @@ canvas.addEventListener('contextmenu',e=>{
   const autoBtn=document.getElementById('ctx-btn-cluster-auto'), manualBtn=document.getElementById('ctx-btn-cluster-manual');
   if(autoBtn) autoBtn.style.display=!cluster&&clusterExclusiveMembers(n.id).length>=CLUSTER_MIN_SIZE?'flex':'none';
   if(manualBtn) manualBtn.style.display=!cluster&&[...highlightIds].filter(id=>id!==n.id).length>=CLUSTER_MIN_SIZE?'flex':'none';
-  const lockBtn=document.getElementById('ctx-btn-cluster-lock'), regBtn=document.getElementById('ctx-btn-cluster-region'), remBtn=document.getElementById('ctx-btn-cluster-remove'), disBtn=document.getElementById('ctx-btn-cluster-dissolve');
+  const lockBtn=document.getElementById('ctx-btn-cluster-lock'), remBtn=document.getElementById('ctx-btn-cluster-remove'), disBtn=document.getElementById('ctx-btn-cluster-dissolve');
   if(lockBtn){ lockBtn.style.display=cluster?'flex':'none'; lockBtn.textContent=cluster?(cluster.locked?'Unlock cluster':'Lock cluster'):''; }
-  if(regBtn){ regBtn.style.display=cluster?'flex':'none'; regBtn.textContent=cluster?(cluster.region?'Remove shaded region':'Add shaded region'):''; }
   if(remBtn) remBtn.style.display=cluster&&cluster.centerId!==n.id?'flex':'none';
   if(disBtn) disBtn.style.display=cluster?'flex':'none';
   const menu=document.getElementById('node-ctx-menu');
@@ -16343,7 +16513,7 @@ function _executeReset(){
   _cloudUpdatedAt=null;
   _localMapKey=crypto.randomUUID();
   // Now wipe everything
-  nodes.length=0; edges.length=0; loops.length=0; CLUSTERS.length=0;
+  nodes.length=0; edges.length=0; loops.length=0; CLUSTERS.length=0; REGIONS.length=0;
   idCtr=0; history=[]; histIdx=-1;
   presentationStops=[]; savedPresentations=[]; savedViews=[]; namedVersions=[]; presMapOnly=false;
   if(presNarrationAudio) presNarrationAudio.pause();

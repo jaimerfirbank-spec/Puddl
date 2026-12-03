@@ -1444,6 +1444,19 @@ body.share-mode #present-exit{display:none !important;}
     
   </div>
 
+  <!-- ── Shaded area panel ────────────────────────────────────────────────── -->
+  <div id="region-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:9px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:7px;width:188px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--bdr);">Shaded area</div>
+    <input type="text" id="region-label-input" placeholder="Name this area" autocomplete="off" oninput="setRegionLabel(this.value)" style="width:100%;height:28px;font-size:11px;padding:0 8px;border-radius:7px;border:1.5px solid var(--bdr-m);background:var(--surf);color:var(--ink);box-sizing:border-box;">
+    <div id="region-swatches" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+    <label style="font-size:11px;color:var(--ink-m);">Shade <input type="range" id="region-opacity" min="0.04" max="0.55" step="0.01" value="0.16" oninput="setRegionOpacity(this.value)" style="width:100%;"></label>
+    <div style="display:flex;gap:5px;">
+      
+      
+    </div>
+    
+  </div>
+
   <!-- ── Loop builder panel ───────────────────────────────────────────────── -->
   </div>
 </div>
@@ -1727,6 +1740,30 @@ const _pinColourIdx=new Map();  // loop key -> colour number
 let _pinEdgeCols=new Map(), _pinNodeCols=new Map();  // edge index / node id -> [colour numbers]
 let _loopCircle=null;           // {cx,cy,r,order:Map(id->position),n} while a loop is shown as a circle
 let CLUSTERS=[];
+let REGIONS=[], regionDraw=null, selectedRegionId=null, regionDrag=null;
+function regionOffset(r){
+  if(!r.nodeIds||!r.nodeIds.length||!Number.isFinite(r.ax)) return {dx:0,dy:0};
+  let sx=0,sy=0,k=0;
+  r.nodeIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(n){ sx+=n.x; sy+=n.y; k++; } });
+  if(!k) return {dx:0,dy:0};
+  return {dx:sx/k-r.ax, dy:sy/k-r.ay};
+}
+function regionPts(r){ const o=regionOffset(r); return r.pts.map(q=>[q[0]+o.dx,q[1]+o.dy]); }
+function _regionPath(c,pts){              // smooth the shaky outline by curving through the midpoints
+  if(!pts||pts.length<3) return;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const m0=mid(pts[pts.length-1],pts[0]);
+  c.beginPath(); c.moveTo(m0[0],m0[1]);
+  for(let i=0;i<pts.length;i++){
+    const cur=pts[i], nxt=pts[(i+1)%pts.length], m=mid(cur,nxt);
+    c.quadraticCurveTo(cur[0],cur[1],m[0],m[1]);
+  }
+  c.closePath();
+}
+function regionBounds(pts){
+  const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+}
 let CLUSTER_MIN_SIZE=3;
 function loopColourOf(idx,dark){
   const c=LOOP_COLOURS[idx%LOOP_COLOURS.length];
@@ -1949,6 +1986,7 @@ function snap(includeVersions=true){
     currentMapMode,
     loops:loops||[],
     clusters:CLUSTERS||[],
+    regions:REGIONS||[],
     clusterMinSize:CLUSTER_MIN_SIZE,
     loopConnectionStyle:LOOP_CONNECTION_STYLE,
     connectionStyles:CONNECTION_STYLES,
@@ -2044,6 +2082,8 @@ function restoreSnap(s,keepVersions){
   if(d.currentMapMode) currentMapMode=d.currentMapMode;
   if(d.loops) loops=d.loops; else loops=[];
   CLUSTERS=Array.isArray(d.clusters)?d.clusters:[];
+  REGIONS=Array.isArray(d.regions)?d.regions:[];
+  selectedRegionId=null; regionDraw=null; regionDrag=null;
   CLUSTER_MIN_SIZE=Math.max(2,Math.min(50,Number(d.clusterMinSize)||3));
   if(d.loopConnectionStyle) LOOP_CONNECTION_STYLE={...LOOP_CONNECTION_STYLE,...d.loopConnectionStyle};
   if(d.connectionStyles&&Array.isArray(d.connectionStyles)) CONNECTION_STYLES=d.connectionStyles;
@@ -2327,24 +2367,26 @@ function draw(){
 
   const hasHL=highlightIds.size>0;
 
-  // Shaded regions sit behind every connection and node. Attached regions
-  // follow their cluster; detached regions keep their last position.
-  CLUSTERS.forEach(c=>{
-    if(!c.region) return;
-    const bounds=clusterBounds(c);
-    if(!bounds) return;
-    const r=c.region, b=r.detached&&Number.isFinite(r.cx)?r:bounds;
+  // Hand-drawn shaded regions sit behind every connection and node, in the order drawn.
+  REGIONS.forEach(r=>{
+    const pts=regionPts(r); if(pts.length<3) return;
+    const sel=(r.id===selectedRegionId);
     ctx.save();
     ctx.globalAlpha=Math.max(0.04,Math.min(0.55,Number(r.opacity)||0.16));
     ctx.fillStyle=r.colour||'#60A5FA';
+    _regionPath(ctx,pts); ctx.fill();
+    ctx.globalAlpha=sel?0.95:0.5;
     ctx.strokeStyle=r.colour||'#60A5FA';
-    ctx.lineWidth=2/zoom;
-    ctx.beginPath();
-    if(r.shape==='round') rr(ctx,b.cx-b.rx,b.cy-b.ry,b.rx*2,b.ry*2,Math.min(32,b.rx,b.ry));
-    else ctx.ellipse(b.cx,b.cy,b.rx,b.ry,0,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    ctx.globalAlpha=0.8;
-    if(r.label){ ctx.fillStyle=_dark?'#ffffff':'#18181b'; ctx.font=`600 ${12/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(r.label,b.cx,b.cy-b.ry-6/zoom); }
+    ctx.lineWidth=(sel?3:2)/zoom; ctx.lineJoin='round';
+    if(sel) ctx.setLineDash([7/zoom,5/zoom]);
+    _regionPath(ctx,pts); ctx.stroke();
+    ctx.setLineDash([]);
+    if(r.label){
+      const b=regionBounds(pts);
+      ctx.globalAlpha=0.9; ctx.fillStyle=_dark?'#ffffff':'#18181b';
+      ctx.font=`600 ${13/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText(r.label,(b.minX+b.maxX)/2,b.minY-7/zoom);
+    }
     ctx.restore();
   });
 
@@ -3119,6 +3161,15 @@ function draw(){
     ctx.beginPath();
     marquee.pts.forEach((pt,i)=>{ const wx=(pt[0]-panX)/zoom, wy=(pt[1]-panY)/zoom; if(i===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy); });
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  if(regionDraw && regionDraw.pts.length>1){
+    ctx.save();
+    ctx.strokeStyle=regionDraw.colour; ctx.fillStyle=regionDraw.colour; ctx.globalAlpha=0.18;
+    const wpts=regionDraw.pts.map(pt=>[(pt[0]-panX)/zoom,(pt[1]-panY)/zoom]);
+    _regionPath(ctx,wpts); ctx.fill();
+    ctx.globalAlpha=0.9; ctx.lineWidth=2/zoom; ctx.setLineDash([6/zoom,4/zoom]); ctx.lineJoin='round';
+    _regionPath(ctx,wpts); ctx.stroke();
     ctx.restore();
   }
 
@@ -6944,13 +6995,6 @@ function refreshClusterCache(){
 function clusterForNode(id){ return _clusterByNode.get(id)||CLUSTERS.find(c=>c.centerId===id||c.nodeIds.includes(id))||null; }
 function clusterMemberFlagged(c,id){
   return id!==c.centerId&&_clusterFlagged.has(id);
-}
-function clusterBounds(c){
-  const ns=[c.centerId,...c.nodeIds].map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
-  if(!ns.length) return null;
-  const xs=ns.map(n=>n.x), ys=ns.map(n=>n.y), pad=65;
-  const minX=Math.min(...xs)-pad,maxX=Math.max(...xs)+pad,minY=Math.min(...ys)-pad,maxY=Math.max(...ys)+pad;
-  return {cx:(minX+maxX)/2,cy:(minY+maxY)/2,rx:(maxX-minX)/2,ry:(maxY-minY)/2};
 }
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
 function closeNodeCtxMenu(){
