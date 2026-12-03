@@ -1309,7 +1309,6 @@ body.share-mode #present-exit{display:none !important;}
     </div>
   </div>
 
-  <div id="knock-banner" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:16;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:var(--shadow-lg);padding:7px 12px;font-size:12px;color:var(--ink);max-width:min(660px,calc(100% - 240px));line-height:1.35;"></div>
   <div id="timeline-year" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:44px;font-weight:800;letter-spacing:-0.02em;color:var(--ink);opacity:0.16;pointer-events:none;z-index:5;font-variant-numeric:tabular-nums;"></div>
   <div id="timeline-bar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:32px;z-index:15;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:9px;box-shadow:var(--shadow-lg);padding:3px 10px;width:min(640px,calc(100% - 200px));">
     <button id="timeline-play" onclick="timelinePlay()" title="Play the map changing over time" style="width:24px;height:20px;padding:0;font-size:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;line-height:1;">▶</button>
@@ -3576,13 +3575,67 @@ function renderSavedViews(){
   }
   box.innerHTML=h;
 }
-const DOCK_TABS=['glance','ask','filter','report'];
+const DOCK_TABS=['glance','ask','filter','report','ripple'];
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
   if(_d.frac>=0.25&&_d.frac<=0.40) _dock.frac=_d.frac;
   if(typeof _d.popped==='boolean') _dock.popped=_d.popped;
 } }catch(e){}
+let _dockBuilt=false;
+function _dockSave(){ try{ localStorage.setItem('puddl-dock',JSON.stringify({open:_dock.open,tab:_dock.tab,frac:_dock.frac,popped:_dock.popped})); }catch(e){} }
+function _dockBuild(){
+  if(_dockBuilt) return; _dockBuilt=true;
+  const $=id=>document.getElementById(id);
+  const ins=$('sec-insights-body'), fsec=ins&&ins.closest('.fsec'), sp=$('search-panel');
+  if(fsec){ const t=$('insights-toggle'); if(t) t.style.display='none'; fsec.style.cssText='margin:0;padding:0;border:none;'; ins.style.marginTop='0'; $('dock-pane-glance').appendChild(fsec); }
+  if(sp){ sp.classList.add('docked'); $('dock-pane-filter').appendChild(sp); }
+  const ab=document.querySelector('#ask-puddl-widget .ask-puddl-body');
+  if(ab){ ab.id='ask-puddl-body'; const rep=$('ask-puddl-report'); if(rep) $('dock-pane-report').insertBefore(rep,$('dock-report-empty')); if(!_dock.popped) $('dock-pane-ask').appendChild(ab); }
+  const btn=$('btn-search-toggle');
+  if(btn){ btn.onclick=function(){ dockToggle(); }; btn.title='Open or fold away the side panel'; const lb=$('search-btn-label'); if(lb) lb.textContent='Explore'; }
+}
+function _dockSize(){
+  const dock=document.getElementById('side-dock'), ws=document.getElementById('workspace'); if(!dock||!ws) return;
+  if(_dock.open&&!_dock.suspended){ dock.style.width=Math.max(300,Math.min(Math.round(ws.clientWidth*_dock.frac),Math.round(ws.clientWidth*0.6)))+'px'; }
+  const area=document.getElementById('canvas-area'), oldW=W;
+  resize();
+  if(area&&area.offsetParent!==null&&oldW>0&&W>0&&Math.abs(W-oldW)>0.5){
+    const b=nodes.length?mapBounds():null;
+    // the panel has taken some of the width: if the map no longer fits, pull it in rather than crop it
+    if(b&&(b.cw*zoom>W||b.ch*zoom>H)) fitAll();
+    else { panX+=(W-oldW)/2; draw(); }
+  } else draw();
+}
+function _dockBadge(){
+  const c=document.getElementById('dock-report-count'); if(!c) return;
+  const n=(typeof ASK_REPORT_ITEMS!=='undefined'&&ASK_REPORT_ITEMS)?ASK_REPORT_ITEMS.length:0;
+  c.textContent=n?` (${n})`:'';
+}
+function _dockApply(){
+  _dockBuild();
+  const $=id=>document.getElementById(id);
+  const open=_dock.open&&!_dock.suspended;
+  $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
+  DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
+  const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  if(open&&_dock.tab==='ripple') renderRipplePane();
+  const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
+  const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
+  const ins=$('sec-insights-body'), showGlance=open&&_dock.tab==='glance';
+  if(ins){ ins.style.display=showGlance?'block':'none'; if(showGlance) renderInsights(); }
+  if(open&&_dock.tab==='filter'){ syncDateFilterUI(); renderSheetLink(true); }
+  const btn=$('btn-search-toggle');
+  if(btn){ btn.style.display=open?'none':''; btn.style.background=open?'var(--ink)':'var(--surf)'; btn.style.color=open?'var(--on-ink)':'var(--ink-m)'; btn.style.borderColor=open?'var(--ink)':'var(--bdr)'; }
+  _dockBadge();
+  _dockSize();
+}
+function dockShow(tab){
+  if(DOCK_TABS.indexOf(tab)<0) tab='glance';
+  _dock.open=true; _dock.tab=tab; _dockSave(); _dockApply();
+}
+function dockFold(){ _dock.open=false; _dockSave(); _dockApply(); }
+function dockToggle(){ if(_dock.open&&!_dock.suspended) dockFold(); else dockShow(_dock.tab); }
 let isViewMode=false;
 let hoverPanelEnabled=true; // toggle for info popups
 
@@ -5731,6 +5784,39 @@ function updateConnectivityScore(){
   el.title=`Connectivity: ${edges.length} connections across ${total} nodes (${score} per node)`;
 }
 let LINKED_SHEET=null;        // {key,name,cols:[{header,role,fname}],at}
+function sheetUnlink(){
+  if(!LINKED_SHEET) return;
+  LINKED_SHEET=null; saveState(); markUnsaved(); renderSheetLink(true);
+  showStatus('Unlinked. The map keeps everything; the next refresh will ask for a spreadsheet again.');
+}
+let _sheetSig='';
+function renderSheetLink(force){
+  const el=document.getElementById('sheet-link-status'); if(!el) return;
+  const miss=nodes.filter(n=>n.missingSince&&n.type!=='centre');
+  const sig=(LINKED_SHEET?LINKED_SHEET.key+LINKED_SHEET.at:'none')+'|'+miss.map(n=>n.id).join(',');
+  if(!force&&sig===_sheetSig) return; _sheetSig=sig;
+  let h='';
+  if(LINKED_SHEET){
+    const when=new Date(LINKED_SHEET.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    h+=`Linked to ${LINKED_SHEET.url?'a Google Sheet':escHtml(LINKED_SHEET.name||'a spreadsheet')}. Last refreshed ${when}. <a href="#" onclick="event.preventDefault();sheetUnlink()" style="color:var(--ink-h);">Unlink</a>`;
+  } else h+='Nothing linked yet. Refresh asks for the spreadsheet and remembers how its columns match.';
+  if(miss.length){
+    h+=`<div style="margin-top:8px;font-weight:700;color:#B45309;">${miss.length} not in the spreadsheet</div>`+
+       miss.slice(0,12).map(n=>`<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid var(--bdr);"><span style="flex:1;color:var(--ink);cursor:pointer;" onclick="sheetShowMissing(${n.id})" title="Show on the map">${escHtml(n.label)}</span><button onclick="sheetDismissMissing(${n.id})" title="Remove the mark. The node stays." style="height:22px;padding:0 8px;font-size:10px;">Dismiss</button></div>`).join('')+
+       (miss.length>12?`<div style="padding-top:3px;">+${miss.length-12} more</div>`:'')+
+       `<button onclick="sheetShowMissing()" style="width:100%;height:26px;font-size:11px;margin-top:6px;">Show all on the map</button>`;
+  }
+  el.innerHTML=h;
+}
+function sheetShowMissing(id){
+  clearHighlight();
+  nodes.filter(n=>n.missingSince&&(id===undefined||n.id===id)).forEach(n=>highlightIds.add(n.id));
+  draw();
+}
+function sheetDismissMissing(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  n.missingSince=0; saveState(); markUnsaved(); draw(); renderSheetLink(true);
+}
 function edgeDateOf(e,a,b){
   if(e.date) return e.date;
   const da=(a&&a.date)||'', db=(b&&b.date)||'';
@@ -6963,45 +7049,71 @@ function ctxKnockOn(){
   r.edgeStep.forEach((k,i)=>{ if(k===1) highlightEdges.add(i); });
   KNOCK={origin:id,label:n.label,step:r.step,edgeStep:r.edgeStep,counts:r.counts,
          effect:r.effect,totals:r.totals,directed:r.directed};
-  showKnockBanner();
+  dockShow('ripple');
   draw();
 }
-function showKnockBanner(){
-  const el=document.getElementById('knock-banner');
-  if(!el||!KNOCK) return;
+function renderRipplePane(){
+  const el=document.getElementById('dock-pane-ripple'); if(!el) return;
+  if(!KNOCK){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No ripple running. Right-click an item and choose Ripple effects.</div>'; return; }
   const name=escHtml(KNOCK.label);
   const T=KNOCK.totals||{up:0,down:0,mixed:0,unknown:0,all:0};
-  const things=k=>k===1?'1 thing':k+' things';
-  let body, help='';
+  const head=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Ripple</div>`+
+    `<div style="font-size:13.5px;font-weight:800;color:var(--ink);margin-top:2px;">If ${name} goes up</div></div>`+
+    `<button type="button" onclick="cancelKnock()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Cancel</button></div>`;
+
   if(!KNOCK.directed){
-    // The old version followed arrow-less links both ways and called the result
-    // a ripple. Saying nothing is the honest answer when nothing has a direction.
-    body=`<strong>Nothing to follow from ${name}.</strong> No connection on this map has an arrow, so there is no way to tell what affects what. Give the connections arrows first.`;
-  } else if(!T.all){
-    body=`<strong>${name}</strong> has no arrows leading out, so nothing downstream of it is recorded.`;
-  } else {
-    const bits=[];
-    if(T.up) bits.push(`${things(T.up)} ${T.up===1?'goes':'go'} up`);
-    if(T.down) bits.push(`${things(T.down)} ${T.down===1?'goes':'go'} down`);
-    if(T.mixed) bits.push(`${things(T.mixed)} ${T.mixed===1?'is':'are'} pushed both ways, because different routes disagree`);
-    if(T.unknown) bits.push(`${things(T.unknown)} ${T.unknown===1?'is':'are'} reached, but a link on the way has no + or &minus; sign, so the map cannot say which way`);
-    body=`<strong>If ${name} goes up:</strong> ${bits.join('; ')}.`;
-    help=`Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines are closer to ${name}.`;
+    el.innerHTML=head+`<div style="font-size:11.5px;color:var(--ink-m);line-height:1.5;">No connection on this map has an arrow, so there is no way to tell what affects what. Give the connections arrows first.</div>`;
+    return;
   }
-  el.title='A ripple follows the arrows out from one item to show what a change in it could reach, and which way. Nothing on the map is changed.';
-  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><button type="button" onclick="cancelKnock()" style="margin-left:10px;align-self:flex-start;flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Cancel</button>`;
-  el.style.display='flex';
+  if(!T.all){
+    el.innerHTML=head+`<div style="font-size:11.5px;color:var(--ink-m);line-height:1.5;"><strong>${name}</strong> has no arrows leading out, so nothing downstream of it is recorded.</div>`;
+    return;
+  }
+
+  // one bucket per direction, each sorted by how far out it sits
+  const groups={1:[],'-1':[],mixed:[],0:[]};
+  KNOCK.effect.forEach((v,id)=>{
+    const n=nodes.find(x=>x.id===id); if(!n) return;
+    (groups[v]||groups[0]).push({id,label:n.label||'Untitled',steps:KNOCK.step.get(id)||0,colour:n.colour||'#9AA8BC'});
+  });
+  Object.values(groups).forEach(g=>g.sort((a,b)=>a.steps-b.steps||String(a.label).localeCompare(String(b.label))));
+
+  const block=(title,tint,note,rows)=>{
+    if(!rows.length) return '';
+    return `<div style="margin-bottom:14px;">`+
+      `<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:800;color:${tint};">${title}</span>`+
+      `<span style="font-size:11px;color:var(--ink-h);">${rows.length}</span></div>`+
+      `<div style="font-size:10.5px;color:var(--ink-h);line-height:1.35;margin:1px 0 5px;">${note}</div>`+
+      rows.map(r=>`<button type="button" onclick="rippleGoTo(${r.id})" title="Centre the map on this item" style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:5px 7px;margin-bottom:3px;border:1px solid var(--bdr);border-radius:7px;background:var(--surf);color:var(--ink);font-family:inherit;font-size:11.5px;cursor:pointer;">`+
+        `<span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${escHtml(r.colour)};"></span>`+
+        `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.label)}</span>`+
+        `<span style="flex-shrink:0;font-size:10px;color:var(--ink-h);">${r.steps} step${r.steps===1?'':'s'}</span></button>`).join('')+
+      `</div>`;
+  };
+
+  el.innerHTML=head+
+    `<div style="font-size:11.5px;color:var(--ink-m);line-height:1.45;margin-bottom:12px;">Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines on the map are closer to ${name}.</div>`+
+    block('Goes up','#15803D','Pushed in the same direction as '+name+'.',groups[1])+
+    block('Goes down','#B91C1C','Pushed the opposite way.',groups['-1'])+
+    block('Pushed both ways','#B45309','Different routes reach these and disagree, so an intervention fights itself here.',groups.mixed)+
+    block('Direction unclear','#52525B','Reached, but a link on the way has no + or &minus; sign.',groups[0])+
+    `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
+}
+function rippleGoTo(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
 }
 function cancelKnock(){
   clearKnock();
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  if(typeof _dock!=='undefined'&&_dock.tab==='ripple'){ _dock.tab='glance'; _dockSave(); _dockApply(); }
   draw();
 }
 function clearKnock(){
   if(!KNOCK) return;
   KNOCK=null;
-  const el=document.getElementById('knock-banner');
-  if(el) el.style.display='none';
+  const rt=document.getElementById('dock-tab-ripple'); if(rt) rt.style.display='none';
 }
 let _clusterByNode=new Map(), _clusterFlagged=new Set();
 function refreshClusterCache(){
