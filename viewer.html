@@ -6989,8 +6989,13 @@ function showKnockBanner(){
     help=`Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines are closer to ${name}.`;
   }
   el.title='A ripple follows the arrows out from one item to show what a change in it could reach, and which way. Nothing on the map is changed.';
-  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><span style="color:var(--ink-h);margin-left:8px;white-space:nowrap;align-self:flex-start;">Esc clears</span>`;
+  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><button type="button" onclick="cancelKnock()" style="margin-left:10px;align-self:flex-start;flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Cancel</button>`;
   el.style.display='flex';
+}
+function cancelKnock(){
+  clearKnock();
+  highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  draw();
 }
 function clearKnock(){
   if(!KNOCK) return;

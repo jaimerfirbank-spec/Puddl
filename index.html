@@ -2738,16 +2738,6 @@ function selectConnColour(col){
 
           <button onclick="addNewCategory()" style="padding:8px 16px;background:var(--accent-2);color:white;border:none;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;">+ Add Category</button>
         </div>
-        <div style="margin-bottom:24px;padding-top:18px;border-top:1px solid var(--bdr);">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Clusters</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Arrange groups that connect only to one central node. Nothing is hidden or collapsed.</p>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label style="font-size:12px;color:var(--ink);">Minimum peripheral nodes <input id="cluster-min-size" type="number" min="2" max="50" value="3" onchange="setClusterMinSize(this.value)" style="width:58px;height:30px;margin-left:5px;"></label>
-            <button onclick="autoClusterMap('radial')" style="height:30px;font-size:11px;">Find radial clusters</button>
-            <button onclick="autoClusterMap('fan')" style="height:30px;font-size:11px;">Find fan clusters</button>
-          </div>
-          <div id="cluster-settings-list" style="margin-top:10px;"></div>
-        </div>
 
       </div>
       
@@ -15156,8 +15146,14 @@ function showKnockBanner(){
     help=`Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines are closer to ${name}.`;
   }
   el.title='A ripple follows the arrows out from one item to show what a change in it could reach, and which way. Nothing on the map is changed.';
-  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><span style="color:var(--ink-h);margin-left:8px;white-space:nowrap;align-self:flex-start;">Esc clears</span>`;
+  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><button type="button" onclick="cancelKnock()" style="margin-left:10px;align-self:flex-start;flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Cancel</button>`;
   el.style.display='flex';
+}
+// What the Cancel button on the ripple banner does: put the map back as it was.
+function cancelKnock(){
+  clearKnock();
+  highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  draw();
 }
 function clearKnock(){
   if(!KNOCK) return;
@@ -16609,7 +16605,6 @@ function switchCustomizeTab(tab){
     if(mm) mm.style.display=nodes.some(n=>n.merged)?'block':'none';   // nothing merged, nothing to hide
     renderSettingsFields();
     renderCategoriesList();
-    renderClusterSettings();
   } else {
     initLoopStyleDraft();
     initConnDraft();
