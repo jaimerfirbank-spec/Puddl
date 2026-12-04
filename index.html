@@ -1099,11 +1099,11 @@ body.share-mode #present-exit{display:none !important;}
 }
 #connectivity-score .score-val{font-weight:700;color:var(--navy);}
 #project-name-input:focus{border-color:#18181b !important;}
-#node-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
-#node-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
-#node-ctx-menu button:hover{background:var(--surf-3);}
-#node-ctx-menu button.ctx-danger{color:#E8736A;}
-#node-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
+#node-ctx-menu,#region-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
+#node-ctx-menu button,#region-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
+#node-ctx-menu button:hover,#region-ctx-menu button:hover{background:var(--surf-3);}
+#node-ctx-menu button.ctx-danger,#region-ctx-menu button.ctx-danger{color:#E8736A;}
+#node-ctx-menu .ctx-sep,#region-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
 #icon-picker{position:fixed;z-index:900;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:10px 10px 8px;display:none;font-family:'DM Sans',sans-serif;width:228px;}
 #icon-picker-title{font-size:10.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
 #icon-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
@@ -1247,6 +1247,17 @@ body.share-mode #present-exit{display:none !important;}
     <button onclick="closeVideoLinkPop()" style="height:28px;font-size:12px;padding:0 10px;">Cancel</button>
     <button onclick="saveVideoLinkPop()" style="height:28px;font-size:12px;padding:0 12px;background:var(--ink);color:var(--surf);border-color:var(--ink);">Save</button>
   </div>
+</div>
+<div id="region-ctx-menu">
+  <button onclick="ctxEditRegion()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    Edit shaded area
+  </button>
+  <div class="ctx-sep"></div>
+  <button class="ctx-danger" onclick="ctxRemoveRegion()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+    Remove shaded area
+  </button>
 </div>
 <div id="node-ctx-menu">
   <button onclick="ctxFocusView()">
@@ -3302,6 +3313,23 @@ function _distToSeg(px,py,ax,ay,bx,by){
 }
 // Only a region's outline and its label are clickable, so the shading never swallows
 // a click meant for a node sitting on top of it.
+// regionAt() only answers for the outline, so shading never swallows a click meant for a
+// node. Right-click needs the opposite: anywhere inside the shape, so the area can be
+// reached without hunting for its edge.
+function regionUnder(sx,sy){
+  const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom;
+  for(let i=REGIONS.length-1;i>=0;i--){
+    const r=REGIONS[i], pts=regionPts(r);
+    if(pts.length<3) continue;
+    let inside=false;
+    for(let j=0,k=pts.length-1;j<pts.length;k=j++){
+      const xj=pts[j][0], yj=pts[j][1], xk=pts[k][0], yk=pts[k][1];
+      if(((yj>wy)!==(yk>wy))&&(wx<(xk-xj)*(wy-yj)/((yk-yj)||1e-9)+xj)) inside=!inside;
+    }
+    if(inside) return r;
+  }
+  return null;
+}
 function regionAt(sx,sy){
   const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom, tol=9/zoom;
   for(let i=REGIONS.length-1;i>=0;i--){
@@ -15526,7 +15554,8 @@ canvas.addEventListener('contextmenu',e=>{
   _ctxClientX=e.clientX; _ctxClientY=e.clientY;
   e.preventDefault();
   const n=nodeAt(e.offsetX,e.offsetY);
-  if(!n) return;
+  if(!n){ showRegionCtxMenu(e); return; }
+  closeRegionCtxMenu();
   ctxMenuNodeId=n.id;
   const btnRepos=document.getElementById('ctx-btn-reposition');
   const btnRemImg=document.getElementById('ctx-btn-remove-img');
@@ -15582,9 +15611,32 @@ function ctxRemoveVideo(){
   n.videoUrl=''; addLog('removed video link on "'+n.label+'"'); saveState(); markUnsaved(); draw();
 }
 document.addEventListener('mousedown',e=>{ const pop=document.getElementById('video-link-pop'); if(pop&&pop.style.display==='block'&&!pop.contains(e.target)) closeVideoLinkPop(); });
+let ctxRegionId=null;
+function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
+function showRegionCtxMenu(e){
+  closeNodeCtxMenu();   // also clears the region menu, so only one is ever up
+  const r=regionUnder(e.offsetX,e.offsetY); if(!r) return;
+  ctxRegionId=r.id; _ctxClientX=e.clientX; _ctxClientY=e.clientY;
+  const m=document.getElementById('region-ctx-menu'); if(!m) return;
+  m.style.display='block';
+  const vw=window.innerWidth, vh=window.innerHeight, mw=m.offsetWidth||190, mh=m.offsetHeight||90;
+  m.style.left=Math.min(e.clientX,vw-mw-8)+'px';
+  m.style.top=Math.min(e.clientY,vh-mh-8)+'px';
+}
+function ctxEditRegion(){
+  const id=ctxRegionId; closeRegionCtxMenu();
+  const r=REGIONS.find(x=>x.id===id); if(!r) return;
+  selectedRegionId=r.id; draw(); showRegionPanel(r,_ctxClientX,_ctxClientY);
+}
+function ctxRemoveRegion(){
+  const id=ctxRegionId; closeRegionCtxMenu();
+  if(!REGIONS.some(x=>x.id===id)) return;
+  selectedRegionId=id; deleteRegion();
+}
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
+  closeRegionCtxMenu();
   closeIconPicker();
 }
 function ctxFocusView(){ closeNodeCtxMenu(); focusOnNode(ctxMenuNodeId); }

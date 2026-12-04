@@ -1100,11 +1100,11 @@ body.share-mode #present-exit{display:none !important;}
 }
 #connectivity-score .score-val{font-weight:700;color:var(--navy);}
 #project-name-input:focus{border-color:#18181b !important;}
-#node-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
-#node-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
-#node-ctx-menu button:hover{background:var(--surf-3);}
-#node-ctx-menu button.ctx-danger{color:#E8736A;}
-#node-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
+#node-ctx-menu,#region-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
+#node-ctx-menu button,#region-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
+#node-ctx-menu button:hover,#region-ctx-menu button:hover{background:var(--surf-3);}
+#node-ctx-menu button.ctx-danger,#region-ctx-menu button.ctx-danger{color:#E8736A;}
+#node-ctx-menu .ctx-sep,#region-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
 #icon-picker{position:fixed;z-index:900;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:10px 10px 8px;display:none;font-family:'DM Sans',sans-serif;width:228px;}
 #icon-picker-title{font-size:10.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
 #icon-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
@@ -7309,9 +7309,12 @@ function clusterMemberFlagged(c,id){
   return id!==c.centerId&&_clusterFlagged.has(id);
 }
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
+let ctxRegionId=null;
+function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
+  closeRegionCtxMenu();
   closeIconPicker();
 }
 const NODE_IMG_STORAGE_PREFIX='sb:';
