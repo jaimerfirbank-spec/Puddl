@@ -15223,8 +15223,8 @@ function renderRipplePane(){
   el.innerHTML=head+
     `<div style="font-size:11.5px;color:var(--ink-m);line-height:1.45;margin-bottom:10px;">Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines on the map are closer to ${name}.</div>`+
     polarityHelpHtml()+
-    block('Goes up','#15803D','Pushed in the same direction as '+name+'.',groups[1])+
-    block('Goes down','#B91C1C','Pushed the opposite way.',groups['-1'])+
+    block('Goes up','#15803D','Pushed the same way as '+name+'. Every route that reaches these agrees.',groups[1],sameHelpHtml(name))+
+    block('Goes down','#B91C1C','Pushed the opposite way to '+name+'. Every route that reaches these agrees.',groups['-1'],oppHelpHtml(name))+
     block('Pushed both ways','#B45309','Two or more routes reach these and they disagree: one pushes it up, another pushes it down.',groups.mixed,mixedHelpHtml())+
     block('Direction unclear','#52525B','The push reaches these, but a link on the way has no + or &minus; sign, so the map cannot say which way.',groups[0],unclearHelpHtml())+
     `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
@@ -15285,6 +15285,37 @@ function rippleRouteHtml(id){
 }
 // A plain-words explainer for the + and - signs, for anyone opening a systems map
 // for the first time. It stays folded once folded, for the rest of the session.
+// "Goes up" and "goes down" are the two that look obvious and are not: both are
+// relative to the direction the origin moved, and neither says anything about size.
+// The shared half of the explanation lives in _rippleBothHelp.
+let _sameHelpOpen=false, _oppHelpOpen=false;
+function toggleSameHelp(){ _sameHelpOpen=!_sameHelpOpen; renderRipplePane(); }
+function toggleOppHelp(){ _oppHelpOpen=!_oppHelpOpen; renderRipplePane(); }
+function _rippleHelpHead(label,open,fn){
+  return `<button type="button" onclick="${fn}()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin:2px 0 ${open?'6px':'7px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>${label}</span><span style="font-size:9px;">${open?'\u25BE':'\u25B8'}</span></button>`;
+}
+// The two cautions that apply to both directions: it is not good/bad, and it is not size.
+function _rippleBothHelp(name){
+  return `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Up and down are not good and bad. More sickness absence going up is not a good thing; it only means it rose.</div>`+
+    `<div style="margin-top:6px;">The steps count says how far round the map it is from ${escHtml(name)}, not how big the effect is. The map records which way a link pushes, never how hard, so a one-step item is not necessarily affected more than a four-step one.</div>`;
+}
+function sameHelpHtml(name){
+  const head=_rippleHelpHead('What &ldquo;goes up&rdquo; means',_sameHelpOpen,'toggleSameHelp');
+  if(!_sameHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>These move <strong>the same way</strong> as ${escHtml(name)}. So if ${escHtml(name)} rises, they rise. If it falls instead, they fall. The list reads &ldquo;goes up&rdquo; because that is the question asked, but the whole thing turns round if the change does.</div>`+
+    `<div style="margin-top:6px;">Every chain that gets here ends up pointing the same way, so there is nothing pulling against it. That can happen through a run of + links, or through an even number of &minus; links, because two of those cancel out.</div>`+
+    _rippleBothHelp(name)+`</div>`;
+}
+function oppHelpHtml(name){
+  const head=_rippleHelpHead('What &ldquo;goes down&rdquo; means',_oppHelpOpen,'toggleOppHelp');
+  if(!_oppHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>These move <strong>the opposite way</strong> to ${escHtml(name)}. So if ${escHtml(name)} rises, they fall. If it falls instead, they rise.</div>`+
+    `<div style="margin-top:6px;">A chain lands here when it turns the push round an odd number of times: one &minus; link, or three, or five. Open a row and count the &minus; marks in the chain, and an odd count is the reason it is in this group.</div>`+
+    _rippleBothHelp(name)+`</div>`;
+}
 // "Direction unclear" is a gap in the map rather than a finding about the system,
 // which is the whole point of the explanation: it is fixable, and the row says where.
 let _unclHelpOpen=false;
