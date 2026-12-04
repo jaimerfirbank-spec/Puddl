@@ -3085,11 +3085,19 @@ function syncStrengthLegend(){
     const sc=escHtml(dark?adaptColourForDark(st.colour):st.colour);
     return `<div class="l-row"><span style="width:30px;border-top:${bw} ${sc};display:inline-block;flex-shrink:0;"></span><span>${escHtml(st.label)}</span></div>`;
   }).join(''));
+  // Polarity is not strength: it gets its own heading, whether or not strength rows are above it.
+  const polTitle=MAP_TYPE==='stakeholder'?'Alignment':'Polarity';
+  let hasPol=false;
   if((MAP_TYPE==='systems'||MAP_TYPE==='stakeholder')&&edges.some(e=>e.polarity)){
+    hasPol=true;
     const pos=MAP_TYPE==='systems'?'Move in the same direction':'Alliance';
     const neg=MAP_TYPE==='systems'?'Move in opposite directions':'Friction';
+    if(html) html+=`<div class="l-title" style="margin-top:9px;">${polTitle}</div>`;
     html+=`<div class="l-row"><span style="width:18px;text-align:center;color:#16A34A;font-weight:800;">+</span><span>${pos}</span></div><div class="l-row"><span style="width:18px;text-align:center;color:#DC2626;font-weight:800;">−</span><span>${neg}</span></div>`;
   }
+  // with nothing but polarity in it, the section's own heading is the one that has to change
+  const ct=document.querySelector('#legend-conn-sec .l-title');
+  if(ct) ct.textContent=(hasPol&&list.length<2)?polTitle:'Connection strength';
   el.innerHTML=html;
   syncLegendVisibility();
 }
