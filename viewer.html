@@ -7041,7 +7041,7 @@ function computeKnock(originId){
   step.forEach(k=>{ if(k<counts.length) counts[k]++; });
   let up=0,down=0,mixed=0,unknown=0;
   effect.forEach(v=>{ if(v==='mixed') mixed++; else if(v===1) up++; else if(v===-1) down++; else unknown++; });
-  return {step,edgeStep,effect,counts,directed,totals:{up,down,mixed,unknown,all:step.size}};
+  return {step,edgeStep,effect,counts,directed,out,totals:{up,down,mixed,unknown,all:step.size}};
 }
 function ctxKnockOn(){
   const id=ctxMenuNodeId; closeNodeCtxMenu();
@@ -7054,7 +7054,7 @@ function ctxKnockOn(){
   r.step.forEach((k,nid)=>{ if(k===1) highlightIds.add(nid); else secondaryIds.add(nid); });
   r.edgeStep.forEach((k,i)=>{ if(k===1) highlightEdges.add(i); });
   KNOCK={origin:id,label:n.label,step:r.step,edgeStep:r.edgeStep,counts:r.counts,
-         effect:r.effect,totals:r.totals,directed:r.directed};
+         effect:r.effect,totals:r.totals,directed:r.directed,out:r.out,open:null};
   dockShow('ripple');
   draw();
 }
@@ -7091,10 +7091,16 @@ function renderRipplePane(){
       `<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:800;color:${tint};">${title}</span>`+
       `<span style="font-size:11px;color:var(--ink-h);">${rows.length}</span></div>`+
       `<div style="font-size:10.5px;color:var(--ink-h);line-height:1.35;margin:1px 0 5px;">${note}</div>`+
-      rows.map(r=>`<button type="button" onclick="rippleGoTo(${r.id})" title="Centre the map on this item" style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:5px 7px;margin-bottom:3px;border:1px solid var(--bdr);border-radius:7px;background:var(--surf);color:var(--ink);font-family:inherit;font-size:11.5px;cursor:pointer;">`+
+      rows.map(r=>{
+        const open=KNOCK.open===r.id;
+        return `<div style="margin-bottom:3px;">`+
+        `<button type="button" onclick="rippleToggleRoute(${r.id})" title="Show the chain of links that gets here" style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:5px 7px;border:1px solid var(--bdr);border-radius:${open?'7px 7px 0 0':'7px'};background:var(--surf);color:var(--ink);font-family:inherit;font-size:11.5px;cursor:pointer;">`+
         `<span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${escHtml(r.colour)};"></span>`+
         `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.label)}</span>`+
-        `<span style="flex-shrink:0;font-size:10px;color:var(--ink-h);">${r.steps} step${r.steps===1?'':'s'}</span></button>`).join('')+
+        `<span style="flex-shrink:0;font-size:10px;color:var(--ink-h);">${r.steps} step${r.steps===1?'':'s'}</span>`+
+        `<span style="flex-shrink:0;font-size:9px;color:var(--ink-h);">${open?'\u25BE':'\u25B8'}</span></button>`+
+        (open?rippleRouteHtml(r.id):'')+`</div>`;
+      }).join('')+
       `</div>`;
   };
 
@@ -7105,6 +7111,57 @@ function renderRipplePane(){
     block('Pushed both ways','#B45309','Different routes reach these and disagree, so an intervention fights itself here.',groups.mixed)+
     block('Direction unclear','#52525B','Reached, but a link on the way has no + or &minus; sign.',groups[0])+
     `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
+}
+function rippleRoutes(targetId){
+  if(!KNOCK||!KNOCK.out) return [];
+  const found=[], seen=[KNOCK.origin];
+  (function walk(u,path){
+    if(found.length>=40||path.length>=KNOCK_MAX_STEPS) return;
+    (KNOCK.out.get(u)||[]).forEach(({to,i,sign})=>{
+      if(seen.indexOf(to)>=0) return;                 // never revisit within one route
+      const step={to,sign};
+      if(to===targetId){ found.push(path.concat([step])); return; }
+      seen.push(to); walk(to,path.concat([step])); seen.pop();
+    });
+  })(KNOCK.origin,[]);
+  const net=r=>r.reduce((a,s)=>(a===0||s.sign===0)?0:a*s.sign,1);
+  found.sort((a,b)=>a.length-b.length);
+  // at most two routes per outcome, so a node pushed both ways shows one of each
+  const per={}, out=[];
+  found.forEach(r=>{
+    const k=String(net(r));
+    per[k]=(per[k]||0)+1;
+    if(per[k]<=2&&out.length<4) out.push({links:r,net:net(r)});
+  });
+  return out;
+}
+function rippleToggleRoute(id){
+  if(!KNOCK) return;
+  KNOCK.open=(KNOCK.open===id)?null:id;
+  renderRipplePane();
+}
+function rippleRouteHtml(id){
+  const routes=rippleRoutes(id);
+  const box=inner=>`<div style="border:1px solid var(--bdr);border-top:none;border-radius:0 0 7px 7px;background:var(--surf-2);padding:7px 8px;">${inner}</div>`;
+  if(!routes.length) return box(`<div style="font-size:10.5px;color:var(--ink-h);">This one is reached by a route longer than ${KNOCK_MAX_STEPS} steps, or only through a node already on the way.</div>`);
+  const mark=sg=>sg===1?`<span style="color:#16A34A;font-weight:800;">+</span>`
+    :sg===-1?`<span style="color:#DC2626;font-weight:800;">&minus;</span>`
+    :`<span style="color:#A1A1AA;font-weight:800;" title="This link has no sign yet">?</span>`;
+  const nm=nid=>{ const n=nodes.find(x=>x.id===nid); return escHtml(n?(n.label||'Untitled'):'Gone'); };
+  const verdict=net=>net===1?'<span style="color:#15803D;font-weight:700;">ends up going up</span>'
+    :net===-1?'<span style="color:#B91C1C;font-weight:700;">ends up going down</span>'
+    :'<span style="color:#52525B;font-weight:700;">direction unclear: a link has no sign</span>';
+  const body=routes.map((r,ri)=>{
+    const minuses=r.links.filter(l=>l.sign===-1).length;
+    const chain=`<span style="font-weight:700;">${nm(KNOCK.origin)}</span>`+
+      r.links.map(l=>` ${mark(l.sign)} <span>${nm(l.to)}</span>`).join('');
+    const count=r.net===0?'' : ` &middot; ${minuses} minus link${minuses===1?'':'s'}, ${minuses%2?'an odd':'an even'} number`;
+    return `<div style="${ri?'margin-top:7px;padding-top:7px;border-top:1px dashed var(--bdr);':''}">`+
+      `<div style="font-size:11px;line-height:1.6;color:var(--ink);">${chain}</div>`+
+      `<div style="font-size:10px;color:var(--ink-h);margin-top:3px;">${verdict(r.net)}${count}</div></div>`;
+  }).join('');
+  const more=routes.length>1?`<div style="font-size:10px;color:var(--ink-h);margin-bottom:5px;">${routes.length} routes reach this.</div>`:'';
+  return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Centre on this</button>`);
 }
 function rippleGoTo(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
