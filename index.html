@@ -1717,7 +1717,10 @@ body.share-mode #present-exit{display:none !important;}
       <button onclick="regionToBack()" style="flex:1;font-size:11px;padding:4px 2px;height:28px;" title="Put this area behind the others">Back</button>
       <button onclick="regionToFront()" style="flex:1;font-size:11px;padding:4px 2px;height:28px;" title="Bring this area in front of the others">Front</button>
     </div>
-    <button onclick="deleteRegion()" style="width:100%;font-size:11px;padding:4px 6px;height:28px;background:var(--coral);color:#fff;border-color:var(--coral-t);">✕ Remove area</button>
+    <div style="display:flex;gap:5px;">
+      <button onclick="deleteRegion()" style="flex:1;font-size:11px;padding:4px 6px;height:28px;background:var(--coral);color:#fff;border-color:var(--coral-t);" title="Delete this area. The nodes inside it are not touched.">✕ Remove</button>
+      <button onclick="doneRegion()" style="flex:1;font-size:11px;padding:4px 6px;height:28px;" title="Close this panel and leave the area as it is">Done</button>
+    </div>
   </div>
 
   <!-- ── Loop builder panel ───────────────────────────────────────────────── -->
@@ -11077,6 +11080,8 @@ function showRegionPanel(r,clientX,clientY){
   panel.style.left=left+'px'; panel.style.top=top+'px';
 }
 function hideRegionPanel(){ const p=document.getElementById('region-panel'); if(p) p.style.display='none'; }
+// Done: shut the panel and drop the selection, so the area stops showing as picked.
+function doneRegion(){ selectedRegionId=null; hideRegionPanel(); draw(); }
 function setRegionColour(hex){
   const r=currentRegion(); if(!r) return;
   r.colour=hex;
