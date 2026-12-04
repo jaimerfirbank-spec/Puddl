@@ -7175,7 +7175,8 @@ function rippleRouteHtml(id){
       `<div style="font-size:10px;color:var(--ink-h);margin-top:3px;">${verdict(r.net)}${count}</div></div>`;
   }).join('');
   const more=routes.length>1?`<div style="font-size:10px;color:var(--ink-h);margin-bottom:5px;">${routes.length} routes reach this.</div>`:'';
-  return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Centre on this</button>`);
+  const back=!!(KNOCK&&KNOCK.centred===id);
+  return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" title="${back?'Put the map back where it was':'Move the map so this one is in the middle'}" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid ${back?'var(--ink-h)':'var(--bdr-m)'};border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">${back?'Put the map back':'Centre on this'}</button>`);
 }
 let _sameHelpOpen=false, _oppHelpOpen=false;
 function toggleSameHelp(){ _sameHelpOpen=!_sameHelpOpen; renderRipplePane(); }
@@ -7241,9 +7242,46 @@ function polarityHelpHtml(){
     `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Positive and negative are not good and bad. More burnout causing more sickness is a positive link, because both rise together.</div>`+
     `<div style="margin-top:5px;">Hover any connection on the map and it will say its sign in plain words.</div></div>`;
 }
+function _clearCentre(){
+  let cx=W/2, cy=H/2;
+  const cv=document.getElementById('bg'); if(!cv) return {cx,cy};
+  const cr=cv.getBoundingClientRect();
+  const col=document.querySelector('.zoom-btns'), bar=document.getElementById('map-info-bar');
+  if(col){ const r=col.getBoundingClientRect(); if(r.width) cx-=Math.max(0,cr.right-r.left)/2; }
+  if(bar){ const r=bar.getBoundingClientRect(); if(r.height) cy-=Math.max(0,cr.bottom-r.top)/2; }
+  return {cx,cy};
+}
+let _panAnim=null, _panDone=null;
+function _glideTo(px,py,pz){
+  if(_panAnim) cancelAnimationFrame(_panAnim);
+  if(_panDone) clearTimeout(_panDone);
+  const x0=panX, y0=panY, z0=zoom, t0=performance.now(), ms=280;
+  const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const land=()=>{ if(_panAnim){ cancelAnimationFrame(_panAnim); _panAnim=null; } _panDone=null; panX=px; panY=py; zoom=pz; draw(); };
+  // The move must happen even if frames never come (a hidden or throttled tab stops
+  // requestAnimationFrame), so a timer lands it either way.
+  _panDone=setTimeout(land,ms+120);
+  (function step(now){
+    const t=Math.min(1,(now-t0)/ms), k=ease(t);
+    panX=x0+(px-x0)*k; panY=y0+(py-y0)*k; zoom=z0+(pz-z0)*k;
+    draw();
+    if(t<1) _panAnim=requestAnimationFrame(step); else land();
+  })(t0);
+}
 function rippleGoTo(id){
-  const n=nodes.find(x=>x.id===id); if(!n) return;
-  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
+  const n=nodes.find(x=>x.id===id); if(!n||!KNOCK) return;
+  // If the map has been moved by hand since, "put the map back" would be a surprise.
+  const put=KNOCK.landed&&Math.abs(panX-KNOCK.landed.panX)<1&&Math.abs(panY-KNOCK.landed.panY)<1&&Math.abs(zoom-KNOCK.landed.zoom)<0.001;
+  if(KNOCK.centred===id&&KNOCK.wasView&&put){
+    const v=KNOCK.wasView; KNOCK.centred=null; KNOCK.wasView=null; KNOCK.landed=null;
+    _glideTo(v.panX,v.panY,v.zoom); renderRipplePane(); return;
+  }
+  if(!KNOCK.wasView||KNOCK.centred==null) KNOCK.wasView={panX,panY,zoom};
+  KNOCK.centred=id;
+  const c=_clearCentre(), tx=c.cx-n.x*zoom, ty=c.cy-n.y*zoom;
+  KNOCK.landed={panX:tx,panY:ty,zoom};
+  _glideTo(tx,ty,zoom);
+  renderRipplePane();
 }
 function cancelKnock(){
   clearKnock();
