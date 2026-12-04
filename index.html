@@ -2370,6 +2370,7 @@ function selectConnColour(col){
         <button data-polarity="negative" onclick="setEdgePolarity('negative')" id="edge-polarity-neg-btn" title="Opposite direction: cause up, effect down" style="width:32px;height:28px;font-size:16px;padding:0;">−</button>
       </div>
     </div>
+    <div id="edge-polarity-plain" style="font-size:11px;color:var(--ink-h);line-height:1.4;margin:-4px 0 2px;"></div>
     <label id="edge-delay-row" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer;">
       <input type="checkbox" id="edge-delay-chk" onchange="setEdgeDelay(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);">
       <span>Delay between cause and effect (<span style="font-family:monospace;">//</span>)</span>
@@ -10937,7 +10938,24 @@ function renderEdgePolarityBtns(v){
     b.style.border='1px solid '+(on?'var(--ink)':'var(--bdr-m)');
     b.style.borderRadius='6px';
     b.style.cursor='pointer';
-  });
+  });  syncEdgePolarityPlain(v);
+}
+// One line, in the two names, so the choice can be checked without knowing the word polarity.
+function syncEdgePolarityPlain(v){
+  const el=document.getElementById('edge-polarity-plain'); if(!el) return;
+  const e=(edgeEditIdx!==null)?edges[edgeEditIdx]:null;
+  if(!e){ el.textContent=''; return; }
+  const aid=typeof e.source==='object'?e.source.id:e.source, bid=typeof e.target==='object'?e.target.id:e.target;
+  const a=nodes.find(n=>n.id===aid), b=nodes.find(n=>n.id===bid);
+  if(!a||!b){ el.textContent=''; return; }
+  if(MAP_TYPE==='stakeholder'){
+    el.textContent=v==='negative'?'They pull against each other.':v==='positive'?'They pull together.':'Not set yet.';
+    return;
+  }
+  if(!v){ el.textContent='Not set yet, so the ripple cannot follow this one.'; return; }
+  const back=(typeof arrowOf==='function'?arrowOf(e):e.arrow)==='backward';
+  const from=back?b.label:a.label, to=back?a.label:b.label;
+  el.textContent=`When ${from} goes up, ${to} goes ${v==='negative'?'down':'up too'}.`;
 }
 // On a systems map a polarity sign only means something if the edge has a
 // direction, so giving a direction-less edge a polarity also gives it the
