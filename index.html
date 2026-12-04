@@ -3706,7 +3706,7 @@ function validateMapSnapshot(d){
     if(d[key]!==undefined&&!Array.isArray(d[key])) throw new Error('Invalid map '+key+'.');
   }
   // These IDs become control IDs and handler arguments in older settings UI.
-  for(const key of ['categories','connectionStyles','fieldDefs']){
+  for(const key of ['categories','connectionStyles','fieldDefs','savedViews','clusters']){
     for(const item of d[key]||[]){
       if(!item||!/^[-\w]+$/.test(String(item.id))||item.id==null) throw new Error('Invalid settings identifier.');
       if(!safeColour(item.colour)) throw new Error('Invalid settings colour.');
@@ -5406,9 +5406,9 @@ function renderSavedViews(){
   } else {
     h+=savedViews.map(v=>
       '<div style="display:flex;align-items:center;gap:5px;margin:3px 0;">'
-      +'<button onclick="applySavedView(\''+v.id+'\')" title="Apply this view" style="flex:1;min-width:0;text-align:left;font-size:12px;height:28px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(v.name||'Untitled view')+'</button>'
-      +'<button onclick="renameSavedView(\''+v.id+'\')" title="Rename" style="font-size:12px;height:28px;padding:0 7px;flex-shrink:0;">✎</button>'
-      +'<button onclick="deleteSavedView(\''+v.id+'\')" title="Delete" style="font-size:11px;height:28px;padding:0 7px;flex-shrink:0;color:var(--coral-t);border-color:var(--coral-t);">✕</button>'
+      +'<button onclick="applySavedView(\''+safeIdAttr(v.id)+'\')" title="Apply this view" style="flex:1;min-width:0;text-align:left;font-size:12px;height:28px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(v.name||'Untitled view')+'</button>'
+      +'<button onclick="renameSavedView(\''+safeIdAttr(v.id)+'\')" title="Rename" style="font-size:12px;height:28px;padding:0 7px;flex-shrink:0;">✎</button>'
+      +'<button onclick="deleteSavedView(\''+safeIdAttr(v.id)+'\')" title="Delete" style="font-size:11px;height:28px;padding:0 7px;flex-shrink:0;color:var(--coral-t);border-color:var(--coral-t);">✕</button>'
       +'</div>').join('');
   }
   box.innerHTML=h;
@@ -11559,6 +11559,10 @@ function deleteModalNode(){
 
 // ── Map fields: user-named extra boxes on every node ────────────────────────
 function safeMapColour(value,fallback='#888888'){ return /^#[0-9a-f]{3,8}$/i.test(String(value))?value:fallback; }
+// IDs that go into onclick="..." handler arguments. escHtml leaves the single quote
+// alone, which is the string delimiter in those handlers, so ids are reduced to their
+// own charset instead of escaped.
+function safeIdAttr(v){ return String(v==null?'':v).replace(/[^-\w]/g,''); }
 function escHtml(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function _fieldKey(name){ return String(name||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 function findFieldByName(name){ const k=_fieldKey(name); return k?FIELD_DEFS.find(f=>_fieldKey(f.name)===k)||null:null; }
@@ -15398,7 +15402,7 @@ function renderClusterSettings(){
   if(!CLUSTERS.length){ el.innerHTML='<div style="font-size:11px;color:var(--ink-h);">No clusters yet.</div>'; return; }
   el.innerHTML=CLUSTERS.map(c=>{
     const centre=nodes.find(n=>n.id===c.centerId), flagged=c.nodeIds.filter(id=>clusterMemberFlagged(c,id)).length;
-    return `<div style="border:1px solid var(--bdr);border-radius:8px;padding:9px;margin-top:7px;font-size:11px;"><div style="display:flex;gap:7px;align-items:center;"><strong style="flex:1;">${escHtml(centre?centre.label:'Cluster')} · ${c.nodeIds.length}</strong><button onclick="updateCluster('${c.id}','locked',${!c.locked})">${c.locked?'Unlock':'Lock'}</button><button onclick="dissolveCluster('${c.id}')">Dissolve</button></div><div style="display:flex;gap:7px;align-items:center;margin-top:7px;"><select onchange="updateCluster('${c.id}','layout',this.value)"><option value="radial" ${c.layout==='radial'?'selected':''}>Radial</option><option value="fan" ${c.layout==='fan'?'selected':''}>Fan</option></select><label>Spacing <input type="range" min="60" max="260" value="${c.spacing||110}" oninput="updateCluster('${c.id}','spacing',this.value)"></label></div>${flagged?`<div style="color:#B45309;margin-top:6px;">${flagged} peripheral node${flagged===1?' has':'s have'} gained another connection.</div>`:''}</div>`;
+    return `<div style="border:1px solid var(--bdr);border-radius:8px;padding:9px;margin-top:7px;font-size:11px;"><div style="display:flex;gap:7px;align-items:center;"><strong style="flex:1;">${escHtml(centre?centre.label:'Cluster')} · ${c.nodeIds.length}</strong><button onclick="updateCluster('${safeIdAttr(c.id)}','locked',${!c.locked})">${c.locked?'Unlock':'Lock'}</button><button onclick="dissolveCluster('${safeIdAttr(c.id)}')">Dissolve</button></div><div style="display:flex;gap:7px;align-items:center;margin-top:7px;"><select onchange="updateCluster('${safeIdAttr(c.id)}','layout',this.value)"><option value="radial" ${c.layout==='radial'?'selected':''}>Radial</option><option value="fan" ${c.layout==='fan'?'selected':''}>Fan</option></select><label>Spacing <input type="range" min="60" max="260" value="${c.spacing||110}" oninput="updateCluster('${safeIdAttr(c.id)}','spacing',this.value)"></label></div>${flagged?`<div style="color:#B45309;margin-top:6px;">${flagged} peripheral node${flagged===1?' has':'s have'} gained another connection.</div>`:''}</div>`;
   }).join('');
 }
 function ctxCreateCluster(manual){ const id=ctxMenuNodeId; closeNodeCtxMenu(); const ids=manual?[...highlightIds].filter(x=>x!==id):clusterExclusiveMembers(id); createCluster(id,ids,'radial'); }

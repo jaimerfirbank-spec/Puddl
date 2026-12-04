@@ -2056,7 +2056,7 @@ function validateMapSnapshot(d){
     if(d[key]!==undefined&&!Array.isArray(d[key])) throw new Error('Invalid map '+key+'.');
   }
   // These IDs become control IDs and handler arguments in older settings UI.
-  for(const key of ['categories','connectionStyles','fieldDefs']){
+  for(const key of ['categories','connectionStyles','fieldDefs','savedViews','clusters']){
     for(const item of d[key]||[]){
       if(!item||!/^[-\w]+$/.test(String(item.id))||item.id==null) throw new Error('Invalid settings identifier.');
       if(!safeColour(item.colour)) throw new Error('Invalid settings colour.');
@@ -3578,9 +3578,9 @@ function renderSavedViews(){
   } else {
     h+=savedViews.map(v=>
       '<div style="display:flex;align-items:center;gap:5px;margin:3px 0;">'
-      +'<button onclick="applySavedView(\''+v.id+'\')" title="Apply this view" style="flex:1;min-width:0;text-align:left;font-size:12px;height:28px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(v.name||'Untitled view')+'</button>'
-      +'<button onclick="renameSavedView(\''+v.id+'\')" title="Rename" style="font-size:12px;height:28px;padding:0 7px;flex-shrink:0;">✎</button>'
-      +'<button onclick="deleteSavedView(\''+v.id+'\')" title="Delete" style="font-size:11px;height:28px;padding:0 7px;flex-shrink:0;color:var(--coral-t);border-color:var(--coral-t);">✕</button>'
+      +'<button onclick="applySavedView(\''+safeIdAttr(v.id)+'\')" title="Apply this view" style="flex:1;min-width:0;text-align:left;font-size:12px;height:28px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(v.name||'Untitled view')+'</button>'
+      +'<button onclick="renameSavedView(\''+safeIdAttr(v.id)+'\')" title="Rename" style="font-size:12px;height:28px;padding:0 7px;flex-shrink:0;">✎</button>'
+      +'<button onclick="deleteSavedView(\''+safeIdAttr(v.id)+'\')" title="Delete" style="font-size:11px;height:28px;padding:0 7px;flex-shrink:0;color:var(--coral-t);border-color:var(--coral-t);">✕</button>'
       +'</div>').join('');
   }
   box.innerHTML=h;
@@ -6022,6 +6022,10 @@ function _updateColourLegend(){
   });
 }
 function safeMapColour(value,fallback='#888888'){ return /^#[0-9a-f]{3,8}$/i.test(String(value))?value:fallback; }
+// IDs that go into onclick="..." handler arguments. escHtml leaves the single quote
+// alone, which is the string delimiter in those handlers, so ids are reduced to their
+// own charset instead of escaped.
+function safeIdAttr(v){ return String(v==null?'':v).replace(/[^-\w]/g,''); }
 function escHtml(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function videoBadgeGeom(n){
   const r=nodeDims(n).r||40;
