@@ -1,13 +1,15 @@
 # Puddl — where we're up to
 
-Last updated: 2 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
+Last updated: 4 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 23 commits ahead of main and growing. Test it and merge it before starting anything else.** Nothing on it has been tried on a real map.
-- On the branch: flow animation + speed setting; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); multi-delete and in-place confirms in Your maps.
-- Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover, then polarity interaction.
+- **`claude/flow-animation` is 112 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
+- On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
+- Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
 ## Recently done
+- 4 Dec: the ripple moved out of the top banner into a fifth side-panel tab that lists what goes up, down, both ways and unclear, each row opening to show the chain of links and signs that got there; a real bug fixed in the ripple maths (see below); node size slider; polarity said in plain words on hover, in the side panel and under the Edit link buttons, with the proper terms kept and the plain wording under them; polarity given its own Legend heading.
+- 3 Dec: hand-drawn shaded areas (Shade tool) replacing the cluster region; clusters out of the Map Editor; flow speed on a 1-5 slider with the other connection sliders; title size slider; Map Editor always opens at the top; merge marks hidden until something is merged; more words for what items are called; Cancel button in place of "Esc clears".
 - 2 Dec: multi-select tick boxes + in-place red confirms for deleting saved maps; flow speed (Slow/Normal/Fast) moved into Map Editor > Connections and saved with the map; hub fans split onto several arcs so a 30-leaf hub no longer dwarfs the map (outer radius ~1250 -> ~580).
 - Merged #81 (fold Explore, spreadsheet template) and #82 (clustering, smooth zoom, 2s hover highlight, text-only nodes, Map Editor rename) into main. Code-reviewed #82 first; Codex fixed four findings before merge (cluster-delete crash, clusterBounds guard, hidden notes in insights, edge-preview autosave).
 
@@ -60,9 +62,21 @@ The photo-to-map workflow (capture -> read -> review/fix the found nodes -> impo
 ## Done: hub fans spread over several arcs
 A hub's single-link leaves used to sit on one arc, whose radius had to grow with every leaf added, so a 30-leaf hub drew a wheel wider than the rest of the map. `_fanPlan()` now costs a single arc against a multi-arc plan and takes whichever is smaller, staggering alternate arcs so the lines out have a gap. `spreadHubs()` uses the same plan, so reserved territory matches the fan actually drawn. Small fans are unchanged.
 
+## Fixed: the ripple only followed the shortest route
+`computeKnock()` never re-expanded a node it had already reached, so a sign arriving by a longer route updated that node but nothing past it. A factor could read "pushed both ways" while everything downstream of it still claimed a confident single direction. It now carries a set of signs per node and keeps expanding wherever a route delivers a sign that node has not seen, out to `KNOCK_MAX_STEPS`; the verdict is read off the set at the end. It reports more "pushed both ways" than before, correctly — every one of those was previously shown as a confident up or down.
+
+## Done: polarity in plain words (terms kept)
+The official vocabulary stays: Polarity, positive, negative, Alliance/Friction on a stakeholder map. The plain wording sits under it, never instead of it.
+- Hover a connection: "Polarity — Positive (+)", then "When Staff Workload goes up, Burnout goes up too." A backward arrow swaps the names, a two-way arrow says it works the same round, no arrow says the map cannot tell which affects which, and a missing sign says so rather than being left out.
+- Side panel (Ripple tab): a folding "Polarity: what the + and − signs mean" block — more rain, more puddles; more sun, fewer puddles — plus a line that positive and negative are not good and bad. Folds away for the session.
+- Edit link box: one grey line under the + / − buttons, in the two names, tracking the buttons as they are pressed. Small popup, so one sentence only.
+- The spreadsheet wording stays as it is; Jaime is making walkthrough videos for that.
+
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.
 - CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
 - Open PRs: #43 (VCFS wording), and three Codex drafts — #13 photo-to-map, #16 Puddle Lens, #12 map saving.
 - Saved Views decisions still open: camera framing in a view? a default view on open? team-only or personal too?
+- Walkthrough videos for the spreadsheet import and polarity (Jaime).
+- Sliders that could still replace dropdowns or number boxes: Focus depth, the connections from/to filter, how many names show on a busy map, and one "detail" slider for the three large-map dropdowns. Ripple distance was considered and left as it is.
 
