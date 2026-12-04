@@ -7177,12 +7177,12 @@ function togglePolarityHelp(){ _polHelpOpen=!_polHelpOpen; renderRipplePane(); }
 function polarityHelpHtml(){
   if(MAP_TYPE!=='systems') return '';
   const head=`<button type="button" onclick="togglePolarityHelp()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin-bottom:${_polHelpOpen?'6px':'12px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
-    `<span>What the + and &minus; signs mean</span><span style="font-size:9px;">${_polHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
+    `<span>Polarity: what the + and &minus; signs mean</span><span style="font-size:9px;">${_polHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
   if(!_polHelpOpen) return head;
   return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:12px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
-    `<div><span style="color:#16A34A;font-weight:800;">+</span> means the two move <strong>the same way</strong>. More rain, more puddles. Less rain, fewer puddles.</div>`+
-    `<div style="margin-top:5px;"><span style="color:#DC2626;font-weight:800;">&minus;</span> means they move <strong>opposite ways</strong>. More sun, fewer puddles. Less sun, more puddles.</div>`+
-    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">A sign is not good or bad. More burnout causing more sickness is a +, because both rise together.</div>`+
+    `<div>A <strong>positive</strong> link, marked <span style="color:#16A34A;font-weight:800;">+</span>, means the two move <strong>the same way</strong>. More rain, more puddles. Less rain, fewer puddles.</div>`+
+    `<div style="margin-top:5px;">A <strong>negative</strong> link, marked <span style="color:#DC2626;font-weight:800;">&minus;</span>, means they move <strong>opposite ways</strong>. More sun, fewer puddles. Less sun, more puddles.</div>`+
+    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Positive and negative are not good and bad. More burnout causing more sickness is a positive link, because both rise together.</div>`+
     `<div style="margin-top:5px;">Hover any connection on the map and it will say its sign in plain words.</div></div>`;
 }
 function rippleGoTo(id){
@@ -7628,21 +7628,23 @@ function showEdgeHoverPanel(index){
 function polarityInWords(e,a,b){
   if(MAP_TYPE!=='systems'&&MAP_TYPE!=='stakeholder') return '';
   const row=(k,v)=>`<div class="hp-row"><div class="hp-k">${k}</div><div class="hp-v">${v}</div></div>`;
+  const plain=t=>`<div style="font-size:11px;color:var(--ink-h);line-height:1.45;margin-top:2px;">${t}</div>`;
   if(MAP_TYPE==='stakeholder'){
     if(!e.polarity) return row('Alignment','Not set yet.');
-    return row('Alignment', e.polarity==='negative'
-      ? `Friction between ${escHtml(a.label)} and ${escHtml(b.label)}: competing goals or distrust.`
-      : `${escHtml(a.label)} and ${escHtml(b.label)} are allies: trust and shared goals.`);
+    return e.polarity==='negative'
+      ? row('Alignment', `Friction (&minus;)`+plain(`${escHtml(a.label)} and ${escHtml(b.label)} pull against each other: competing goals or distrust.`))
+      : row('Alignment', `Alliance (+)`+plain(`${escHtml(a.label)} and ${escHtml(b.label)} pull together: trust and shared goals.`));
   }
   const dir=(typeof arrowOf==='function')?arrowOf(e):(e.arrow||'none');
-  if(dir==='none') return row('Effect','This connection has no arrow, so the map cannot say which one affects the other.');
-  if(!e.polarity) return row('Effect','No + or &minus; on this one yet, so the ripple cannot say which way it pushes.');
+  if(dir==='none') return row('Polarity','Cannot apply'+plain('This connection has no arrow, so the map cannot say which one affects the other.'));
+  if(!e.polarity) return row('Polarity','Not set'+plain('No + or &minus; on this one yet, so the ripple cannot say which way it pushes.'));
   const same=e.polarity!=='negative';
   const sentence=(from,to)=>same
     ? `When ${escHtml(from)} goes up, ${escHtml(to)} goes up too. When it falls, ${escHtml(to)} falls.`
     : `When ${escHtml(from)} goes up, ${escHtml(to)} goes down. When it falls, ${escHtml(to)} goes up.`;
-  if(dir==='both') return row('Effect', sentence(a.label,b.label)+' It works the same way round.');
-  return dir==='backward' ? row('Effect', sentence(b.label,a.label)) : row('Effect', sentence(a.label,b.label));
+  const term=same?'Positive (+)':'Negative (&minus;)';
+  if(dir==='both') return row('Polarity', term+plain(sentence(a.label,b.label)+' It works the same way round.'));
+  return row('Polarity', term+plain(dir==='backward'?sentence(b.label,a.label):sentence(a.label,b.label)));
 }
 function toggleHoverDock(force){
   const hp=document.getElementById('hover-panel'), area=document.getElementById('canvas-area');
