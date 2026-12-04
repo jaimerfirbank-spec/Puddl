@@ -7123,7 +7123,7 @@ function renderRipplePane(){
     block('Goes up','#15803D','Pushed in the same direction as '+name+'.',groups[1])+
     block('Goes down','#B91C1C','Pushed the opposite way.',groups['-1'])+
     block('Pushed both ways','#B45309','Two or more routes reach these and they disagree: one pushes it up, another pushes it down.',groups.mixed,mixedHelpHtml())+
-    block('Direction unclear','#52525B','Reached, but a link on the way has no + or &minus; sign.',groups[0])+
+    block('Direction unclear','#52525B','The push reaches these, but a link on the way has no + or &minus; sign, so the map cannot say which way.',groups[0],unclearHelpHtml())+
     `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
 }
 function rippleRoutes(targetId){
@@ -7176,6 +7176,18 @@ function rippleRouteHtml(id){
   }).join('');
   const more=routes.length>1?`<div style="font-size:10px;color:var(--ink-h);margin-bottom:5px;">${routes.length} routes reach this.</div>`:'';
   return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Centre on this</button>`);
+}
+let _unclHelpOpen=false;
+function toggleUnclearHelp(){ _unclHelpOpen=!_unclHelpOpen; renderRipplePane(); }
+function unclearHelpHtml(){
+  const head=`<button type="button" onclick="toggleUnclearHelp()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin:2px 0 ${_unclHelpOpen?'6px':'7px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>What &ldquo;direction unclear&rdquo; means</span><span style="font-size:9px;">${_unclHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
+  if(!_unclHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>The push does get this far. But somewhere along the chain sits a connection with no <span style="color:#16A34A;font-weight:800;">+</span> or <span style="color:#DC2626;font-weight:800;">&minus;</span> on it, and once the chain hits that gap it cannot be followed any further with confidence.</div>`+
+    `<div style="margin-top:6px;">This is a gap in the map, not a finding about the real world. It does not mean the two are unrelated, or that the effect is small. It means nobody has said yet which way that one link pushes.</div>`+
+    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Open a row to see the chain. The unsigned link shows as a <strong>?</strong>. Set its sign on the map and this item will move into goes up, goes down, or pushed both ways next time.</div>`+
+    `<div style="margin-top:6px;">A connection with no arrow is different again: the ripple never follows it, so anything only reachable that way does not appear in this list at all.</div></div>`;
 }
 let _mixHelpOpen=false;
 function toggleMixedHelp(){ _mixHelpOpen=!_mixHelpOpen; renderRipplePane(); }
