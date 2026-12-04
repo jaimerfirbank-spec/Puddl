@@ -3,11 +3,12 @@
 Last updated: 4 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 112 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
+- **`claude/flow-animation` is 119 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
 - On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
 - Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
 ## Recently done
+- 4 Dec (later): a security review of the whole branch; two real holes found and fixed (below). All four ripple groups now carry a folding plain-words explanation, not just a heading.
 - 4 Dec: the ripple moved out of the top banner into a fifth side-panel tab that lists what goes up, down, both ways and unclear, each row opening to show the chain of links and signs that got there; a real bug fixed in the ripple maths (see below); node size slider; polarity said in plain words on hover, in the side panel and under the Edit link buttons, with the proper terms kept and the plain wording under them; polarity given its own Legend heading.
 - 3 Dec: hand-drawn shaded areas (Shade tool) replacing the cluster region; clusters out of the Map Editor; flow speed on a 1-5 slider with the other connection sliders; title size slider; Map Editor always opens at the top; merge marks hidden until something is merged; more words for what items are called; Cancel button in place of "Esc clears".
 - 2 Dec: multi-select tick boxes + in-place red confirms for deleting saved maps; flow speed (Slow/Normal/Fast) moved into Map Editor > Connections and saved with the map; hub fans split onto several arcs so a 30-leaf hub no longer dwarfs the map (outer radius ~1250 -> ~580).
@@ -71,6 +72,36 @@ The official vocabulary stays: Polarity, positive, negative, Alliance/Friction o
 - Side panel (Ripple tab): a folding "Polarity: what the + and − signs mean" block — more rain, more puddles; more sun, fewer puddles — plus a line that positive and negative are not good and bad. Folds away for the session.
 - Edit link box: one grey line under the + / − buttons, in the two names, tracking the buttons as they are pressed. Small popup, so one sentence only.
 - The spreadsheet wording stays as it is; Jaime is making walkthrough videos for that.
+
+## Done: a security review of the branch
+Run against the full branch diff. Two genuine holes, both the same shape and both now fixed and pushed.
+Saved views and node groups are new on this branch, both ride inside a saved map, and both were restored
+without their identity labels being checked, although the same check already existed for categories,
+connection styles and custom fields. Those labels were written straight into button handlers, so a crafted
+`.puddl` file or a `viewer.html?src=` link could run script: in the editor that reaches the signed-in
+Supabase session and every map that account can see, in the viewer it is script on the app's own origin for
+whoever opened the share link. One fired during restore with no click needed, the other the next time a
+group rendered. Both arrays are now in the id-validating loop and both sinks pass ids through
+`safeIdAttr()` (reduces to `[-\w]`); `escHtml()` was not enough because it leaves the single quote, which
+is the string delimiter inside those handlers. Everything else came back clean: ripple panel, polarity
+wording, legend, Your maps, shaded areas, and no key or account code in the viewer. No behaviour change,
+so nothing to retest.
+
+## Done: all four ripple groups explained
+Each group heading now has a folding "what this means" under it, shut by default, so the panel looks the
+same until someone wants it. Shares `_rippleHelpHead()`; the two cautions common to up/down are in
+`_rippleBothHelp()`.
+- **Goes up / goes down**: direction is relative to the change asked about, so the list turns round if the
+  origin falls instead. Even number of minus links lands in up (two cancel); odd number in down, countable
+  in an opened row. Both repeat that up/down are not good/bad, and that the step count is distance round
+  the map, not size of effect.
+- **Pushed both ways**: two routes reach it and disagree, with a worked example (staffing falls, waiting
+  times worsen care, but the hardest cases get turned away so care for those still seen improves). Says
+  these are the interesting ones, that the map cannot say which route is stronger, and that a disagreement
+  is also how a wrong + or - shows up.
+- **Direction unclear**: a gap in the map, not a finding. The chain hits an unsigned link and stops; open
+  the row, the link shows as `?`, set its sign and it moves group. A link with no arrow is different - the
+  ripple never follows it, so those items never reach the list at all.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.

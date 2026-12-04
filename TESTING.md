@@ -61,6 +61,9 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **A connection with no sign** says so on hover rather than staying silent.
 - [ ] **A connection with no arrow** says the map cannot tell which affects which.
 - [ ] **Side panel explainer** at the top of the Ripple tab, folds away and stays folded.
+- [ ] **All four group explainers.** Under each of goes up, goes down, pushed both ways and
+      direction unclear there is a folding "what this means". Shut to start with, opens and
+      shuts, and each one only appears when that group has something in it.
 - [ ] **Edit link box** shows one grey line under the + / − buttons, in the two names,
       changing as you press them.
 - [ ] **Legend** lists polarity under its own heading, not under Connection strength.
