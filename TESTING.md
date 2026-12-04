@@ -1,0 +1,79 @@
+# Still to check on `claude/flow-animation`
+
+Everything built on 2–4 Dec 2026 that has not been tried on a real map.
+Tick as you go. Anything that fails, note what you did and what happened.
+
+---
+
+## Layout
+
+- [ ] **Shading behind nodes.** Shade button in the toolbar. Draw a loop around part of
+      the map. It should fill with colour, sit *behind* the nodes, and come out smooth
+      rather than scribbly.
+- [ ] **Shapes follow their nodes.** Drag a node that was inside a shape, or re-arrange
+      the map. The shape should travel with the group, keeping the outline you drew.
+- [ ] **Shapes drawn over empty space stay put.**
+- [ ] **Clicking still works through a shape.** Nodes sitting on top of shading must stay
+      grabbable. Only the outline and the name should respond, and only in Shade mode.
+- [ ] **Shape panel.** Click an outline: name it, change colour, change how strong the
+      shading is, push it behind or in front of another shape, remove it. Removing a shape
+      must not touch the nodes inside.
+- [ ] **Big hub fans.** Import something like Carrfield with a 30-connection hub. The fan
+      should sit on two or three rings, roughly the size of its neighbours, not a giant
+      wheel. Nothing overlapping.
+- [ ] **Small fans unchanged.** A hub with four or five should look as it always did.
+- [ ] **Clusters.** Right-click a node, arrange its neighbours as a cluster. Should spread
+      properly on several rings, not pile up. The spacing slider should never create a heap.
+
+## Sliders and the Map Editor
+
+- [ ] **Node size slider** (Nodes tab). Everything grows and shrinks together. Nodes you
+      made bigger yourself, and hubs grown by their connections, keep their difference.
+- [ ] **Title size slider** (Nodes tab, under Titles). Same again for the text.
+- [ ] **Flow speed slider** (Connections tab, with curve / line strength / arrow size).
+      Five steps. Switch flow on from the toolbar on a systems map and check 1 is slow and
+      5 is fast.
+- [ ] **Map Editor opens at the top**, on the Nodes tab, however far down you were when
+      you pressed Done.
+- [ ] **Clusters are gone from the Map Editor** and still work from right-click.
+- [ ] **Merge marks** only appear as a setting on a map where something was merged.
+- [ ] **New words for items** (People, Groups, Places, Teams, Partners, Factors and so on)
+      and they show through in At a glance and the report.
+
+## Ripple
+
+- [ ] **Opens in the side panel**, on its own Ripple tab, not a bar across the top.
+- [ ] **Map shrinks to fit** when the panel opens, and spreads back out when folded away.
+- [ ] **The four groups** read correctly: goes up, goes down, pushed both ways, direction
+      unclear.
+- [ ] **Open a row** and it shows the chain of links and signs that got there, nearest
+      first, with the verdict underneath.
+- [ ] **Something reached by two routes** shows both, so you can see which one disagrees.
+- [ ] **Centre on this** inside an opened row moves the map to that item.
+- [ ] **Cancel** clears the highlights and the tab disappears.
+- [ ] **More "pushed both ways" than before.** This is the bug fix, and it is expected.
+      Spot-check one: open its routes and confirm the two routes really do disagree.
+
+## Polarity wording
+
+- [ ] **Hover a connection.** Reads "Polarity — Positive (+)" with the plain sentence in
+      the two names underneath.
+- [ ] **A connection with no sign** says so on hover rather than staying silent.
+- [ ] **A connection with no arrow** says the map cannot tell which affects which.
+- [ ] **Side panel explainer** at the top of the Ripple tab, folds away and stays folded.
+- [ ] **Edit link box** shows one grey line under the + / − buttons, in the two names,
+      changing as you press them.
+- [ ] **Legend** lists polarity under its own heading, not under Connection strength.
+
+## Saved maps
+
+- [ ] **Tick boxes** to delete several at once.
+- [ ] **Delete confirmation appears next to the row**, in red, not as a pop-up at the top.
+
+## Saving and sharing
+
+- [ ] **Save and reopen a map.** Shaded shapes, node size, title size and flow speed all
+      come back.
+- [ ] **Share a map and open the link.** Shaded shapes show. The ripple and the hover
+      wording work. No editing controls leak in.
+- [ ] **Undo** after drawing a shape, resizing nodes, or changing a flow speed.
