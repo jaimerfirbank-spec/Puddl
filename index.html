@@ -2799,11 +2799,6 @@ function selectConnColour(col){
       </div>
       <div id="customize-content-connections" style="display:none;">
         <div style="margin-bottom:28px;">
-          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">New connections</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Choose whether new connections start as solid or dotted. A dotted connection can represent something informal, planned or unconfirmed.</p>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-default-dotted" onchange="setDefaultConnectionDotted(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Start new connections as dotted</label>
-        </div>
-        <div style="margin-bottom:28px;">
           <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Connection colours</h4>
           <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">On: every connection draws in its strength's colour, the same colours as the key on big maps. Off: connections keep their own colours.</p>
           <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-colour-strength" onchange="setEdgeColourByStrength(this.checked)"> Colour connections by strength</label>
@@ -2974,7 +2969,6 @@ let TITLE_SCALE=1;               // scales every node title at once, set in the 
 let NODE_SCALE=1;                // scales every node at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
-let DEFAULT_CONNECTION_DOTTED=false;
 let MAP_NOUN='';                  // '' = the default word for the map type; or 'person', 'organisation', 'service', 'item'
 let SHOW_MERGE_MARKS=true;        // the small two-circle badge on nodes that were merged on import
 let FIELD_DEFS=[];
@@ -3373,6 +3367,52 @@ function _animateHoverFocus(){
   hoverBlendFrame=requestAnimationFrame(step);
 }
 // ── Connection flow animation (systems maps). Toggle-only, throttled. ──────────
+// Flow marks: small arrowheads travelling along a connection, in that connection's own
+// colour, so the flow reads as the line moving rather than a separate blue thing laid over
+// it. Takes a polyline already in travel order, so direction is the caller's business.
+// A hairline casing in the page background keeps a mark legible where it sits on the line.
+function _flowAlong(ctx,pts,phase,colour,size,dark){
+  if(!pts||pts.length<2||!(size>0)) return;
+  const cum=[0];
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  const L=cum[cum.length-1]; if(!(L>0)) return;
+  const span=Math.max(size*3.1,16/zoom);
+  let start=phase%span; if(start<0) start+=span;
+  ctx.save();
+  ctx.fillStyle=colour;
+  ctx.strokeStyle=dark?'rgba(0,0,0,0.45)':'rgba(255,255,255,0.75)';
+  ctx.lineWidth=0.9/zoom; ctx.lineJoin='round';
+  let seg=1;
+  for(let d=start;d<L;d+=span){
+    if(d<size*0.9||d>L-size*0.9) continue;
+    while(seg<cum.length-1&&cum[seg]<d) seg++;
+    const a=pts[seg-1], b=pts[seg], segL=cum[seg]-cum[seg-1]||1;
+    const u=(d-cum[seg-1])/segL;
+    const x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u;
+    let tx=b.x-a.x, ty=b.y-a.y; const tL=Math.hypot(tx,ty)||1; tx/=tL; ty/=tL;
+    const px=-ty, py=tx;
+    ctx.beginPath();
+    ctx.moveTo(x+tx*size*0.62, y+ty*size*0.62);
+    ctx.lineTo(x-tx*size*0.42+px*size*0.46, y-ty*size*0.42+py*size*0.46);
+    ctx.lineTo(x-tx*size*0.42-px*size*0.46, y-ty*size*0.42-py*size*0.46);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function _quadPts(p0,cp,p1,n){
+  const out=[];
+  for(let i=0;i<=n;i++){ const t=i/n, m=1-t;
+    out.push({x:m*m*p0.x+2*m*t*cp.x+t*t*p1.x, y:m*m*p0.y+2*m*t*cp.y+t*t*p1.y}); }
+  return out;
+}
+function _arcPts(cx,cy,r,a0,a1,antiCW,n){
+  let sweep=a1-a0;
+  if(antiCW){ while(sweep>0) sweep-=Math.PI*2; } else { while(sweep<0) sweep+=Math.PI*2; }
+  const out=[];
+  for(let i=0;i<=n;i++){ const a=a0+sweep*(i/n); out.push({x:cx+Math.cos(a)*r, y:cy+Math.sin(a)*r}); }
+  return out;
+}
 let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
 const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
 // Five steps, 1 the old Slow and 3 the old Normal, set on a slider in the Map Editor under Connections
@@ -3689,7 +3729,6 @@ function snap(includeVersions=true){
     nodeLabelPosition:NODE_LABEL_POSITION,
     nodeLabelOverflow:NODE_LABEL_OVERFLOW,
     defaultNodeShape:DEFAULT_NODE_SHAPE,
-    defaultConnectionDotted:DEFAULT_CONNECTION_DOTTED,
     showMergeMarks:SHOW_MERGE_MARKS,
     sizeByConnections:SIZE_BY==='connections',
     sizeBy:SIZE_BY,
@@ -3817,7 +3856,6 @@ function restoreSnap(s,keepVersions){
   LINKED_SHEET=d.linkedSheet||null;
   NODE_LABEL_OVERFLOW=d.nodeLabelOverflow===true;
   DEFAULT_NODE_SHAPE=['circle','square','rectangle','diamond','triangle','hexagon','pill','star','none'].includes(d.defaultNodeShape)?d.defaultNodeShape:'circle';
-  DEFAULT_CONNECTION_DOTTED=d.defaultConnectionDotted===true;
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
@@ -4325,16 +4363,10 @@ function draw(){
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      // Flow overlay on loop-edge arcs (systems feedback loops, toggle on)
+      // Flow on loop-edge arcs: arrowheads running round the loop, in the loop's colour
       if(flowAnim && _flowShouldRun()){
-        const span=15/zoom, k=_flowPhase%span;
-        const bright=isHl?'#FFE08A':'#38BDF8';
-        const core=(Math.max(2.2,lw)+1.1)/zoom, cased=core+2.0/zoom;
-        ctx.save(); ctx.lineCap='round'; ctx.setLineDash([5/zoom,10/zoom]); ctx.lineDashOffset=antiCW?k:-k;
-        ctx.beginPath(); ctx.arc(loopC.x,loopC.y,loopC.r,arcStartAngle,arcAdjEnd,antiCW);
-        ctx.strokeStyle='rgba(15,23,42,0.6)'; ctx.lineWidth=cased; ctx.stroke();
-        ctx.strokeStyle=bright; ctx.lineWidth=core; ctx.stroke();
-        ctx.restore();
+        _flowAlong(ctx,_arcPts(loopC.x,loopC.y,loopC.r,arcStartAngle,arcAdjEnd,antiCW,48),
+          _flowPhase/zoom, drawStroke, as*0.62, _dark);
       }
     } else {
       // Non-loop: compute connected arrow geometry so the stroke ends exactly at the arrowhead base
@@ -4388,23 +4420,19 @@ function draw(){
         else{ctx.setLineDash([]);}
         ctx.stroke();ctx.setLineDash([]);ctx.lineCap='butt';
       }
-      // Flow overlay: moving dashes along the arrow's direction (systems maps, toggle on)
+      // Flow: arrowheads running along the connection in its own colour, the way the arrow
+      // points. A two-way connection runs out from the middle towards both ends.
       if(flowAnim && _flowShouldRun() && arrowOf(e)!=='none'){
-        const span=15/zoom, k=_flowPhase%span, dir=arrowOf(e), both=dir==='both';
-        // A bright moving pulse with a dark casing, so it shows on any line colour
-        // or thickness. Two-way flows out from the middle in its own colour.
-        const bright=isHl?'#FFE08A':(both?'#A78BFA':'#38BDF8');
-        const core=(Math.max(2.2,lw)+1.1)/zoom, cased=core+2.0/zoom;
-        ctx.save(); ctx.lineCap='round'; ctx.setLineDash([5/zoom,10/zoom]);
-        const pulse=(off,build)=>{ ctx.lineDashOffset=off; build(); ctx.strokeStyle='rgba(15,23,42,0.6)'; ctx.lineWidth=cased; ctx.stroke(); ctx.strokeStyle=bright; ctx.lineWidth=core; ctx.stroke(); };
-        if(both){
-          const L1x=(apS.x+mx)/2,L1y=(apS.y+my)/2,R1x=(mx+bpS.x)/2,R1y=(my+bpS.y)/2,Mx=(L1x+R1x)/2,My=(L1y+R1y)/2;
-          pulse(-k,()=>{ctx.beginPath();ctx.moveTo(Mx,My);ctx.quadraticCurveTo(R1x,R1y,bpS.x,bpS.y);});
-          pulse(-k,()=>{ctx.beginPath();ctx.moveTo(Mx,My);ctx.quadraticCurveTo(L1x,L1y,apS.x,apS.y);});
+        const dir=arrowOf(e), ph=_flowPhase/zoom, msz=as*0.62;
+        if(dir==='both'){
+          const L1x=(apS.x+mx)/2,L1y=(apS.y+my)/2,R1x=(mx+bpS.x)/2,R1y=(my+bpS.y)/2;
+          const M={x:(L1x+R1x)/2,y:(L1y+R1y)/2};
+          _flowAlong(ctx,_quadPts(M,{x:R1x,y:R1y},bpS,24),ph,drawStroke,msz,_dark);
+          _flowAlong(ctx,_quadPts(M,{x:L1x,y:L1y},apS,24),ph,drawStroke,msz,_dark);
         } else {
-          pulse(dir==='backward'?k:-k,()=>{ctx.beginPath();ctx.moveTo(apS.x,apS.y);ctx.quadraticCurveTo(mx,my,bpS.x,bpS.y);});
+          const line=_quadPts(apS,{x:mx,y:my},bpS,32);
+          _flowAlong(ctx,dir==='backward'?line.slice().reverse():line,ph,drawStroke,msz,_dark);
         }
-        ctx.restore();
       }
       // Arrowhead at target: filled triangle — tip=bp, base=bpS, no translate/rotate needed
       if(headT){
@@ -12611,7 +12639,7 @@ function setNewConnPolarity(v){
 }
 function openConnModal(){
   _connShowAll=false;
-  _newConnArrow='none'; _newConnPolarity=''; _newConnDotted=DEFAULT_CONNECTION_DOTTED;
+  _newConnArrow='none'; _newConnPolarity=''; _newConnDotted=false;   // new connections always start solid; dotted is set per connection
   { const isArg=MAP_TYPE==='argument', isStake=MAP_TYPE==='stakeholder', isSys=MAP_TYPE==='systems';
     const arrowRow=document.getElementById('conn-arrow-btns'); if(arrowRow&&arrowRow.parentElement) arrowRow.parentElement.style.display=isArg?'none':'flex';
     const polRow=document.getElementById('conn-pol-row'); if(polRow) polRow.style.display=(isSys||isStake)?'flex':'none';
@@ -17111,12 +17139,6 @@ function setDefaultNodeShape(shape){
   saveState(); markUnsaved(); draw();
 }
 
-function setDefaultConnectionDotted(on){
-  DEFAULT_CONNECTION_DOTTED=!!on;
-  const chk=document.getElementById('settings-default-dotted'); if(chk) chk.checked=DEFAULT_CONNECTION_DOTTED;
-  saveState(); markUnsaved();
-}
-
 function setDefaultNodeStyle(val){
   DEFAULT_NODE_OUTLINE=val==='outline';
   nodes.forEach(n=>{ if(n.type!=='centre') n.outline=DEFAULT_NODE_OUTLINE; });
@@ -17341,7 +17363,6 @@ function renderCustomizePanel(){
   setNodeLabelPosition(NODE_LABEL_POSITION);
   { const chk=document.getElementById('settings-label-overflow'); if(chk) chk.checked=NODE_LABEL_OVERFLOW; }
   { const sel=document.getElementById('settings-default-node-shape'); if(sel) sel.value=DEFAULT_NODE_SHAPE; }
-  { const chk=document.getElementById('settings-default-dotted'); if(chk) chk.checked=DEFAULT_CONNECTION_DOTTED; }
   syncMergeMarksUI();
   syncTitleScaleControl();
   syncNodeScaleControl();
