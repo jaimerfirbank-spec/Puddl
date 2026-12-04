@@ -15078,37 +15078,41 @@ function computeKnock(originId){
     if(a!=='forward'){ add(t,s,i,sign); directed++; }
   });
 
-  // Breadth-first by steps. effect: 1 up, -1 down, 0 unknown (an unsigned link
-  // somewhere on the way), 'mixed' when both directions reach the same factor.
-  // One step of a path: compose this link's sign onto what the path carried so
-  // far. 'mixed' and 0 (unknown) both survive everything downstream of them -
-  // nothing further along can un-muddy a path that is already unclear.
-  const compose=(carried,sign)=>
-    carried==='mixed' ? 'mixed' :
-    (carried===0||sign===0) ? 0 : carried*sign;
-  // Two paths arriving at the same factor.
-  const reconcile=(a,b)=>{
-    if(a===b) return a;
-    if(a==='mixed'||b==='mixed') return 'mixed';
-    if(a===0||b===0) return 0;        // one path's sign is unknown
-    return 'mixed';                   // one pushes up, the other pushes down
-  };
-  const step=new Map([[originId,0]]), edgeStep=new Map(), effect=new Map([[originId,1]]);
-  let frontier=[originId];
-  for(let k=1;k<=KNOCK_MAX_STEPS&&frontier.length;k++){
-    const next=[];
-    frontier.forEach(u=>{
-      const carried=effect.get(u);
+  // Every route out to KNOCK_MAX_STEPS, not only the shortest one. Each node carries the set of
+  // signs the routes reaching it deliver: 1 up, -1 down, 0 unknown (an unsigned link on the way).
+  // Following only the shortest route used to lose the disagreement - a factor could be shown as
+  // pushed both ways while everything downstream of it still claimed a single direction.
+  const compose=(carried,sign)=>(carried===0||sign===0)?0:carried*sign;
+  const step=new Map([[originId,0]]), edgeStep=new Map();
+  const seen=new Map();                       // node -> every sign any route delivers
+  let frontier=new Map([[originId,new Set([1])]]);
+  for(let k=1;k<=KNOCK_MAX_STEPS&&frontier.size;k++){
+    const next=new Map();
+    frontier.forEach((carried,u)=>{
       (out.get(u)||[]).forEach(({to,i,sign})=>{
         if(to===originId) return;
-        const here=compose(carried,sign);
-        if(!step.has(to)){ step.set(to,k); effect.set(to,here); next.push(to); }
-        else effect.set(to,reconcile(effect.get(to),here));
+        if(!step.has(to)) step.set(to,k);
         if(!edgeStep.has(i)) edgeStep.set(i,k);
+        let fresh=false;
+        const all=seen.get(to)||new Set();
+        carried.forEach(c=>{ const v=compose(c,sign); if(!all.has(v)){ all.add(v); fresh=true; } });
+        seen.set(to,all);
+        if(fresh){                            // only carry on where this route says something new
+          const n2=next.get(to)||new Set();
+          carried.forEach(c=>n2.add(compose(c,sign)));
+          next.set(to,n2);
+        }
       });
     });
     frontier=next;
   }
+  // Pushed both ways beats unknown: a factor its own routes disagree about is the finding, and a
+  // missing sign somewhere else does not soften it.
+  const effect=new Map([[originId,1]]);
+  seen.forEach((set,id)=>{
+    effect.set(id, (set.has(1)&&set.has(-1)) ? 'mixed' : set.has(0) ? 0 : (set.has(1)?1:-1));
+  });
+
   step.delete(originId); effect.delete(originId);
   const counts=[0,0,0,0,0,0];
   step.forEach(k=>{ if(k<counts.length) counts[k]++; });
