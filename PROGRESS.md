@@ -3,11 +3,12 @@
 Last updated: 4 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 119 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
+- **`claude/flow-animation` is 123 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
 - On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
 - Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
 ## Recently done
+- 4 Dec (latest): Centre on this now lands in the middle of the space you can actually see, glides there, and a second press puts the map back; a Done button on the shaded area panel; right-click a shaded area to edit or remove it.
 - 4 Dec (later): a security review of the whole branch; two real holes found and fixed (below). All four ripple groups now carry a folding plain-words explanation, not just a heading.
 - 4 Dec: the ripple moved out of the top banner into a fifth side-panel tab that lists what goes up, down, both ways and unclear, each row opening to show the chain of links and signs that got there; a real bug fixed in the ripple maths (see below); node size slider; polarity said in plain words on hover, in the side panel and under the Edit link buttons, with the proper terms kept and the plain wording under them; polarity given its own Legend heading.
 - 3 Dec: hand-drawn shaded areas (Shade tool) replacing the cluster region; clusters out of the Map Editor; flow speed on a 1-5 slider with the other connection sliders; title size slider; Map Editor always opens at the top; merge marks hidden until something is merged; more words for what items are called; Cancel button in place of "Esc clears".
@@ -102,6 +103,25 @@ same until someone wants it. Shares `_rippleHelpHead()`; the two cautions common
 - **Direction unclear**: a gap in the map, not a finding. The chain hits an unsigned link and stops; open
   the row, the link shows as `?`, set its sign and it moves group. A link with no arrow is different - the
   ripple never follows it, so those items never reach the list at all.
+
+## Done: Centre on this
+It panned to the exact middle of the canvas, but the zoom column overlays the right edge and the map info
+bar the bottom, so an item landed low and right of the middle of the visible space (27px and 21px on a
+709px canvas). `_clearCentre()` measures both overlays and centres on what is left. The pan now glides over
+280ms instead of jumping, and pressing the button again returns the exact pan and zoom it was at before,
+with the label switching to "Put the map back". Moving the map by hand in between drops that offer;
+centring a second item keeps the original view as the one to return to. `_glideTo()` lands on a timer as
+well as on frames, because requestAnimationFrame stops in a hidden or throttled tab and a centring that
+silently does nothing is the worst outcome.
+
+## Done: getting out of and rid of a shaded area
+- A **Done** button beside Remove on the shaded area panel. The only obvious exit used to be the red
+  destructive one. Done shuts the panel and drops the selection.
+- **Right-click a shaded area** for "Edit shaded area" and "Remove shaded area", in any mode. Removing one
+  used to mean switching to Shade mode and hitting its thin outline, which is hard once the shape is large
+  or sits under nodes. `regionAt()` stays edge-only so shading never swallows a click meant for a node; the
+  new `regionUnder()` is a point-in-polygon test used by right-click alone. Both new buttons are stripped
+  from the generated viewer as editing controls.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.

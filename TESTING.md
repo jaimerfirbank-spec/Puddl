@@ -18,6 +18,10 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Shape panel.** Click an outline: name it, change colour, change how strong the
       shading is, push it behind or in front of another shape, remove it. Removing a shape
       must not touch the nodes inside.
+- [ ] **Done on the shape panel** shuts it and leaves the area alone.
+- [ ] **Right-click a shaded area**, anywhere inside it, in any mode. Edit opens the panel,
+      Remove deletes the area and leaves the nodes. Right-click a node still gives the node
+      menu, and only one menu is ever open.
 - [ ] **Big hub fans.** Import something like Carrfield with a 30-connection hub. The fan
       should sit on two or three rings, roughly the size of its neighbours, not a giant
       wheel. Nothing overlapping.
@@ -49,7 +53,10 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Open a row** and it shows the chain of links and signs that got there, nearest
       first, with the verdict underneath.
 - [ ] **Something reached by two routes** shows both, so you can see which one disagrees.
-- [ ] **Centre on this** inside an opened row moves the map to that item.
+- [ ] **Centre on this** inside an opened row glides the map so that item sits in the middle
+      of the space you can see, clear of the zoom buttons and the bar along the bottom.
+- [ ] **Press it again** and the map goes back exactly where it was, the button reading
+      "Put the map back". Move the map by hand in between and that offer goes away.
 - [ ] **Cancel** clears the highlights and the tab disappears.
 - [ ] **More "pushed both ways" than before.** This is the bug fix, and it is expected.
       Spot-check one: open its routes and confirm the two routes really do disagree.
