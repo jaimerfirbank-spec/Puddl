@@ -1262,7 +1262,7 @@ body.share-mode #present-exit{display:none !important;}
 <div id="node-ctx-menu">
   <button onclick="ctxFocusView()">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-    Focus on this and its neighbours
+    Show only this and its neighbours
   </button>
   <div class="ctx-sep"></div>
   <button id="ctx-btn-reposition" onclick="ctxReposition()">
@@ -1554,8 +1554,8 @@ body.share-mode #present-exit{display:none !important;}
   <div id="sel-bar" style="display:none;position:absolute;bottom:100px;left:50%;transform:translateX(-50%);align-items:center;gap:8px;padding:7px 9px 7px 14px;background:var(--ink);color:var(--surf);border-radius:999px;box-shadow:var(--shadow-lg);z-index:30;font-family:'DM Sans',sans-serif;font-size:12px;white-space:nowrap;">
     <span id="sel-bar-count" style="margin-right:2px;">No nodes selected</span>
     <button onclick="selectFiltered()" title="Select everything the current filter shows" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">In filter</button>
-    <button onclick="selectConnectedGrow()" title="Add everything the selected nodes connect to" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Grow</button>
-    <button onclick="isolateSelection()" title="Show only these nodes and scope At a glance to them" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Isolate</button>
+    <button onclick="selectConnectedGrow()" title="Add everything the selected nodes connect to. This grows what is selected, not what is shown." style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Add connected</button>
+    <button onclick="isolateSelection()" title="Show only these nodes, and count only these in At a glance" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Isolate</button>
     <button onclick="saveSelectionAsView()" title="Save this selection as a view" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf-2);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Save as view</button>
     <button onclick="clearSelection()" title="Clear selection (Esc)" style="height:24px;padding:0 10px;font-size:11px;background:var(--surf);color:var(--ink);border:none;border-radius:999px;cursor:pointer;font-family:inherit;">Clear</button>
   </div>
@@ -3453,7 +3453,7 @@ function setFlowSpeed(v){
   flowSpeed=(i>=0&&i<FLOW_SPEEDS.length)?i:2;
   const lbl=document.getElementById('settings-flow-speed-val'); if(lbl) lbl.textContent=FLOW_SPEEDS[flowSpeed].name;
   syncFlowBtn();
-  saveState(); markUnsaved();
+  settleSave();
 }
 function syncFlowSpeedControl(){
   const sl=document.getElementById('settings-flow-speed'); if(sl) sl.value=flowSpeed+1;
@@ -3746,6 +3746,14 @@ function snap(includeVersions=true){
     colourBy:COLOUR_BY,
     defaultNodeStyle:DEFAULT_NODE_OUTLINE?'outline':'filled',
   });
+}
+// A slider fires on every pixel of a drag. Saving a full snapshot each time pushed a
+// dozen states per drag and, with history capped at 80, emptied the undo history of real
+// work. This waits until the user lets go, so one drag is one undo step.
+let _settleTimer=null;
+function settleSave(){
+  if(_settleTimer) clearTimeout(_settleTimer);
+  _settleTimer=setTimeout(()=>{ _settleTimer=null; saveState(); markUnsaved(); },450);
 }
 function saveState(){
   if(skipSave) return;
@@ -4085,7 +4093,7 @@ function setEdgeLook(){
   const c=document.getElementById('settings-edge-curve'), o=document.getElementById('settings-edge-opacity'), ar=document.getElementById('settings-arrow-size'), gr=document.getElementById('settings-edge-gradient');
   if(c) EDGE_CURVE=parseFloat(c.value); if(o) EDGE_OPACITY=parseFloat(o.value);
   if(ar) ARROW_SIZE=Math.max(0.4,Math.min(3,parseFloat(ar.value)||1)); if(gr) EDGE_GRADIENT=!!gr.checked;
-  draw(); saveState(); markUnsaved();
+  draw(); settleSave();
 }
 function resetEdgeLook(){ EDGE_CURVE=0.2; EDGE_OPACITY=0.8; ARROW_SIZE=1; EDGE_GRADIENT=false; syncEdgeLookControls(); draw(); saveState(); markUnsaved(); }
 function syncEdgeLookControls(){
@@ -4093,7 +4101,7 @@ function syncEdgeLookControls(){
   if(c) c.value=EDGE_CURVE; if(o) o.value=EDGE_OPACITY; if(sp) sp.value=NODE_BREATHING; if(sv) sv.textContent=NODE_BREATHING;
   { const ar=document.getElementById('settings-arrow-size'), gr=document.getElementById('settings-edge-gradient'); if(ar) ar.value=ARROW_SIZE; if(gr) gr.checked=EDGE_GRADIENT; }
 }
-function setNodeSpacing(v){ NODE_BREATHING=parseInt(v,10)||76; const sv=document.getElementById('settings-node-spacing-val'); if(sv) sv.textContent=NODE_BREATHING; saveState(); markUnsaved(); }
+function setNodeSpacing(v){ NODE_BREATHING=parseInt(v,10)||76; const sv=document.getElementById('settings-node-spacing-val'); if(sv) sv.textContent=NODE_BREATHING; settleSave(); }
 function setEdgeColourByStrength(on){
   EDGE_COLOUR_BY_STRENGTH=!!on;
   const c=document.getElementById('settings-edge-colour-strength'); if(c) c.checked=EDGE_COLOUR_BY_STRENGTH;
@@ -4969,7 +4977,7 @@ function _afterSelectionChange(){
 }
 // Grow the selection outward by one ring: add everything the selected nodes connect to.
 function selectConnectedGrow(){
-  if(!selectedIds.size){ showStatus('Select a node first, then Grow adds what it connects to.'); return; }
+  if(!selectedIds.size){ showStatus('Select a node first, then Add connected brings in what it joins to.'); return; }
   const add=[];
   edges.forEach(e=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
     if(selectedIds.has(a)&&!selectedIds.has(b)) add.push(b);
@@ -5219,7 +5227,7 @@ function _isolateNodeSet(ids){
 function isolateSelection(){
   if(!selectedIds.size){ showStatus('Select some nodes first.'); return; }
   _isolateNodeSet([...selectedIds]);
-  showStatus('Showing only your selection. At a glance now covers just these. "Show everything" brings the rest back.');
+  showStatus('Showing only your selection. At a glance now counts just these. "Show everything" brings the rest back.');
 }
 function _focusViewBar(){
   const area=document.getElementById('canvas-area'); if(!area) return;
@@ -5230,17 +5238,24 @@ function _focusViewBar(){
     bar.style.cssText='position:absolute;top:calc(12px + var(--demo-banner-offset,0px));max-width:calc(100% - 240px);left:50%;transform:translateX(-50%);z-index:17;display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:var(--shadow-lg);padding:6px 8px 6px 12px;font-size:12px;color:var(--ink);max-width:calc(100% - 200px);white-space:nowrap;font-family:\'DM Sans\',sans-serif;';
     area.appendChild(bar);
   }
-  if(FOCUS_VIEW.set){
-    bar.innerHTML=`<span style="font-weight:700;">Showing selection</span><span style="color:var(--ink-h);">${FOCUS_VIEW.shown} of ${nodes.length} shown</span><button onclick="exitFocusMode()" style="height:26px;padding:0 9px;font-size:11.5px;">Show everything</button>`;
-    bar.style.display='flex'; return;
-  }
-  const n=nodes.find(x=>x.id===FOCUS_VIEW.id), d=FOCUS_VIEW.depth;
+  // One bar for both ways of showing part of the map. It used to read "Focus <name>" in one
+  // case and "Showing selection" in the other, which made two features of what is one state.
+  // The step buttons are the only difference, and they appear only when there is a node to
+  // step out from.
   const btn='height:26px;padding:0 9px;font-size:11.5px;';
-  bar.innerHTML=`<span style="font-weight:700;">Focus</span><span style="overflow:hidden;text-overflow:ellipsis;max-width:240px;">${escHtml(n?n.label:'')}</span>`+
-    `<span style="color:var(--ink-h);">${d} step${d===1?'':'s'} out, ${FOCUS_VIEW.shown} of ${nodes.length} shown</span>`+
-    `<button onclick="focusStep(-1)" title="Narrow: fewer steps out" style="${btn}width:28px;padding:0;"${d<=1?' disabled':''}>−</button>`+
-    `<button onclick="focusStep(1)" title="Widen: one more step out" style="${btn}width:28px;padding:0;"${d>=6?' disabled':''}>+</button>`+
-    `<button onclick="exitFocusMode()" style="${btn}">Show everything</button>`;
+  let html=`<span style="font-weight:700;">Showing ${FOCUS_VIEW.shown} of ${nodes.length}</span>`;
+  if(FOCUS_VIEW.set){
+    html+=`<span style="color:var(--ink-h);">your selection</span>`;
+  } else {
+    const n=nodes.find(x=>x.id===FOCUS_VIEW.id), d=FOCUS_VIEW.depth;
+    html+=`<span style="color:var(--ink-h);">around</span>`+
+      `<span style="overflow:hidden;text-overflow:ellipsis;max-width:220px;">${escHtml(n?n.label:'')}</span>`+
+      `<span style="color:var(--ink-h);">${d} step${d===1?'':'s'} out</span>`+
+      `<button onclick="focusStep(-1)" title="Fewer steps out" style="${btn}width:28px;padding:0;"${d<=1?' disabled':''}>−</button>`+
+      `<button onclick="focusStep(1)" title="One more step out" style="${btn}width:28px;padding:0;"${d>=6?' disabled':''}>+</button>`;
+  }
+  html+=`<button onclick="exitFocusMode()" style="${btn}">Show everything</button>`;
+  bar.innerHTML=html;
   bar.style.display='flex';
 }
 (function(){
@@ -11148,7 +11163,7 @@ function setRegionColour(hex){
 function setRegionOpacity(v){
   const r=currentRegion(); if(!r) return;
   r.opacity=Math.max(0.04,Math.min(0.55,Number(v)||0.16));
-  draw(); saveState(); markUnsaved();
+  draw(); settleSave();
 }
 function setRegionLabel(v){
   const r=currentRegion(); if(!r) return;
@@ -17099,7 +17114,7 @@ function resetStrengthColours(){
 function setNodeScale(v){
   NODE_SCALE=Math.max(0.5,Math.min(2.2,Number(v)||1));
   syncNodeScaleControl();
-  _degCache=null; draw(); saveState(); markUnsaved();
+  _degCache=null; draw(); settleSave();
 }
 function syncNodeScaleControl(){
   const sl=document.getElementById('settings-node-scale'); if(sl) sl.value=NODE_SCALE;
@@ -17109,7 +17124,7 @@ function syncNodeScaleControl(){
 function setTitleScale(v){
   TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(v)||1));
   syncTitleScaleControl();
-  draw(); saveState(); markUnsaved();
+  draw(); settleSave();
 }
 function syncTitleScaleControl(){
   const sl=document.getElementById('settings-title-scale'); if(sl) sl.value=TITLE_SCALE;
