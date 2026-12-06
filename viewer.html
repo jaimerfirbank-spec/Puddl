@@ -5477,10 +5477,12 @@ function _svgDonut(items,size){
 }
 function _donutLegend(items,size){
   const e=escHtml;
-  return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">${_svgDonut(items,size)}<div style="flex:1;min-width:110px;font-size:11px;">${items.filter(it=>it.value>0).map(it=>`<div${_tipA(it.tip||[it.label,`${it.value}`])} style="display:flex;align-items:center;gap:6px;margin:2px 0;"><span style="width:9px;height:9px;border-radius:50%;background:${it.colour};flex-shrink:0;"></span><span style="flex:1;color:var(--txt-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(it.label)}">${e(it.label)}</span><span style="font-weight:600;color:var(--navy);">${it.value}</span></div>`).join('')}</div></div>`;
+  return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">${_svgDonut(items,size)}<div style="flex:0 1 auto;min-width:110px;font-size:11px;">${items.filter(it=>it.value>0).map(it=>`<div${_tipA(it.tip||[it.label,`${it.value}`])} style="display:flex;align-items:center;gap:6px;margin:2px 0;"><span style="width:9px;height:9px;border-radius:50%;background:${it.colour};flex-shrink:0;"></span><span style="flex:0 1 auto;color:var(--txt-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(it.label)}">${e(it.label)}</span><span style="font-weight:600;color:var(--navy);margin-left:8px;">${it.value}</span></div>`).join('')}</div></div>`;
 }
-function _barRows(items){
+function _barRows(items,vary){
   const e=escHtml, mx=Math.max(1,...items.map(i=>i.value));
+  // Bars that would all be one colour get a different colour each, so the list reads at a glance
+  if(vary&&items.length>1&&items.every(i=>i.colour===items[0].colour)) items=items.map((it,i)=>Object.assign({},it,{colour:_CHART_PALETTE[i%_CHART_PALETTE.length]}));
   return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:9px;"><div style="width:${Math.max(3,Math.round(100*it.value/mx))}%;height:9px;border-radius:4px;background:${it.colour};"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
 }
 function _svgColumns(vals,dates,colour,pct,tips){
@@ -5638,11 +5640,11 @@ function _systemsReportHTML(I){
   h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
   // Signs chart
   if(pl.pos+pl.neg+pl.none>0){
-    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
+    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;max-width:300px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
   }
   // Where the loops pass through
   if(top.length>1){
-    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin-bottom:12px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">In the most loops</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Change one of these and the most loops feel it</div>${_barRows(top.map(([n,c])=>({label:n.label,value:c,colour:'#7C3AED',tip:[n.label,`In ${c} of the ${I.loopsFoundTotal} loops found`,'Change this and every one of those loops feels it.']})))}</div>`;
+    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin-bottom:12px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">In the most loops</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Change one of these and the most loops feel it</div>${_barRows(top.map(([n,c])=>({label:n.label,value:c,colour:'#7C3AED',tip:[n.label,`In ${c} of the ${I.loopsFoundTotal} loops found`,'Change this and every one of those loops feels it.']})),true)}</div>`;
   }
   // Each loop
   if(loops.length){
@@ -5720,7 +5722,7 @@ function _reportChartsHTML(I,F){
     }
   }
   const byDeg=[...pool].sort((a,b)=>adj.get(b.id).size-adj.get(a.id).size||String(a.label).localeCompare(String(b.label))).slice(0,8);
-  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})))));
+  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
   const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff).slice(0,6);
   if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
   const bk=[['1',1,1,'#D97706'],['2',2,2,'#64748B'],['3',3,3,'#64748B'],['4–5',4,5,'#2563EB'],['6–9',6,9,'#2563EB'],['10+',10,1e9,'#2563EB']];
