@@ -10664,15 +10664,15 @@ function layoutImportedNodes(newNodes){
   }
   // Systems maps need room between nodes so the arrows read; others stay compact
   const roomy=MAP_TYPE==='systems'&&!simpleAfter;
-  const dist=simpleAfter?34:(roomy?300:160);
+  const dist=simpleAfter?34:(roomy?440:160);
   const fs=d3.forceSimulation(simNodes)
-    .force('link',d3.forceLink(links).id(d=>d.id).distance(dist).strength(roomy?0.5:0.7))
-    .force('charge',d3.forceManyBody().strength(simpleAfter?-40:(roomy?-1200:-400)).distanceMax(simpleAfter?400:(roomy?3000:1500)))
-    .force('collide',d3.forceCollide(d=>(roomy?d.r*1.2:d.r)*_bigMapGap()).strength(0.9))
+    .force('link',d3.forceLink(links).id(d=>d.id).distance(dist).strength(roomy?0.35:0.7))
+    .force('charge',d3.forceManyBody().strength(simpleAfter?-40:(roomy?-2200:-400)).distanceMax(simpleAfter?400:(roomy?4000:1500)))
+    .force('collide',d3.forceCollide(d=>(roomy?d.r*1.7:d.r)*_bigMapGap()).strength(0.9))
     .force('x',d3.forceX((W/2-panX)/zoom).strength(0.04/_mapAspect()))
     .force('y',d3.forceY((H/2-panY)/zoom).strength(0.04*_mapAspect()))
     .stop();
-  const ticks=newNodes.length>800?220:300;
+  const ticks=newNodes.length>800?220:(roomy?420:300);
   for(let i=0;i<ticks;i++) fs.tick();
   simNodes.forEach(d=>{
     if(!isNew.has(d.id)) return;
