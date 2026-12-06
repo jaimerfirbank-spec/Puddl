@@ -104,3 +104,5 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Strength report:** coloured boxes, statement cards, bars with the strong/moderate/weak strip. On a map where every link is the same strength it says nothing can be compared.
 - [ ] **Change report:** with two saved versions, names of new and removed items, who gained and lost links. With dates on the map, the "in words" cards read sensibly.
 - [ ] **Print / PDF** on a systems map and a network map: real print preview, every page readable, folds opened, no search box, dark mode still prints on white, page breaks fall between sections.
+- [ ] **Network summary** on a real map (30+ items): headline, boxes, mini map with one item ringed, "where to look first" cards all read sensibly. Only checked as text on a near-empty test map so far.
+- [ ] **Stakeholder summary** on a real stakeholder map: grid puts people in the right box, dot colours match their stance, cards name the right people. With nobody scored it says so instead of showing an empty grid.
