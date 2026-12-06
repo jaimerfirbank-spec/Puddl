@@ -2810,7 +2810,7 @@ function selectConnColour(col){
           <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Strength colours</h4>
           <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Click a colour to change it. Choosing one switches on "Colour connections by strength", so every connection follows it.</p>
           <div id="connection-styles-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <button onclick="resetStrengthColours()" style="margin-top:10px;padding:6px 12px;font-size:11px;">Reset to the original colours</button>
+          <button onclick="resetStrengthColours()" style="margin-top:10px;padding:6px 12px;font-size:11px;">Reset to the original colours and thickness</button>
         </div>
         <div style="margin-bottom:28px;">
           <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">How the lines look</h4>
@@ -17105,10 +17105,15 @@ function renderConnectionStylesList(){
   container.innerHTML = ['strong','moderate','weak'].map(id=>{
     const style=CONNECTION_STYLES.find(x=>x.id===id); if(!style) return '';
     const hex=hexFromColour(style.colour);
-    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--bdr);border-radius:var(--radius);background:var(--surf);">
-      <div id="conn-colour-trigger-${id}" onclick="openSwatchPicker(this,'${hex}','conn','${id}')" title="Change the colour" style="width:28px;height:28px;background:${hex};border-radius:6px;border:1px solid var(--bdr-m);cursor:pointer;flex-shrink:0;"></div>
-      <span style="font-size:12px;font-weight:600;color:var(--ink);width:78px;">${escHtml(style.label)}</span>
-      <canvas id="conn-preview-${id}" width="400" height="34" style="flex:1;min-width:0;height:34px;display:block;"></canvas>
+    return `<div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--bdr);border-radius:var(--radius);background:var(--surf);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="conn-colour-trigger-${id}" onclick="openSwatchPicker(this,'${hex}','conn','${id}')" title="Change the colour" style="width:28px;height:28px;background:${hex};border-radius:6px;border:1px solid var(--bdr-m);cursor:pointer;flex-shrink:0;"></div>
+        <span style="font-size:12px;font-weight:600;color:var(--ink);width:78px;">${escHtml(style.label)}</span>
+        <canvas id="conn-preview-${id}" width="400" height="34" style="flex:1;min-width:0;height:34px;display:block;"></canvas>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-m);padding-left:40px;">Thickness
+        <input type="range" id="conn-width-${id}" min="0.5" max="6.4" step="0.1" value="${style.lineWidth||2}" oninput="setStrengthWidth('${id}',this.value)" style="flex:1;">
+      </label>
     </div>`;
   }).join('');
   ['strong','moderate','weak'].forEach(id=>drawConnPreview(id));
@@ -17120,8 +17125,16 @@ function setStrengthColour(id,hex){
   if(typeof updateColourLegend==='function') updateColourLegend();
   renderConnectionStylesList(); draw(); saveState(); markUnsaved();
 }
+// A strength's own thickness, next to its own colour, so Strong/Moderate/Weak can each
+// be set independently - the same way their colours already are. style.lineWidth has no
+// cap at the drawing end (draw(), ~line 4303), so this slider is the only ceiling.
+function setStrengthWidth(id,v){
+  const w=Math.max(0.5,Math.min(6.4,Number(v)||2));
+  [CONNECTION_STYLES,_connStylesDraft].forEach(list=>{ const st=list&&list.find(x=>x.id===id); if(st) st.lineWidth=w; });
+  drawConnPreview(id); draw(); settleSave();
+}
 function resetStrengthColours(){
-  _defaultConnStyles().forEach(d=>{ [CONNECTION_STYLES,_connStylesDraft].forEach(list=>{ const st=list&&list.find(x=>x.id===d.id); if(st) st.colour=d.colour; }); });
+  _defaultConnStyles().forEach(d=>{ [CONNECTION_STYLES,_connStylesDraft].forEach(list=>{ const st=list&&list.find(x=>x.id===d.id); if(st){ st.colour=d.colour; st.lineWidth=d.lineWidth; } }); });
   if(typeof updateColourLegend==='function') updateColourLegend();
   renderConnectionStylesList(); draw(); saveState(); markUnsaved();
 }
