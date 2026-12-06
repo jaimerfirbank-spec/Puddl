@@ -6508,29 +6508,31 @@ function buildConnectionsReport(){
   h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
     const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
     return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
-  // Bridges
+  // Bridges and gaps, each said in plain words
+  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`;
+  const gpl=F.grp?e(_groupPlural(F.grp.name)):'groups';
   let br='';
   const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
-  if(cut.length) br+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:4px 0;">Hold parts of the map on</div>`+cut.map(b=>`<div class="report-row"><span>${e(b.node.label)}</span><span class="report-stat">cuts off ${b.cutOff}</span></div>`).join('');
+  cut.forEach(b=>{ br+=card('HOLDS THE MAP TOGETHER',_CHART_PALETTE[2],`${e(b.node.label)} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If ${e(b.node.label)} goes, ${b.cutOff===1?'that one is':'those are'} cut off from the rest. Worth a second route in.`); });
   if(F.grp&&F.grp.k>=2&&F.G){
     const reach=[];
-    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on) gs.add(F.grp.of(on)); }); gs.add(F.grp.of(n)); if(gs.size>=3) reach.push({n,k:gs.size}); });
-    reach.sort((a,b)=>b.k-a.k||String(a.n.label).localeCompare(String(b.n.label)));
-    if(reach.length) br+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:10px 0 4px;">Link the most different ${e(_groupPlural(F.grp.name))}</div>`+reach.slice(0,6).map(x=>`<div class="report-row"><span>${e(x.n.label)}</span><span class="report-stat">reaches ${x.k} ${e(_groupPlural(F.grp.name))}</span></div>`).join('');
+    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on) gs.add(F.grp.of(on)); }); gs.add(F.grp.of(n)); if(gs.size>=3) reach.push({n,gs:[...gs]}); });
+    reach.sort((a,b)=>b.gs.length-a.gs.length||String(a.n.label).localeCompare(String(b.n.label)));
+    reach.slice(0,5).forEach((x,i)=>{ br+=card('LINKS DIFFERENT '+gpl.toUpperCase(),_CHART_PALETTE[3],`${e(x.n.label)} reaches ${x.gs.length} ${gpl}: ${e(x.gs.slice(0,5).join(', '))}${x.gs.length>5?' and more':''}. What passes between them tends to go through ${e(x.n.label)}, so ${e(x.n.label)} is a good person to ask, and a risk if they leave.`); });
   }
-  if(!br&&I.topBetweenness&&I.topBetweenness.length) br=I.topBetweenness.map(n=>`<div class="report-row"><span>${e(n.label)}</span><span class="report-stat">sits on many routes</span></div>`).join('');
-  h+=sec('Bridges','The ones that connect things which would otherwise be apart.',br||'<div style="font-size:12px;color:var(--txt-m);">Nothing hangs off one single link. Every part stays joined if any one goes.</div>');
-  // Gaps
+  if(!br&&I.topBetweenness&&I.topBetweenness.length) I.topBetweenness.slice(0,4).forEach(n=>{ br+=card('ON MANY ROUTES',_CHART_PALETTE[4],`${e(n.label)} sits on many of the shortest routes between others, so a lot passes through them.`); });
+  h+=sec('Bridges','Who connects things that would otherwise be apart.',br||card('NO WEAK POINTS',_CHART_PALETTE[1],`Nothing hangs off a single link. Every part of the map stays joined if any one ${ns} goes.`));
   let gp='';
   if(F.grp&&F.grp.k>=2&&F.linkList){
     const vals=Object.keys(F.grp.counts), pair=new Set();
     F.linkList.forEach(([a,b])=>{ const x=F.grp.of(F.G.nById.get(a)), y=F.grp.of(F.G.nById.get(b)); if(x!==y) pair.add(x<y?x+'|'+y:y+'|'+x); });
     const none=[]; for(let i=0;i<vals.length;i++) for(let j=i+1;j<vals.length;j++){ const x=vals[i],y=vals[j]; if(!pair.has(x<y?x+'|'+y:y+'|'+x)) none.push([x,y]); }
-    if(none.length) gp+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:4px 0;">${e(_groupPlural(F.grp.name))} with no link between them</div>`+none.slice(0,8).map(p=>`<div class="report-row"><span>${e(p[0])} and ${e(p[1])}</span></div>`).join('')+(none.length>8?`<div style="font-size:11px;color:var(--txt-m);">and ${none.length-8} more pairs</div>`:'');
+    none.slice(0,6).forEach(q=>{ gp+=card('NO LINK BETWEEN GROUPS',_CHART_PALETTE[5],`${e(q[0])} and ${e(q[1])} have no direct link. Anything between them has to go the long way round, or does not happen. A single introduction would change that.`); });
+    if(none.length>6) gp+=`<div style="font-size:11px;color:var(--txt-m);margin:4px 0 0 13px;">and ${none.length-6} more pairs with no link</div>`;
   }
-  if(I.orphanNodes.length) gp+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:10px 0 4px;">With no links at all (${I.orphanNodes.length})</div><div style="font-size:12px;color:var(--txt-h);">${I.orphanNodes.slice(0,15).map(n=>e(n.label)).join(', ')}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}</div>`;
-  if(I.compCount>1) gp+=`<div style="font-size:12px;margin-top:10px;color:var(--txt-h);">The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}.</div>`;
-  h+=sec('Gaps','What is missing or left out.',gp||'<div style="font-size:12px;color:var(--txt-m);">No gaps found. Nothing is left on its own.</div>');
+  if(I.orphanNodes.length) gp+=card('LEFT OUT',_CHART_PALETTE[0],`${I.orphanNodes.length} ${I.orphanNodes.length===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,15).map(n=>n.label).join(', '))}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}. Linking ${I.orphanNodes.length===1?'it':'them'} to even one other brings ${I.orphanNodes.length===1?'it':'them'} into the picture.`);
+  if(I.compCount>1) gp+=card('SEPARATE PIECES',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. One link between pieces would join them up.`);
+  h+=sec('Gaps','What is missing or left out.',gp||card('NO GAPS',_CHART_PALETTE[1],'Everything is connected and nothing is left on its own.'));
   // Look-up
   h+=sec('Look someone up','Type a name to see everything linked to it.',`<input id="conn-lookup-in" type="text" placeholder="Start typing a name" oninput="_connLookup(this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:13px;background:var(--surf);color:var(--ink);"><div id="conn-lookup-out"></div>`);
   // Groups
