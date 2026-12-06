@@ -100,3 +100,7 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Print / PDF and Export image** of the new systems summary look right.
 - [ ] **Double-click** the map to zoom in, again to zoom out, in the app and in a shared link.
 - [ ] **Drag** a node or the canvas and let go off-screen: nothing stays stuck to the mouse.
+
+- [ ] **Strength report:** coloured boxes, statement cards, bars with the strong/moderate/weak strip. On a map where every link is the same strength it says nothing can be compared.
+- [ ] **Change report:** with two saved versions, names of new and removed items, who gained and lost links. With dates on the map, the "in words" cards read sensibly.
+- [ ] **Print / PDF** on a systems map and a network map: real print preview, every page readable, folds opened, no search box, dark mode still prints on white, page breaks fall between sections.
