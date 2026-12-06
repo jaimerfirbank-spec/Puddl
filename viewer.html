@@ -1446,6 +1446,12 @@ body.share-mode #present-exit{display:none !important;}
     
   </div>
 
+  <!-- ── Connection control panel (shown when a plain connection's curve is clicked) ── -->
+  <div id="edge-ctrl-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:6px;min-width:150px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);align-self:stretch;padding-bottom:4px;border-bottom:1px solid var(--bdr);">Connection</div>
+    
+  </div>
+
   <!-- ── Shaded area panel ────────────────────────────────────────────────── -->
   <div id="region-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:9px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:7px;width:188px;">
     <div style="font-size:11px;font-weight:700;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--bdr);">Shaded area</div>
@@ -1578,7 +1584,7 @@ function _curveOffset(dist){ return MAP_TYPE==='argument'?0:dist*EDGE_CURVE; }
 // as one uniform swirl instead of bending toward each other, which also cuts crossings.
 let _arcCx=0,_arcCy=0;
 function _updateArcCentre(){ let sx=0,sy=0,n=nodes.length||1; for(let i=0;i<nodes.length;i++){ sx+=nodes[i].x; sy+=nodes[i].y; } _arcCx=sx/n; _arcCy=sy/n; }
-function _arcSign(a,b){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; return ((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; }
+function _arcSign(a,b,e){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; const s=((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; return (e&&e.curveFlip)?-s:s; }
 let EDGE_COLOUR_BY_STRENGTH=false; // when on, connections draw in their strength's colour
 function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
@@ -2013,7 +2019,7 @@ function edgeIndexAt(sx,sy){
     if(_focusHidden.size&&(_focusHidden.has(a.id)||_focusHidden.has(b.id))) continue;
     const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
     const curve=_curveOffset(dist);
-    const s=_arcSign(a,b);
+    const s=_arcSign(a,b,e);
     const mx=(a.x+b.x)/2-s*dy/dist*curve;
     const my=(a.y+b.y)/2+s*dx/dist*curve;
     // Sample points along the quadratic bezier
@@ -2608,7 +2614,7 @@ function draw(){
     } else if(_arc){
       mx=_arc.x; my=_arc.y;
     } else {
-      const s=_arcSign(a,b);
+      const s=_arcSign(a,b,e);
       mx=(ap.x+bp.x)/2-s*dy/dist*curve;
       my=(ap.y+bp.y)/2+s*dx/dist*curve;
     }

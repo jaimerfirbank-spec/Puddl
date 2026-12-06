@@ -1721,6 +1721,12 @@ body.share-mode #present-exit{display:none !important;}
     <button onclick="deleteLoop(selectedLoopId)" style="width:100%;font-size:11px;padding:4px 6px;height:28px;background:var(--coral);color:#fff;border-color:var(--coral-t);">✕ Remove loop</button>
   </div>
 
+  <!-- ── Connection control panel (shown when a plain connection's curve is clicked) ── -->
+  <div id="edge-ctrl-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:6px;min-width:150px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);align-self:stretch;padding-bottom:4px;border-bottom:1px solid var(--bdr);">Connection</div>
+    <button onclick="flipSelectedEdgeCurve()" style="width:100%;font-size:11px;padding:4px 6px;height:28px;" title="Bow this connection's curve to the other side">⇄ Flip curve side</button>
+  </div>
+
   <!-- ── Shaded area panel ────────────────────────────────────────────────── -->
   <div id="region-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:9px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:7px;width:188px;">
     <div style="font-size:11px;font-weight:700;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--bdr);">Shaded area</div>
@@ -3046,7 +3052,7 @@ function _curveOffset(dist){ return MAP_TYPE==='argument'?0:dist*EDGE_CURVE; }
 // as one uniform swirl instead of bending toward each other, which also cuts crossings.
 let _arcCx=0,_arcCy=0;
 function _updateArcCentre(){ let sx=0,sy=0,n=nodes.length||1; for(let i=0;i<nodes.length;i++){ sx+=nodes[i].x; sy+=nodes[i].y; } _arcCx=sx/n; _arcCy=sy/n; }
-function _arcSign(a,b){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; return ((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; }
+function _arcSign(a,b,e){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; const s=((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; return (e&&e.curveFlip)?-s:s; }
 let EDGE_COLOUR_BY_STRENGTH=false; // when on, connections draw in their strength's colour
 function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
@@ -3679,7 +3685,7 @@ function edgeIndexAt(sx,sy){
     if(_focusHidden.size&&(_focusHidden.has(a.id)||_focusHidden.has(b.id))) continue;
     const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
     const curve=_curveOffset(dist);
-    const s=_arcSign(a,b);
+    const s=_arcSign(a,b,e);
     const mx=(a.x+b.x)/2-s*dy/dist*curve;
     const my=(a.y+b.y)/2+s*dx/dist*curve;
     // Sample points along the quadratic bezier
@@ -4338,7 +4344,7 @@ function draw(){
     } else if(_arc){
       mx=_arc.x; my=_arc.y;
     } else {
-      const s=_arcSign(a,b);
+      const s=_arcSign(a,b,e);
       mx=(ap.x+bp.x)/2-s*dy/dist*curve;
       my=(ap.y+bp.y)/2+s*dx/dist*curve;
     }
@@ -11140,6 +11146,29 @@ function showLoopControlPanel(loop, screenX, screenY){
   if(top<4) top=screenY+14;
   panel.style.left=left+'px'; panel.style.top=top+'px';
 }
+function showEdgeCtrlPanel(idx, screenX, screenY){
+  selectedEdgeIdx=idx;
+  const panel=document.getElementById('edge-ctrl-panel'); if(!panel) return;
+  panel.style.display='flex';
+  const pr=panel.getBoundingClientRect();
+  let left=screenX-pr.width/2, top=screenY-pr.height-10;
+  if(left<4) left=4;
+  if(left+pr.width>window.innerWidth-4) left=window.innerWidth-pr.width-4;
+  if(top<4) top=screenY+14;
+  panel.style.left=left+'px'; panel.style.top=top+'px';
+}
+function hideEdgeCtrlPanel(){
+  const panel=document.getElementById('edge-ctrl-panel');
+  if(panel) panel.style.display='none';
+}
+// Which side a plain connection's curve bows to. Every connection bows the same way by
+// default, around the map's centre (_arcSign), so the curves read as one swirl; this is
+// the one-off exception for a connection that reads better bent the other way.
+function flipSelectedEdgeCurve(){
+  const e=edges[selectedEdgeIdx]; if(!e) return;
+  e.curveFlip=!e.curveFlip;
+  draw(); saveState(); markUnsaved();
+}
 function currentRegion(){ return REGIONS.find(r=>r.id===selectedRegionId)||null; }
 function showRegionPanel(r,clientX,clientY){
   const panel=document.getElementById('region-panel'); if(!panel) return;
@@ -11909,11 +11938,20 @@ canvas.addEventListener('mousedown',e=>{
         return Math.abs(d-lp.radius)<=5/zoom;
       });
       if(hitLoop){
+        if(selectedEdgeIdx!==null){ selectedEdgeIdx=null; hideEdgeCtrlPanel(); }
         selectedLoopId=hitLoop.id; draw(); showLoopControlPanel(hitLoop,e.offsetX,e.offsetY);
-      } else if(!edgeAt(e.offsetX,e.offsetY)){
-        if(selectedLoopId){ selectedLoopId=null; hideLoopControlPanel(); draw(); }
-        panDragging=true;panSX=e.offsetX;panSY=e.offsetY;panPX=panX;panPY=panY;
-        canvas.style.cursor='grab';
+      } else {
+        const ei=edgeIndexAt(e.offsetX,e.offsetY);
+        const hitEdge=ei!==null?edges[ei]:null;
+        if(hitEdge&&!hitEdge.isLoop&&hitEdge.strength!=='loop'){
+          if(selectedLoopId){ selectedLoopId=null; hideLoopControlPanel(); }
+          selectedEdgeIdx=ei; draw(); showEdgeCtrlPanel(ei,e.offsetX,e.offsetY);
+        } else if(ei===null){
+          if(selectedLoopId){ selectedLoopId=null; hideLoopControlPanel(); draw(); }
+          if(selectedEdgeIdx!==null){ selectedEdgeIdx=null; hideEdgeCtrlPanel(); draw(); }
+          panDragging=true;panSX=e.offsetX;panSY=e.offsetY;panPX=panX;panPY=panY;
+          canvas.style.cursor='grab';
+        }
       }
     }
   } else if(mode==='select'){
@@ -12267,7 +12305,7 @@ canvas.addEventListener('click',e=>{
       if(!a||!b) return;
       const dx=b.x-a.x,dy=b.y-a.y,dist=Math.sqrt(dx*dx+dy*dy)||1;
       const curve=_curveOffset(dist);
-      const s=_arcSign(a,b);
+      const s=_arcSign(a,b,ed);
       const mx=(a.x+b.x)/2-s*dy/dist*curve,my=(a.y+b.y)/2+s*dx/dist*curve;
       for(let t=0;t<=1;t+=0.04){
         const qx=(1-t)**2*a.x+2*(1-t)*t*mx+t*t*b.x;
