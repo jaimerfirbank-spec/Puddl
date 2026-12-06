@@ -10683,18 +10683,27 @@ function layoutImportedNodes(newNodes){
   const fs=d3.forceSimulation(simNodes)
     .force('link',d3.forceLink(links).id(d=>d.id).distance(dist).strength(roomy?0.35:0.7))
     .force('charge',d3.forceManyBody().strength(simpleAfter?-40:(roomy?-2200:-400)).distanceMax(simpleAfter?400:(roomy?4000:1500)))
-    .force('collide',d3.forceCollide(d=>(roomy?d.r*1.7:d.r)*_bigMapGap()).strength(0.9))
+    .force('collide',d3.forceCollide(d=>(roomy?d.r*1.7:d.r*1.1)*_bigMapGap()).strength(1).iterations(3))
     .force('x',d3.forceX((W/2-panX)/zoom).strength(0.04/_mapAspect()))
     .force('y',d3.forceY((H/2-panY)/zoom).strength(0.04*_mapAspect()))
     .stop();
   const ticks=newNodes.length>800?220:(roomy?420:300);
   for(let i=0;i<ticks;i++) fs.tick();
   // The force layout settles into a denser blob than it needs to — stretch a fresh
-  // systems-map layout outward from its centre so it uses the space it's given.
-  if(roomy&&isNew.size===simNodes.length&&simNodes.length>2){
+  // layout outward from its centre, more in x than y, into the landscape "rugby
+  // ball" shape a wide canvas actually has room for, rather than a circle.
+  if(isNew.size===simNodes.length&&simNodes.length>2){
     let cx=0, cy=0; simNodes.forEach(d=>{ cx+=d.x; cy+=d.y; }); cx/=simNodes.length; cy/=simNodes.length;
-    const spread=1.45;
-    simNodes.forEach(d=>{ d.x=cx+(d.x-cx)*spread; d.y=cy+(d.y-cy)*spread; });
+    const canvasAspect=Math.max(1,Math.min(2.2,(W&&H)?W/H:1.6));
+    const base=roomy?1.45:1.25;
+    const sx=base*Math.sqrt(canvasAspect), sy=base/Math.sqrt(canvasAspect);
+    simNodes.forEach(d=>{ d.x=cx+(d.x-cx)*sx; d.y=cy+(d.y-cy)*sy; });
+    // The stretch is anisotropic, so it can pull nodes back together along the
+    // squeezed axis — relax collision-only afterwards to guarantee no overlaps remain.
+    const cfs=d3.forceSimulation(simNodes)
+      .force('collide',d3.forceCollide(d=>(roomy?d.r*1.7:d.r*1.1)*_bigMapGap()).strength(1).iterations(3))
+      .stop();
+    for(let i=0;i<40;i++) cfs.tick();
   }
   simNodes.forEach(d=>{
     if(!isNew.has(d.id)) return;
