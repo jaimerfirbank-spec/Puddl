@@ -13214,18 +13214,48 @@ function _connLookup(q){
     (nb.length?nb.map(x=>`<div class="report-row"><span>${e(x.n.label)}</span><span class="report-stat">${x.str}</span></div>`).join(''):'<div style="font-size:12px;color:var(--txt-m);">Not connected to anything yet.</div>')+
     (more?`<div style="font-size:11px;color:var(--txt-m);margin-top:8px;">Other matches: ${more}</div>`:'');
 }
+function _connLoss(adj,id,N){
+  // What is left if one item is taken out: how many lose their route to the biggest remaining piece
+  const seen=new Set([id]); let best=0, pieces=0;
+  adj.forEach((_,s)=>{ if(seen.has(s)) return; pieces++; let c=0; const st=[s]; seen.add(s);
+    while(st.length){ const u=st.pop(); c++; (adj.get(u)||[]).forEach(v=>{ if(!seen.has(v)){ seen.add(v); st.push(v); } }); }
+    if(c>best) best=c; });
+  return {cut:Math.max(0,N-1-best), pieces};
+}
 function buildConnectionsReport(){
   const vis=getVisibleNodes();
   if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
   const e=escHtml, I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
   const N=I.pool.length, L=I.edgesCount, avg=N?(2*L/N).toFixed(1):'0';
   const sec=(t,sub,body)=>`<div class="report-section"><h4>${t}</h4>${sub?`<div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">${sub}</div>`:''}${body}</div>`;
-  const tile=(v,l)=>`<div style="flex:1 1 90px;background:var(--surf-2);border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:var(--navy);">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`;
+  let _ti=0;
+  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
   let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${tile(N,np+' on the map')}${tile(L,'connections')}${tile(avg,'links each, on average')}${tile(I.compCount,I.compCount===1?'connected piece':'separate pieces')}${tile(I.isolated,'with no links')}${tile(I.density+'%','of all possible links made')}</div>`;
-  // Key players
-  const top=[...I.pool].sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
+  // Key players, and what happens if each is lost
+  const top=[...I.pool].filter(n=>(I.deg.get(n.id)||0)>0).sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
   const mx=Math.max(1,...top.map(n=>I.deg.get(n.id)||0));
-  h+=sec('Key players','The most connected. Lose one of these and the map feels it.',top.filter(n=>I.deg.get(n.id)>0).map(n=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px;"><div style="width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(n.label)}">${e(n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*I.deg.get(n.id)/mx)}%;background:var(--acc);height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:600;color:var(--navy);">${I.deg.get(n.id)}</div></div>`).join('')||'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
+  const adjM=(F.G&&F.G.adj)||_insGraph(I.pool).adj;
+  const loss=new Map(top.map(n=>[n.id,_connLoss(adjM,n.id,N)]));
+  const pct=k=>L?Math.round(100*k/L):0;
+  const fx=h2=>'';
+  // What the map says
+  const says=[];
+  if(top.length){
+    const t3=top.slice(0,3), ids=new Set(t3.map(n=>n.id));
+    let touch=0; I.pool.forEach(()=>{}); (F.linkList||[]).forEach(([a,b])=>{ if(ids.has(a)||ids.has(b)) touch++; });
+    if(!F.linkList) touch=t3.reduce((x,n)=>x+(I.deg.get(n.id)||0),0);
+    says.push(['KEY PLAYERS',_CHART_PALETTE[0],`${e(top[0].label)} is the best connected, with ${I.deg.get(top[0].id)} links. ${t3.length>1?`${e(t3.map(n=>n.label).join(', '))} between them touch ${pct(touch)}% of every connection on the map.`:''}`]);
+    const worst=top.map(n=>[n,loss.get(n.id)]).sort((x,y)=>y[1].cut-x[1].cut)[0];
+    if(worst[1].cut>0) says.push(['FRAGILE',_CHART_PALETTE[2],`Take out ${e(worst[0].label)} and ${worst[1].cut} ${worst[1].cut===1?ns:np} lose their only route to the rest of the map. This is the one to protect.`]);
+    else says.push(['SOLID',_CHART_PALETTE[1],`Take out any one of the key players and everything else stays joined up. No single loss breaks the map apart.`]);
+  }
+  if(I.compCount>1) says.push(['SPLIT',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. Nothing passes between the pieces until something joins them.`]);
+  if(I.isolated>0) says.push(['LEFT OUT',_CHART_PALETTE[5],`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?` and ${I.isolated-4} more`:''}. They are not part of the picture yet.`]);
+  says.push([I.density<12?'LOOSE':I.density>30?'TIGHT':'BALANCED',_CHART_PALETTE[4],I.density<12?`Only ${I.density}% of possible links exist. It is loosely connected, so news and influence travel slowly and rely on a few routes.`:I.density>30?`${I.density}% of possible links exist. It is tightly knit, so things spread fast, but few ${np} stand out as special.`:`${I.density}% of possible links exist. A healthy spread: connected enough to share things, with room for key players to matter.`]);
+  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
+    const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
+    return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
   // Bridges
   let br='';
   const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
