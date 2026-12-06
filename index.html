@@ -8287,26 +8287,108 @@ function _loopSentence(L,steps,type){
   const names=k.slice(0,3).map(i=>`${e(L[i].label)} &rarr; ${e(L[(i+1)%L.length].label)}`).join(', ');
   return `${k.length} link${k.length===1?' has':'s have'} no + or &minus; yet (${names}), so this can't be called reinforcing or balancing. Set the sign on the link and it will be.`;
 }
+const _rTrunc=(s,n)=>{ s=String(s==null?'':s); return s.length>n?s.slice(0,n-1)+'…':s; };
+// A loop drawn as a ring: factors as dots round a circle, an arrow and a +/− on each link.
+function _loopRingSVG(L,steps,type,code){
+  const e=escHtml, n=L.length, W2=340, H2=215, cx=W2/2, cy=H2/2, r=54;
+  const col=type==='R'?_R_COL:type==='B'?_B_COL:_U_COL;
+  const pts=L.map((_,i)=>{ const a=-Math.PI/2+i*2*Math.PI/n; return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),c:Math.cos(a)}; });
+  let s=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" style="max-width:320px;display:block;margin:0 auto;font-family:'DM Sans',sans-serif;" role="img" aria-label="${e(code)}: ${L.map(x=>e(x.label)).join(', ')}">`;
+  for(let i=0;i<n;i++){
+    const a=pts[i], b=pts[(i+1)%n], st=steps[i];
+    const lc=st==='positive'?_POS_COL:st==='negative'?_NEG_COL:'#94A3B8';
+    let ux=b.x-a.x, uy=b.y-a.y; const d=Math.hypot(ux,uy)||1; ux/=d; uy/=d;
+    const sx=a.x+ux*9, sy=a.y+uy*9, ex=b.x-ux*9, ey=b.y-uy*9, px=-uy, py=ux;
+    s+=`<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${(ex-ux*5).toFixed(1)}" y2="${(ey-uy*5).toFixed(1)}" stroke="${lc}" stroke-width="2.2" stroke-linecap="round"/>`;
+    s+=`<polygon points="${ex.toFixed(1)},${ey.toFixed(1)} ${(ex-ux*8+px*4).toFixed(1)},${(ey-uy*8+py*4).toFixed(1)} ${(ex-ux*8-px*4).toFixed(1)},${(ey-uy*8-py*4).toFixed(1)}" fill="${lc}"/>`;
+    const mx=(sx+ex)/2, my=(sy+ey)/2;
+    s+=`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7.5" fill="#fff" stroke="${lc}" stroke-width="1.4"/><text x="${mx.toFixed(1)}" y="${(my+3.6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${lc}">${st==='positive'?'+':st==='negative'?'−':'?'}</text>`;
+  }
+  pts.forEach((p,i)=>{
+    const anchor=p.c>0.3?'start':p.c<-0.3?'end':'middle';
+    const lx=cx+(r+15)*Math.cos(-Math.PI/2+i*2*Math.PI/n), ly=cy+(r+15)*Math.sin(-Math.PI/2+i*2*Math.PI/n);
+    s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+    s+=`<text x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="${anchor}" font-size="10" style="fill:var(--ink)">${e(_rTrunc(L[i].label,17))}</text>`;
+  });
+  s+=`<text x="${cx}" y="${cy+1}" text-anchor="middle" font-size="17" font-weight="700" fill="${col}">${e(code)}</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="8.5" style="fill:var(--txt-m)">${type==='R'?'snowballs':type==='B'?'self-corrects':'unclear'}</text></svg>`;
+  return s;
+}
+// The whole map as a small picture, with the biggest lever ringed and the best connected named.
+function _miniMapSVG(I,edgeList,leverId){
+  const pool=I.pool||[]; if(pool.length<2) return '';
+  const e=escHtml, W2=680, H2=300, pad=44;
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+  pool.forEach(n=>{ x0=Math.min(x0,n.x); y0=Math.min(y0,n.y); x1=Math.max(x1,n.x); y1=Math.max(y1,n.y); });
+  const sw=Math.max(1,x1-x0), sh=Math.max(1,y1-y0), k=Math.min((W2-2*pad)/sw,(H2-2*pad)/sh);
+  const ox=(W2-sw*k)/2-x0*k, oy=(H2-sh*k)/2-y0*k;
+  const P=new Map(pool.map(n=>[n.id,{x:n.x*k+ox,y:n.y*k+oy,n}])), deg=new Map(pool.map(n=>[n.id,0]));
+  const ends=edgeList.map(ed=>[typeof ed.source==='object'?ed.source.id:ed.source,typeof ed.target==='object'?ed.target.id:ed.target]).filter(([a,b])=>P.has(a)&&P.has(b));
+  ends.forEach(([a,b])=>{ deg.set(a,deg.get(a)+1); deg.set(b,deg.get(b)+1); });
+  let s=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" style="display:block;font-family:'DM Sans',sans-serif;" role="img" aria-label="The whole map">`;
+  ends.forEach(([a,b])=>{
+    const A=P.get(a),B=P.get(b), hot=a===leverId||b===leverId;
+    const mx=(A.x+B.x)/2+(B.y-A.y)*0.12, my=(A.y+B.y)/2-(B.x-A.x)*0.12;
+    s+=`<path d="M${A.x.toFixed(1)},${A.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)}" fill="none" stroke="${hot?'#7C3AED':'#94A3B8'}" stroke-opacity="${hot?0.7:0.35}" stroke-width="${hot?1.8:1}"/>`;
+  });
+  const named=new Set([leverId,...[...deg.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])]);
+  pool.forEach(n=>{
+    const p=P.get(n.id), rad=4+Math.min(6,deg.get(n.id)*0.9), lev=n.id===leverId;
+    if(lev) s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-opacity="0.85"/>`;
+    s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${n.colour||'#64748B'}" stroke="#fff" stroke-width="1.5"/>`;
+    if(named.has(n.id)) s+=`<text x="${p.x.toFixed(1)}" y="${(p.y-rad-(lev?9:4)).toFixed(1)}" text-anchor="middle" font-size="${lev?11.5:10}" font-weight="${lev?700:500}" style="fill:var(--ink);paint-order:stroke;stroke:var(--surf);stroke-width:3px;stroke-linejoin:round">${e(_rTrunc(n.label,22))}</text>`;
+  });
+  return s+`</svg>`;
+}
+// The top of a systems report: what the map says in a sentence, the numbers, the map, what to do first.
+function _systemsHeroHTML(I,vis,edgeList){
+  const e=escHtml, pool=I.pool||[];
+  const loops=I.loops||[], cls=I.loopClass||[], pl=I.polLinks||{pos:0,neg:0,none:0,unsigned:[]};
+  const rC=cls.filter(c=>c.type==='R').length, bC=cls.filter(c=>c.type==='B').length;
+  const top=[...(I.nodeLoopCount||new Map()).entries()].map(([id,c])=>[pool.find(n=>n.id===id),c]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]||String(a[0].label).localeCompare(String(b[0].label)));
+  const adj=new Map(pool.map(n=>[n.id,0]));
+  edgeList.forEach(ed=>{ const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target; if(adj.has(a)) adj.set(a,adj.get(a)+1); if(adj.has(b)) adj.set(b,adj.get(b)+1); });
+  const best=[...pool].sort((a,b)=>adj.get(b.id)-adj.get(a.id))[0];
+  const lever=top.length&&I.loopsFoundTotal>1?top[0][0]:(best||null);
+  const levN=top.length&&I.loopsFoundTotal>1?top[0][1]:0;
+  // headline
+  let head;
+  if(!I.directedEdges) head=`This map has ${pool.length} factors and ${edgeList.length} links, but no arrows yet, so there is no way to tell what drives what.`;
+  else if(!loops.length) head=`Influence on this map flows one way and never comes back round: there are no feedback loops. ${lever?`${e(lever.label)} is the best connected factor.`:''}`;
+  else head=`${lever&&levN?`<strong>${e(lever.label)}</strong> is the pivot of this system: it sits in ${levN} of the ${I.loopsFoundTotal} feedback loops. `:''}${rC?`${rC} loop${rC===1?'':'s'} amplify${rC===1?'es':''} change`:'No loop amplifies change'}${bC?` and ${bC} ${bC===1?'resists':'resist'} it.`:'.'}`;
+  const tile=(num,label,sub,col)=>`<div style="flex:1;min-width:112px;border-radius:12px;padding:12px 14px;background:var(--surf-2,#f4f4f5);border:1px solid var(--bdr);"><div style="font-size:26px;font-weight:700;line-height:1.05;color:${col||'var(--navy)'};">${num}</div><div style="font-size:11px;font-weight:700;color:var(--navy);margin-top:2px;">${label}</div>${sub?`<div style="font-size:10.5px;color:var(--txt-m);margin-top:1px;">${sub}</div>`:''}</div>`;
+  const signed=pl.pos+pl.neg, linksN=signed+pl.none;
+  let h=`<div style="margin:0 0 4px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);">Systems map report &middot; ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div><div style="font-size:22px;font-weight:700;color:var(--navy);line-height:1.2;margin:2px 0 8px;">${e(mapTitle||'Untitled map')}</div></div>`;
+  h+=`<div style="border-left:4px solid #7C3AED;background:var(--surf-2,#f4f4f5);border-radius:0 12px 12px 0;padding:12px 16px;font-size:14px;line-height:1.55;margin-bottom:12px;">${head}</div>`;
+  h+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">`
+    +tile(pool.length,'Factors',edgeList.length+' links between them')
+    +tile(loops.length,'Feedback loops',loops.length?`<span style="color:${_R_COL};font-weight:700;">${rC} reinforcing</span> &middot; <span style="color:${_B_COL};font-weight:700;">${bC} balancing</span>`:'none found')
+    +(lever?tile(e(_rTrunc(lever.label,16)),'Biggest lever',levN?`in ${levN} of ${I.loopsFoundTotal} loops`:'best connected','#7C3AED'):'')
+    +(linksN?tile(Math.round(100*signed/linksN)+'%','Links with a sign',pl.none?`${pl.none} still to set`:'all set',pl.none?_U_COL:_POS_COL):'')
+    +`</div>`;
+  const map=_miniMapSVG(I,edgeList,lever&&lever.id);
+  if(map) h+=`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:6px 8px 4px;margin-bottom:12px;">${map}<div style="font-size:10.5px;color:var(--txt-m);padding:0 6px 4px;"><span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: the biggest lever &middot; bigger dots are better connected</div></div>`;
+  // what to do first
+  const act=[];
+  const lt=(I.limitsToGrowth||[])[0];
+  if(lt) act.push([_B_COL,`Ease what pushes back at <strong>${e(lt.sharedNode.label)}</strong>`,`A loop that snowballs meets one that pushes back there. Easing the pushback usually does more than pushing harder.`]);
+  const rc=I.rootCauses||[];
+  if(rc.length) act.push(['#0EA5E9',`Act from outside on <strong>${rc.slice(0,3).map(n=>e(n.label)).join(', ')}</strong>`,I.causeRule==='strict'?'Nothing on the map causes these, so they are where you start.':'Very little causes these, and they cause several things.']);
+  if(pl.none>0) act.push([_U_COL,`Set a + or &minus; on <strong>${pl.none} link${pl.none===1?'':'s'}</strong>`,(cls.filter(c=>c.type==='unassigned').length?`That unlocks ${cls.filter(c=>c.type==='unassigned').length} loop${cls.filter(c=>c.type==='unassigned').length===1?'':'s'} that cannot be classified yet.`:'Unsigned links cannot say which way they push.')]);
+  const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
+  if(br&&br.cutOff>0) act.push(['#EA580C',`Protect <strong>${e(br.node.label)}</strong>`,`${br.cutOff} other factor${br.cutOff===1?'':'s'} reach the rest of the map only through it.`]);
+  if(act.length) h+=`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:12px 16px;margin-bottom:6px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);margin-bottom:6px;">Where to act first</div>${act.slice(0,3).map((a,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;${i?'border-top:1px solid var(--bdr);':''}"><div style="flex:0 0 22px;height:22px;border-radius:50%;background:${a[0]};color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${i+1}</div><div><div style="font-size:12.5px;color:var(--ink);">${a[1]}</div><div style="font-size:11px;color:var(--txt-m);line-height:1.45;">${a[2]}</div></div></div>`).join('')}</div>`;
+  return h;
+}
 function _systemsReportHTML(I){
   const e=escHtml, pool=I.pool||[];
   let h=`<div class="report-section"><h4>How this system behaves</h4>`;
-  // How to read the signs
-  h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:10px 14px;background:var(--surf);margin-bottom:12px;font-size:11.5px;line-height:1.55;">
-    <div style="font-weight:700;color:var(--navy);margin-bottom:4px;">How to read the + and &minus;</div>
-    <div><span style="color:${_POS_COL};font-weight:700;">+</span> means they move together: more of the first gives more of the next, less gives less.</div>
-    <div><span style="color:${_NEG_COL};font-weight:700;">&minus;</span> means they move apart: more of the first gives less of the next.</div>
-    <div style="color:var(--txt-m);margin-top:4px;">Follow the signs round a circle. An even number of &minus; (including none) makes a <span style="color:${_R_COL};font-weight:700;">reinforcing</span> loop that feeds itself. An odd number makes a <span style="color:${_B_COL};font-weight:700;">balancing</span> loop that corrects itself.</div>
-  </div>`;
+  // How to read the signs, short
+  h+=`<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:11px;color:var(--txt-m);margin-bottom:12px;"><span><span style="color:${_POS_COL};font-weight:700;">+</span> move together</span><span><span style="color:${_NEG_COL};font-weight:700;">&minus;</span> move apart</span><span>Even number of &minus; round a circle: <span style="color:${_R_COL};font-weight:700;">reinforcing</span>. Odd: <span style="color:${_B_COL};font-weight:700;">balancing</span>.</span></div>`;
   if(!I.directedEdges){
     return h+`<div style="font-size:12px;color:var(--txt-m);">No arrows are set, so there is no way to tell what drives what. Give the connections arrows, and a + or &minus;, to see the loops.</div></div>`;
   }
   const loops=I.loops||[], cls=I.loopClass||[], steps=I.loopSteps||[], pl=I.polLinks||{pos:0,neg:0,none:0,unsigned:[]};
   const rC=cls.filter(c=>c.type==='R').length, bC=cls.filter(c=>c.type==='B').length, uC=cls.filter(c=>c.type==='unassigned').length;
-  const tile=(n,label,col,sub)=>`<div style="flex:1;min-width:120px;border:1px solid var(--bdr);border-left:4px solid ${col};border-radius:10px;padding:8px 12px;background:var(--surf);"><div style="font-size:22px;font-weight:700;color:${col};line-height:1.1;">${n}</div><div style="font-size:11px;font-weight:700;color:var(--navy);">${label}</div><div style="font-size:10.5px;color:var(--txt-m);">${sub}</div></div>`;
-  h+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">`
-    +tile(rC,'Reinforcing loops',_R_COL,'feed themselves')
-    +tile(bC,'Balancing loops',_B_COL,'correct themselves')
-    +(uC?tile(uC,'Not yet classifiable',_U_COL,'a link has no sign'):'')+`</div>`;
   // Plain findings
   const F=[];
   if(loops.length){
@@ -8318,7 +8400,7 @@ function _systemsReportHTML(I){
   if(top.length&&I.loopsFoundTotal>1) F.push(['LEVERAGE','#7C3AED',`${e(top[0][0].label)} sits in ${top[0][1]} of the ${I.loopsFoundTotal} loops. A change there ripples furthest.`]);
   if(I.limitsToGrowth&&I.limitsToGrowth.length){ const p=I.limitsToGrowth[0]; F.push(['LIMIT',_B_COL,`${e(p.sharedNode.label)} sits in a loop that snowballs and a loop that pushes back. Pushing harder on the snowballing side alone tightens the limit.`]); }
   if(pl.none>0) F.push(['MISSING',_U_COL,`${pl.none} link${pl.none===1?' has':'s have'} no + or &minus;${uC?`, which leaves ${uC} loop${uC===1?'':'s'} unclassified`:''}: ${pl.unsigned.slice(0,4).map(([a,b])=>`${e(a.label)} &rarr; ${e(b.label)}`).join(', ')}${pl.unsigned.length>4?`, and ${pl.unsigned.length-4} more`:''}.`]);
-  h+=F.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
   // Signs chart
   if(pl.pos+pl.neg+pl.none>0){
     h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
@@ -8331,6 +8413,15 @@ function _systemsReportHTML(I){
   if(loops.length){
     _insightLoops=loops;
     const loopCodes=loopDisplayCodes(cls);
+    const ring=(L,i)=>{
+      const t=cls[i].type, col=t==='R'?_R_COL:t==='B'?_B_COL:_U_COL, name=t==='R'?'Reinforcing':t==='B'?'Balancing':'Not yet classifiable';
+      const more=I.loopVariants&&I.loopVariants[i]>1?` +${I.loopVariants[i]-1} similar`:'';
+      const short=t==='R'?'A change comes back bigger.':t==='B'?'A change comes back opposite, so it settles.':`${(steps[i]||[]).filter(x=>!x).length} link(s) still need a sign.`;
+      return `<div onclick="highlightLoopFromReport(${i})" title="Click to show this loop on the map" style="cursor:pointer;border:1px solid var(--bdr);border-top:4px solid ${col};border-radius:12px;padding:8px 10px 10px;background:var(--surf);break-inside:avoid;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${col};text-transform:uppercase;">${loopCodes[i]} &middot; ${name} &middot; ${L.length} steps${more}</div>
+        ${_loopRingSVG(L,steps[i]||[],t,loopCodes[i])}
+        <div style="font-size:11px;color:var(--txt-m);text-align:center;">${short}</div></div>`;
+    };
     const card=(L,i)=>{
       const t=cls[i].type, col=t==='R'?_R_COL:t==='B'?_B_COL:_U_COL, name=t==='R'?'Reinforcing':t==='B'?'Balancing':'Not yet classifiable';
       const more=I.loopVariants&&I.loopVariants[i]>1?` <span style="font-size:10.5px;color:var(--txt-m);">+${I.loopVariants[i]-1} similar</span>`:'';
@@ -8339,10 +8430,12 @@ function _systemsReportHTML(I){
         ${_loopTrailHTML(L,steps[i]||[],t)}
         <div style="font-size:11.5px;color:var(--txt-m);line-height:1.5;">${_loopSentence(L,steps[i]||[],t)}</div></div>`;
     };
-    const SHOW=5, idx=loops.map((_,i)=>i);
-    h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:14px 0 4px;">Each loop, in plain English</div><div style="font-size:11px;color:var(--txt-m);margin-bottom:4px;">&#9650; means up, &#9660; means down. Click a loop to see it on the map.</div>`;
-    h+=idx.slice(0,SHOW).map(i=>card(loops[i],i)).join('');
-    if(idx.length>SHOW) h+=`<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show the other ${idx.length-SHOW} loop${idx.length-SHOW===1?'':'s'}</summary>${idx.slice(SHOW).map(i=>card(loops[i],i)).join('')}</details>`;
+    const SHOW=6, idx=loops.map((_,i)=>i);
+    h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:14px 0 4px;">The loops</div><div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Each dot is a factor, each arrow a link. Click a loop to see it on the map.</div>`;
+    const grid=a=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;">${a}</div>`;
+    h+=grid(idx.slice(0,SHOW).map(i=>ring(loops[i],i)).join(''));
+    if(idx.length>SHOW) h+=`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show the other ${idx.length-SHOW} loop${idx.length-SHOW===1?'':'s'}</summary><div style="margin-top:8px;">${grid(idx.slice(SHOW).map(i=>ring(loops[i],i)).join(''))}</div></details>`;
+    h+=`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Read every loop in words</summary><div style="font-size:11px;color:var(--txt-m);margin:6px 0 2px;">&#9650; means up, &#9660; means down.</div>${idx.map(i=>card(loops[i],i)).join('')}</details>`;
     h+=`<div style="font-size:10.5px;color:var(--txt-m);margin-top:6px;">${I.loopsComplete?`Every loop of up to ${I.loopSearchDepth} steps was searched for.`:`The search stopped at ${I.loopSearchDepth||'fewer than 3'} steps because the map is dense, so longer loops are not listed.`}</div>`;
   }
   // Limits to growth
@@ -8351,7 +8444,7 @@ function _systemsReportHTML(I){
     const lim=p=>{ const r=loops[p.rIdx].map(n=>e(n.label)).join(' &rarr; '), b=loops[p.bIdx].map(n=>e(n.label)).join(' &rarr; ');
       return `<div class="report-row" style="display:block;border-left:4px solid ${_B_COL};padding:6px 10px;margin:6px 0;"><div style="font-size:12px;"><strong style="color:var(--navy);">${e(p.sharedNode.label)}</strong> is where a loop that snowballs meets a loop that pushes back.</div><div style="font-size:11px;color:var(--txt-m);margin-top:3px;"><span style="color:${_R_COL};font-weight:700;">Pushes it on:</span> ${r}</div><div style="font-size:11px;color:var(--txt-m);margin-top:2px;"><span style="color:${_B_COL};font-weight:700;">Pushes back:</span> ${b}</div><div style="font-size:11px;color:var(--txt-m);font-style:italic;margin-top:3px;">Easing what pushes back usually does more than pushing harder.</div></div>`; };
     // Several balancing loops can run through the same reinforcing loop at the same factor: show each such pairing once
-    const seenLim=new Set(), LT=I.limitsToGrowth.filter(p=>{ const k=p.rIdx+'|'+p.sharedNode.id; if(seenLim.has(k)) return false; seenLim.add(k); return true; });
+    const seenLim=new Set(), LT=I.limitsToGrowth.filter(p=>{ const k=String(p.sharedNode.id); if(seenLim.has(k)) return false; seenLim.add(k); return true; });
     h+=LT.slice(0,3).map(lim).join('');
     if(LT.length>3) h+=`<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show ${LT.length-3} more</summary>${LT.slice(3).map(lim).join('')}</details>`;
   }
@@ -12975,6 +13068,7 @@ function buildSummaryReport(){
   }
   {
     const _I=computeInsights(), _F=computeFindings(_I);
+    if(MAP_TYPE==='systems') html=_systemsHeroHTML(_I,vis,visEdges);
     html+=_reportModeBar()+_selectionBannerHTML()+_askedReportHTML()+(MAP_TYPE==='systems'?_systemsReportHTML(_I):'')+_reportChartsHTML(_I,_F)+_findingsReportHTML(_F)+_groupGridHTML(_F)+_changeTableHTML(_F.series,_F.grp);
   }
 
