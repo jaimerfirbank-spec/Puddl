@@ -1712,6 +1712,9 @@ body.share-mode #present-exit{display:none !important;}
       <button id="btn-loop-lock" onclick="toggleLoopLock()" style="flex:1;font-size:11px;padding:4px 6px;height:28px;">🔒 Locked</button>
     </div>
     <div style="display:flex;gap:5px;width:100%;">
+      <button id="btn-loop-direction" onclick="toggleLoopDirectionSel()" style="flex:1;font-size:11px;padding:4px 6px;height:28px;" title="Reverse which way the arrows round this loop point">↻ Clockwise</button>
+    </div>
+    <div style="display:flex;gap:5px;width:100%;">
       <button onclick="scaleLoop(selectedLoopId,0.85)" style="flex:1;font-size:13px;padding:4px 2px;height:28px;" title="Scale down">⊖</button>
       <button onclick="scaleLoop(selectedLoopId,1.175)" style="flex:1;font-size:13px;padding:4px 2px;height:28px;" title="Scale up">⊕</button>
     </div>
@@ -11126,6 +11129,8 @@ function showLoopControlPanel(loop, screenX, screenY){
   // Update lock button text
   const lockBtn=document.getElementById('btn-loop-lock');
   if(lockBtn) lockBtn.textContent=loop.locked?'🔒 Locked':'🔓 Unlocked';
+  const dirBtn=document.getElementById('btn-loop-direction');
+  if(dirBtn) dirBtn.textContent=loop.direction==='ccw'?'↺ Anti-clockwise':'↻ Clockwise';
   // Position near the click, clamped to viewport
   panel.style.display='flex';
   const pr=panel.getBoundingClientRect();
@@ -11199,6 +11204,16 @@ function toggleLoopLock(){
   const panel=document.getElementById('loop-ctrl-panel');
   const lockBtn=document.getElementById('btn-loop-lock');
   if(lockBtn) lockBtn.textContent=loop.locked?'🔒 Locked':'🔓 Unlocked';
+}
+// Which way the arrows run round the loop - just the label on the arc, not the nodes'
+// position, so this is instant and needs nothing re-pinned.
+function toggleLoopDirectionSel(){
+  const loop=loops.find(lp=>lp.id===selectedLoopId);
+  if(!loop) return;
+  loop.direction=loop.direction==='ccw'?'cw':'ccw';
+  const dirBtn=document.getElementById('btn-loop-direction');
+  if(dirBtn) dirBtn.textContent=loop.direction==='ccw'?'↺ Anti-clockwise':'↻ Clockwise';
+  draw(); saveState(); markUnsaved();
 }
 function unlockLoop(loopId){
   const loop=loops.find(lp=>lp.id===loopId);
