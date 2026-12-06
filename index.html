@@ -13620,6 +13620,7 @@ function printReport(){
   window.print();
 }
 // A complete take-away document: everything useful on the map, print-styled in plain colours
+const _PRINT_VARS='--ink:#111;--navy:#1e293b;--txt-m:#555;--txt-h:#666;--surf:#fff;--surf-2:#f4f4f5;--surf-3:#eef0f3;--bdr:#e2e5ea;--acc:#2563EB;background:#fff;';
 function buildPrintReport(){
   const I=computeInsights();
   const NOUN=mapNounPack();
@@ -13661,6 +13662,20 @@ function buildPrintReport(){
     return;
   }
 
+  if(MAP_TYPE!=='argument'){
+    // The printed report is the redesigned on-screen report, in light colours, with every fold opened
+    const _vis=getVisibleNodes(), _ve=getVisibleEdges(), F=computeFindings(I);
+    const open=t=>String(t).replace(/<details/g,'<details open').replace(/<input[^>]*>/g,'').replace(/Look someone up/gi,'').replace(/<div id="conn-lookup-out"><\/div>/g,'');
+    const part=(title,body)=>`<div style="page-break-before:always;"><div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${title}</div>${open(body)}</div>`;
+    let first='';
+    if(MAP_TYPE==='systems') first=_systemsHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'')+_systemsReportHTML(I);
+    first+=_reportChartsHTML(I,F)+_findingsReportHTML(F)+_groupGridHTML(F)+_changeTableHTML(F.series,F.grp);
+    if(MAP_TYPE==='systems') h='';
+    h+=open(first);
+    h+=part('Connections',buildConnectionsReport());
+    h+=part('Strength of the connections',buildStrengthReport());
+    if(namedVersions.length>=2||(F.series&&F.series.length>=2)) h+=part('What changed',buildChangeReport());
+  } else {
   // Plain-English summary
   const S=insightSummaryLines(I);
   if(S.length) h+=sec('What the map shows', S.map(t=>`<div style="font-size:12px;line-height:1.55;margin:3px 0;">${esc(t)}</div>`).join(''));
@@ -13739,10 +13754,12 @@ function buildPrintReport(){
     h+=sec('Connection matrix',m);
   }
 
+  }
+
   h+=`<div style="margin-top:20px;font-size:10px;color:#999;">Made with Puddle · ${new Date().toLocaleDateString('en-GB')}</div>`;
 
   const printArea=document.getElementById('print-area');
-  printArea.innerHTML=`<div style="font-family:'DM Sans','Segoe UI',sans-serif;padding:8px 4px;max-width:800px;margin:0 auto;color:#111;">${h}</div>`;
+  printArea.innerHTML=`<div style="${_PRINT_VARS}font-family:'DM Sans','Segoe UI',sans-serif;padding:8px 4px;max-width:800px;margin:0 auto;color:#111;">${h}</div>`;
 }
 
 // ── Animated presentation mode ─────────────────────────────────────────────────
