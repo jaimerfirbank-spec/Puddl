@@ -87,3 +87,16 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Share a map and open the link.** Shaded shapes show. The ripple and the hover
       wording work. No editing controls leak in.
 - [ ] **Undo** after drawing a shape, resizing nodes, or changing a flow speed.
+
+
+---
+
+## Reports (5-6 Dec)
+
+- [ ] **Systems summary.** Open Report on a systems map. Title block, headline, tiles, mini map with one item ringed, "where to act first", loop rings. Nothing clipped.
+- [ ] **Connections tab** on a big map (50+): tiles in colour, statements, key players each saying what is lost, Bridges and Gaps cards, look-up finds a name and lists its links.
+- [ ] **Connections tab on a map with groups:** group grid appears, "no link between groups" and "links different groups" cards make sense.
+- [ ] **Connections tab on 25 items or fewer:** the full grid sits folded at the bottom.
+- [ ] **Print / PDF and Export image** of the new systems summary look right.
+- [ ] **Double-click** the map to zoom in, again to zoom out, in the app and in a shared link.
+- [ ] **Drag** a node or the canvas and let go off-screen: nothing stays stuck to the mouse.
