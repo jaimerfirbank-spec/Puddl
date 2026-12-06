@@ -13025,6 +13025,62 @@ function renderReportTab(tab){
   else if(tab==='changes') body.innerHTML=buildChangeReport();
 }
 
+const _STANCE_COL={champion:'#16A34A',skeptic:'#F59E0B',blocker:'#DC2626'};
+function _heroTop(kindLabel,title){ return `<div style="margin:0 0 4px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);">${kindLabel} &middot; ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div><div style="font-size:22px;font-weight:700;color:var(--navy);margin:2px 0 8px;">${escHtml(title||'Map')}</div></div>`; }
+function _heroHead(col,html){ return `<div style="border-left:4px solid ${col};background:var(--surf-2,#f4f4f5);border-radius:0 12px 12px 0;padding:12px 16px;font-size:14px;line-height:1.55;margin-bottom:12px;">${html}</div>`; }
+function _heroTiles(list){ return `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">${list.map(([v,l,sub,c])=>`<div style="flex:1;min-width:112px;border-radius:12px;padding:12px 14px;background:${c}12;border-top:3px solid ${c};"><div style="font-size:24px;font-weight:700;line-height:1.1;color:${c};">${v}</div><div style="font-size:11.5px;font-weight:600;color:var(--navy);margin-top:3px;">${l}</div><div style="font-size:10.5px;color:var(--txt-m);">${sub||''}</div></div>`).join('')}</div>`; }
+function _heroMap(I,edgeList,leverId,note){ const m=_miniMapSVG(I,edgeList,leverId); return m?`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:6px 8px 4px;margin-bottom:12px;">${m}<div style="font-size:10.5px;color:var(--txt-m);padding:0 6px 4px;">${note}</div></div>`:''; }
+function _networkHeroHTML(I,vis,edgeList){
+  const e=escHtml, NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE, pool=I.pool||[], N=pool.length, L=edgeList.length;
+  const best=I.most&&I.most[0]&&I.total.get(I.most[0].id)>0?I.most[0]:null;
+  const bd=best?I.total.get(best.id):0;
+  const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
+  let head=`${N} ${N===1?ns:np} joined by ${L} connection${L===1?'':'s'}. `;
+  if(best) head+=`<strong>${e(best.label)}</strong> is the best connected, with ${bd} link${bd===1?'':'s'}. `;
+  head+=I.compCount>1?`The map is in ${I.compCount} separate pieces; the biggest holds ${I.compBig}.`:'Everything is in one connected piece.';
+  let h=_heroTop(MAP_TYPE==='network'?'Network map report':'Map report',mapTitle)+_heroHead(C[0],head);
+  h+=_heroTiles([[N,cap1(np),L+' connections',C[0]],[best?e(_rTrunc(best.label,14)):'–','Best connected',best?bd+' links':'no links yet',C[3]],[I.compCount,I.compCount===1?'Connected piece':'Separate pieces',I.compCount>1?'biggest holds '+I.compBig:'all joined up',C[1]],[I.isolated,'With no links',I.isolated?'left out':'nobody left out',I.isolated?C[5]:C[1]],[I.density+'%','Of possible links',I.density<12?'loosely connected':I.density>30?'tightly knit':'a healthy spread',C[4]]]);
+  h+=_heroMap(I,edgeList,best&&best.id,`<span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: the best connected &middot; bigger dots are better connected`);
+  const act=[];
+  if(br&&br.cutOff>0) act.push([C[2],`Protect <strong>${e(br.node.label)}</strong>`,`${br.cutOff} ${br.cutOff===1?ns+' reaches':np+' reach'} the rest of the map only through them. A second route in would make the map safer.`]);
+  const tb=(I.topBetweenness||[])[0];
+  if(tb&&(!br||tb.id!==br.node.id)) act.push([C[3],`Go through <strong>${e(tb.label)}</strong> to reach people`,`They sit on more of the shortest routes between others than anyone else, so news and influence tend to pass through them.`]);
+  if(I.isolated>0) act.push([C[5],`Link in ${I.isolated} ${I.isolated===1?ns:np} with no connections`,`${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?' and more':''} are not part of the picture yet.`]);
+  if(I.compCount>1) act.push([C[1],`Join the ${I.compCount} separate pieces`,`One link between pieces would let things pass between them.`]);
+  if(!act.length) act.push([C[1],'Nothing urgent','The map is joined up and nothing hangs off a single link.']);
+  h+=`<div class="report-section"><h4>Where to look first</h4>${act.map(([c,t,x],i)=>_repCard(t,c,x)).join('')}</div>`;
+  return h;
+}
+function cap1(t){ return String(t).charAt(0).toUpperCase()+String(t).slice(1); }
+function _stakeholderHeroHTML(I,vis,edgeList){
+  const e=escHtml, C=_CHART_PALETTE, pool=I.pool||[], N=pool.length;
+  const G=I.stakeGrid||{scored:0,unscored:0,manage:[],satisfy:[],inform:[],monitor:[]};
+  const pn=I.powerNotOnSide||[], gl=I.gridlockRisks||[], ib=I.influenceBridges||[];
+  const champs=pool.filter(n=>n.stakeStance==='champion').length;
+  let head;
+  if(!G.scored) head=`${N} stakeholders on the map, but none has both power and interest set, so there is no way to say who matters most yet.`;
+  else head=`${N} stakeholders, ${G.scored} placed on the power and interest grid. ${G.manage.length?`<strong>${G.manage.length}</strong> need managing closely. `:''}${pn.length?`<strong>${pn.length}</strong> powerful ${pn.length===1?'person is':'people are'} not on side${pn.length?`: ${e(pn.slice(0,3).map(n=>n.label).join(', '))}`:''}.`:'Nobody with high power is against the work.'}`;
+  let h=_heroTop('Stakeholder map report',mapTitle)+_heroHead(pn.length?'#DC2626':'#16A34A',head);
+  h+=_heroTiles([[N,'Stakeholders',G.unscored?G.unscored+' not placed yet':'all placed',C[0]],[G.manage.length,'Manage closely','high power, high interest','#16A34A'],[G.satisfy.length,'Keep satisfied','high power, low interest','#F59E0B'],[G.inform.length,'Keep informed','low power, high interest',C[3]],[champs,'Champions','actively for it','#16A34A']]);
+  // the grid
+  const chip=n=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--surf);border:1px solid var(--bdr);font-size:11px;margin:2px 3px 2px 0;white-space:nowrap;"><span style="width:7px;height:7px;border-radius:50%;background:${_STANCE_COL[n.stakeStance]||'#94A3B8'};"></span>${e(_rTrunc(n.label,20))}</span>`;
+  const cell=(t,sub,col,list)=>`<div style="background:${col}10;border:1px solid ${col}55;border-radius:10px;padding:10px 12px;min-height:84px;"><div style="font-size:11.5px;font-weight:700;color:${col};">${t} <span style="font-weight:400;color:var(--txt-m);">&middot; ${list.length}</span></div><div style="font-size:10.5px;color:var(--txt-m);margin-bottom:4px;">${sub}</div>${list.slice(0,8).map(chip).join('')}${list.length>8?`<span style="font-size:11px;color:var(--txt-m);">+${list.length-8} more</span>`:''}</div>`;
+  h+=`<div class="report-section"><h4>Who matters, and how much</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${cell('Keep satisfied','High power, low interest','#F59E0B',G.satisfy)}${cell('Manage closely','High power, high interest','#16A34A',G.manage)}${cell('Monitor','Low power, low interest','#64748B',G.monitor)}${cell('Keep informed','Low power, high interest',C[3],G.inform)}</div><div style="font-size:10.5px;color:var(--txt-m);margin-top:6px;">Dot colour is where they stand: <span style="color:#16A34A;font-weight:700;">champion</span>, <span style="color:#F59E0B;font-weight:700;">sceptic</span>, <span style="color:#DC2626;font-weight:700;">blocker</span>, grey for not set. Power rises up, interest to the right.</div></div>`;
+  // what the map says
+  const say=[];
+  if(pn.length) say.push(['POWER, NOT ON SIDE','#DC2626',`${e(pn.slice(0,4).map(n=>n.label).join(', '))}${pn.length>4?` and ${pn.length-4} more`:''} ${pn.length===1?'has':'have'} high power and ${pn.length===1?'is':'are'} a sceptic or blocker. This is the biggest risk to the work. Talk to ${pn.length===1?'them':'them first'}.`]);
+  if(G.satisfy.length) say.push(['SILENT GIANTS','#F59E0B',`${e(G.satisfy.slice(0,4).map(n=>n.label).join(', '))} ${G.satisfy.length===1?'has':'have'} high power but little interest. Fine now, but a risk if surprised late. Keep them in the loop.`]);
+  if(G.inform.length) say.push(['CARE MOST, HEARD LEAST',C[3],`${e(G.inform.slice(0,4).map(n=>n.label).join(', '))}${G.inform.length>4?` and ${G.inform.length-4} more`:''} care a lot but have little say. Easy goodwill: keep them informed.`]);
+  gl.slice(0,3).forEach(p=>say.push(['GRIDLOCK RISK','#DC2626',`Friction between ${e(p.a.label)} and ${e(p.b.label)}, both with high power. It can stall progress.`]));
+  ib.slice(0,3).forEach(b=>say.push(['A WAY IN','#16A34A',`A trusted route to someone at risk: ${e(b.path.map(n=>n.label).join(' → '))}. ${b.steps} step${b.steps===1?'':'s'}, through alliance links only.`]));
+  if(I.alignmentHealth){ const A=I.alignmentHealth; say.push([A.pct>=60?'ALIGNED':'SPLIT',A.pct>=60?'#16A34A':'#F59E0B',`Among high-power stakeholders, ${A.pct}% of links are positive: ${A.positive} alliance${A.positive===1?'':'s'}, ${A.negative} friction point${A.negative===1?'':'s'}.`]); }
+  if(I.focus&&I.fCounts) say.push(['DISTANCE',C[0],`Around ${e(I.focus.label)}: ${I.fCounts.d1} directly linked, ${I.fCounts.d2} two steps away, ${I.fCounts.far+I.fCounts.un} further out or not connected.`]);
+  if(G.unscored) say.push(['NOT PLACED YET',C[7],`${G.unscored} stakeholder${G.unscored===1?' has':'s have'} no power or interest set, so ${G.unscored===1?'they do':'they do'} not appear on the grid.`]);
+  if(!say.length) say.push(['ALL CLEAR','#16A34A','Nothing stands out as a risk on this map.']);
+  h+=`<div class="report-section"><h4>What the map says</h4>${say.map(x=>_repCard(...x)).join('')}</div>`;
+  h+=_heroMap(I,edgeList,(pn[0]||G.manage[0]||{}).id,`<span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: ${pn[0]?'the powerful person not on side':'the most important stakeholder'}`);
+  return h;
+}
 function buildSummaryReport(){
   const vis=getVisibleNodes();
   const visEdges=getVisibleEdges();
@@ -13071,6 +13127,8 @@ function buildSummaryReport(){
   {
     const _I=computeInsights(), _F=computeFindings(_I);
     if(MAP_TYPE==='systems') html=_systemsHeroHTML(_I,vis,visEdges);
+    else if(MAP_TYPE==='stakeholder') html=_stakeholderHeroHTML(_I,vis,visEdges);
+    else if(MAP_TYPE!=='argument') html=_networkHeroHTML(_I,vis,visEdges);
     html+=_reportModeBar()+_selectionBannerHTML()+_askedReportHTML()+(MAP_TYPE==='systems'?_systemsReportHTML(_I):'')+_reportChartsHTML(_I,_F)+_findingsReportHTML(_F)+_groupGridHTML(_F)+_changeTableHTML(_F.series,_F.grp);
   }
 
@@ -13132,8 +13190,6 @@ function buildSummaryReport(){
   }
   if(MAP_TYPE==='general'||MAP_TYPE==='network'){
     const NI=computeInsights();
-    html+=`<div class="report-section"><h4>Network structure</h4>
-      <div class="report-row">${NI.density}% of possible connections exist. ${NI.compCount>1?NI.compCount+' separate clusters, the biggest holding '+NI.compBig+'.':'One connected piece.'}</div></div>`;
 
     if(NI.bridges.length){
       html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical nodes: all ${NI.bridges.length}, in full</summary>
@@ -13163,33 +13219,6 @@ function buildSummaryReport(){
   if(MAP_TYPE==='argument'){
     const AI=computeInsights();
     if(AI.arg) html+=`<div class="report-section"><h4>Argument</h4>`+insightSummaryLines(AI).map(t=>`<div class="report-row">${escHtml(t)}</div>`).join('')+`</div>`;
-  }
-  if(MAP_TYPE==='stakeholder'){
-    const SI=computeInsights();
-    if(SI.focus){
-      html+=`<div class="report-section"><h4>Distance from ${escHtml(SI.focus.label)}</h4>
-        <div class="report-row">${SI.fCounts.d1} directly linked, ${SI.fCounts.d2} two steps away, ${SI.fCounts.far+SI.fCounts.un} further out or not connected.</div></div>`;
-    }
-    if(SI.silentGiants.length){
-      html+=`<div class="report-section"><h4>Silent giants</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">High power, low interest - a risk if surprised late in the project.</div>`+
-        SI.silentGiants.map(n=>`<div class="report-row">${escHtml(n.label)}</div>`).join('')+`</div>`;
-    }
-    if(SI.gridlockRisks.length){
-      html+=`<div class="report-section"><h4>Gridlock risks</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Friction between two high-power stakeholders - can stall progress.</div>`+
-        SI.gridlockRisks.map(p=>`<div class="report-row">${escHtml(p.a.label)} ↔ friction ↔ ${escHtml(p.b.label)}</div>`).join('')+`</div>`;
-    }
-    if(SI.influenceBridges.length){
-      html+=`<div class="report-section"><h4>Influence bridges</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">A trusted route from a Champion to someone at risk, through alliance links only.</div>`+
-        SI.influenceBridges.map(b=>`<div class="report-row">${b.path.map(n=>escHtml(n.label)).join(' → ')} (${b.steps} step${b.steps===1?'':'s'})</div>`).join('')+`</div>`;
-    }
-    if(SI.alignmentHealth){
-      const A=SI.alignmentHealth;
-      html+=`<div class="report-section"><h4>Alignment health</h4>
-        <div class="report-row">Among high-power stakeholders: ${A.pct}% positive - ${A.positive} alliance${A.positive===1?'':'s'}, ${A.negative} friction point${A.negative===1?'':'s'}.</div></div>`;
-    }
   }
   html+=_glossaryHTML('report');
   return html;
@@ -13668,9 +13697,11 @@ function buildPrintReport(){
     const open=t=>String(t).replace(/<details/g,'<details open').replace(/<input[^>]*>/g,'').replace(/Look someone up/gi,'').replace(/<div id="conn-lookup-out"><\/div>/g,'');
     const part=(title,body)=>`<div style="page-break-before:always;"><div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${title}</div>${open(body)}</div>`;
     let first='';
-    if(MAP_TYPE==='systems') first=_systemsHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'')+_systemsReportHTML(I);
+    if(MAP_TYPE==='stakeholder') first=_stakeholderHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'');
+    else if(MAP_TYPE==='systems') first=_systemsHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'')+_systemsReportHTML(I);
+    if(MAP_TYPE!=='systems'&&MAP_TYPE!=='stakeholder') first=_networkHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'');
     first+=_reportChartsHTML(I,F)+_findingsReportHTML(F)+_groupGridHTML(F)+_changeTableHTML(F.series,F.grp);
-    if(MAP_TYPE==='systems') h='';
+    if(MAP_TYPE==='systems'||MAP_TYPE==='stakeholder'||MAP_TYPE==='network'||MAP_TYPE==='general') h='';
     h+=open(first);
     h+=part('Connections',buildConnectionsReport());
     h+=part('Strength of the connections',buildStrengthReport());
