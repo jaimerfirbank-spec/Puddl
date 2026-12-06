@@ -5174,8 +5174,11 @@ function fitZoomLevel(){
 function minZoomAllowed(){ return Math.max(0.0005, Math.min(0.02, fitZoomLevel()*0.8)); }
 const MAX_ZOOM=32;   // was 8, too shallow to read a node on a big map
 function zoomBy(f){
-  const oz=zoom;zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*f));
-  panX=W/2-(W/2-panX)*(zoom/oz);panY=H/2-(H/2-panY)*(zoom/oz);draw();
+  const oz=zoom;
+  const nz=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*f));
+  const npx=W/2-(W/2-panX)*(nz/oz), npy=H/2-(H/2-panY)*(nz/oz);
+  if(typeof _glideTo==='function') _glideTo(npx,npy,nz,200);
+  else { zoom=nz; panX=npx; panY=npy; draw(); }
 }
 function zoomReset(){zoom=1;panX=W/2;panY=H/2;fitAll();}
 function fitAll(){
@@ -11890,7 +11893,7 @@ function confirmModal(){
 canvas.addEventListener('wheel',e=>{
   e.preventDefault();
   const step=Math.min(40,Math.abs(e.deltaY));
-  const f=Math.exp((e.deltaY<0?1:-1)*step*0.0018),oz=zoom;
+  const f=Math.exp((e.deltaY<0?1:-1)*step*0.0013),oz=zoom;
   zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*f));
   panX=e.offsetX-(e.offsetX-panX)*(zoom/oz);
   panY=e.offsetY-(e.offsetY-panY)*(zoom/oz);
@@ -15547,10 +15550,11 @@ function _clearCentre(){
 // Glide rather than jump: on a busy map an instant pan is hard to read, and you lose
 // track of which item the panel was talking about.
 let _panAnim=null, _panDone=null;
-function _glideTo(px,py,pz){
+function _glideTo(px,py,pz,ms){
   if(_panAnim) cancelAnimationFrame(_panAnim);
   if(_panDone) clearTimeout(_panDone);
-  const x0=panX, y0=panY, z0=zoom, t0=performance.now(), ms=280;
+  ms=ms||280;
+  const x0=panX, y0=panY, z0=zoom, t0=performance.now();
   const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
   const land=()=>{ if(_panAnim){ cancelAnimationFrame(_panAnim); _panAnim=null; } _panDone=null; panX=px; panY=py; zoom=pz; draw(); };
   // The move must happen even if frames never come (a hidden or throttled tab stops

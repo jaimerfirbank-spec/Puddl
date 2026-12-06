@@ -316,7 +316,7 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
     c.addEventListener('wheel',function(e){
       e.preventDefault();
       var step=Math.min(40,Math.abs(e.deltaY));
-      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0018),oldZoom=zoom;
+      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0013),oldZoom=zoom;
       zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*factor));
       panX=e.offsetX-(e.offsetX-panX)*(zoom/oldZoom);
       panY=e.offsetY-(e.offsetY-panY)*(zoom/oldZoom);
