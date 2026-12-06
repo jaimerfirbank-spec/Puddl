@@ -12020,6 +12020,15 @@ canvas.addEventListener('mousedown',e=>{
 });
 
 canvas.addEventListener('mousemove',e=>{
+  // If the real mouseup happened somewhere this canvas never saw (released over another
+  // window, a dialog, outside the browser), the button isn't actually held any more even
+  // though our drag state thinks it is — that's what made panning/dragging "stick" and
+  // keep grabbing things on a later, button-up move. Replay the release instead of
+  // trusting our own stale state, so dragging only ever happens while the button is down.
+  if(e.buttons===0 && (dragNode||panDragging||marquee||regionDraw||regionDrag||selDrag)){
+    canvas.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY,button:0}));
+    return;
+  }
   lastMouse={x:e.offsetX,y:e.offsetY};
   if(marquee){ marquee.pts.push([e.offsetX,e.offsetY]); draw(); return; }
   if(regionDraw){ regionDraw.pts.push([e.offsetX,e.offsetY]); draw(); return; }
