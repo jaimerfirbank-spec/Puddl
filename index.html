@@ -17112,7 +17112,7 @@ function renderConnectionStylesList(){
         <canvas id="conn-preview-${id}" width="400" height="34" style="flex:1;min-width:0;height:34px;display:block;"></canvas>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-m);padding-left:40px;">Thickness
-        <input type="range" id="conn-width-${id}" min="0.5" max="6.4" step="0.1" value="${style.lineWidth||2}" oninput="setStrengthWidth('${id}',this.value)" style="flex:1;">
+        <input type="range" id="conn-width-${id}" min="0.5" max="12.8" step="0.2" value="${style.lineWidth||2}" oninput="setStrengthWidth('${id}',this.value)" style="flex:1;">
       </label>
     </div>`;
   }).join('');
@@ -17129,7 +17129,7 @@ function setStrengthColour(id,hex){
 // be set independently - the same way their colours already are. style.lineWidth has no
 // cap at the drawing end (draw(), ~line 4303), so this slider is the only ceiling.
 function setStrengthWidth(id,v){
-  const w=Math.max(0.5,Math.min(6.4,Number(v)||2));
+  const w=Math.max(0.5,Math.min(12.8,Number(v)||2));
   [CONNECTION_STYLES,_connStylesDraft].forEach(list=>{ const st=list&&list.find(x=>x.id===id); if(st) st.lineWidth=w; });
   drawConnPreview(id); draw(); settleSave();
 }
@@ -17587,7 +17587,7 @@ function drawConnPreview(styleId){
   ctx.fillRect(0,0,W,H);
   const x1=24, y1=H/2, x2=W-24, y2=H/2, mx=(x1+x2)/2, my=H/2-13;
   const col = dark ? adaptColourForDark(hexFromColour(s.colour)) : (s.colour||'#888');
-  const lw = Math.min(s.lineWidth||2, 9);
+  const lw = Math.min(s.lineWidth||2, 15);
   ctx.save();
   if(s.isDouble){
     const off=3;
