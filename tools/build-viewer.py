@@ -363,6 +363,20 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
     c.addEventListener('pointerup',stopPan);
     c.addEventListener('pointercancel',stopPan);
     c.addEventListener('pointerleave',function(e){ stopPan(e); });
+
+    // Double-click to zoom into that spot; double-click again (anywhere) to zoom back out.
+    var dblZoomSaved=null;
+    c.addEventListener('dblclick',function(e){
+      if(dblZoomSaved){
+        var v=dblZoomSaved; dblZoomSaved=null;
+        _glideTo(v.panX,v.panY,v.zoom);
+        return;
+      }
+      dblZoomSaved={panX:panX,panY:panY,zoom:zoom};
+      var targetZoom=Math.min(MAX_ZOOM,zoom*2.4);
+      var wx=(e.offsetX-panX)/zoom, wy=(e.offsetY-panY)/zoom;
+      _glideTo(e.offsetX-wx*targetZoom, e.offsetY-wy*targetZoom, targetZoom);
+    });
   }
 
   function wirePresentationDivider(){

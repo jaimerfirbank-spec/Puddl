@@ -11888,8 +11888,21 @@ canvas.addEventListener('wheel',e=>{
   draw();
 },{passive:false});
 
+// Double-click empty canvas to zoom into that area; double-click again (anywhere) to zoom back out.
+let _dblZoomSaved=null;
+function _toggleDblZoom(sx,sy){
+  if(_dblZoomSaved){
+    const v=_dblZoomSaved; _dblZoomSaved=null;
+    _glideTo(v.panX,v.panY,v.zoom);
+    return;
+  }
+  _dblZoomSaved={panX,panY,zoom};
+  const targetZoom=Math.min(MAX_ZOOM,zoom*2.4);
+  const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom;
+  _glideTo(sx-wx*targetZoom, sy-wy*targetZoom, targetZoom);
+}
 canvas.addEventListener('dblclick',e=>{
-  if(isViewMode) return; // View mode: no editing
+  if(isViewMode){ _toggleDblZoom(e.offsetX,e.offsetY); return; }
   const n=nodeAt(e.offsetX,e.offsetY);
   if(n){
     if(hoverHideTimer){ clearTimeout(hoverHideTimer); hoverHideTimer=null; }
@@ -11903,6 +11916,7 @@ canvas.addEventListener('dblclick',e=>{
     requestAnimationFrame(()=>switchToEditMode());
     return;
   }
+  _toggleDblZoom(e.offsetX,e.offsetY);
 });
 
 canvas.addEventListener('mousedown',e=>{
