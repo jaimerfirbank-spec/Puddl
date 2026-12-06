@@ -3380,6 +3380,9 @@ function _animateHoverFocus(){
 // colour, so the flow reads as the line moving rather than a separate blue thing laid over
 // it. Takes a polyline already in travel order, so direction is the caller's business.
 // A hairline casing in the page background keeps a mark legible where it sits on the line.
+// Flow marks grow with the connection's own thickness (lw, zoom-constant units) — a thin
+// "weak" line gets a small mark, a thick "strong" one a bigger mark, same ratio either way.
+function _flowThicknessScale(lw){ return Math.max(1, Math.sqrt((lw||2)/1.8)); }
 function _flowAlong(ctx,pts,phase,colour,size,dark){
   if(!pts||pts.length<2||!(size>0)) return;
   const cum=[0];
@@ -4273,6 +4276,8 @@ function draw(){
 
   // Build loop-edge → {cx,cy,r,n} map — uses stored geometry for locked loops (pixel-stable)
   const loopEdgeCentroid=new Map();
+  // Placed polarity-badge centres this frame, so a new one can nudge clear of any it would overlap
+  const _polBadgePts=[];
   loops.forEach(loop=>{
     const ln=loop.nodeIds.map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
     if(ln.length<2) return;
@@ -4383,7 +4388,7 @@ function draw(){
       // Flow on loop-edge arcs: arrowheads running round the loop, in the loop's colour
       if(flowAnim && _flowShouldRun()){
         _flowAlong(ctx,_arcPts(loopC.x,loopC.y,loopC.r,arcStartAngle,arcAdjEnd,antiCW,48),
-          _flowPhase/zoom, drawStroke, as*0.62, _dark);
+          _flowPhase/zoom, drawStroke, as*0.62*_flowThicknessScale(lw), _dark);
       }
     } else {
       // Non-loop: compute connected arrow geometry so the stroke ends exactly at the arrowhead base
@@ -4440,7 +4445,7 @@ function draw(){
       // Flow: arrowheads running along the connection in its own colour, the way the arrow
       // points. A two-way connection runs out from the middle towards both ends.
       if(flowAnim && _flowShouldRun() && arrowOf(e)!=='none'){
-        const dir=arrowOf(e), ph=_flowPhase/zoom, msz=as*0.62;
+        const dir=arrowOf(e), ph=_flowPhase/zoom, msz=as*0.62*_flowThicknessScale(lw);
         if(dir==='both'){
           const L1x=(apS.x+mx)/2,L1y=(apS.y+my)/2,R1x=(mx+bpS.x)/2,R1y=(my+bpS.y)/2;
           const M={x:(L1x+R1x)/2,y:(L1y+R1y)/2};
@@ -4483,9 +4488,19 @@ function draw(){
         ctx.save();
         ctx.globalAlpha=knockEdgeAlpha(i,isSecondaryEdge?0.30:1);
         if(e.polarity){
-          const bx=mx+(bpS.x-mx)*0.62, by=my+(bpS.y-my)*0.62;
+          let bx=mx+(bpS.x-mx)*0.62, by=my+(bpS.y-my)*0.62;
           const isPos=e.polarity==='positive';
           const r=9/zoom;
+          const minDist=r*2+4/zoom;
+          for(const p of _polBadgePts){
+            const ddx=bx-p.x, ddy=by-p.y, d=Math.hypot(ddx,ddy);
+            if(d<minDist){
+              const ang=d>0?Math.atan2(ddy,ddx):Math.random()*Math.PI*2;
+              const push=minDist-d;
+              bx+=Math.cos(ang)*push; by+=Math.sin(ang)*push;
+            }
+          }
+          _polBadgePts.push({x:bx,y:by});
           ctx.beginPath(); ctx.arc(bx,by,r,0,Math.PI*2);
           ctx.fillStyle=_dark?'#27272a':'#ffffff';
           ctx.fill();
