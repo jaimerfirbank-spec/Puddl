@@ -2822,7 +2822,7 @@ function selectConnColour(col){
           <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">How the lines look</h4>
           <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Longer lines sweep more when they curve. Fainter lines let the items stand out. Lit-up lines are always full strength. Flow speed sets how fast the arrows travel on a systems map, once you switch flow on from the toolbar.</p>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Curve <input type="range" id="settings-edge-curve" min="0" max="0.4" step="0.02" oninput="setEdgeLook()" style="width:100%;"></label>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Line strength <input type="range" id="settings-edge-opacity" min="0.25" max="1" step="0.05" oninput="setEdgeLook()" style="width:100%;"></label>
+          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Line opacity <input type="range" id="settings-edge-opacity" min="0.25" max="1" step="0.05" oninput="setEdgeLook()" style="width:100%;"></label>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Arrow size <input type="range" id="settings-arrow-size" min="0.4" max="3" step="0.1" oninput="setEdgeLook()" style="width:100%;"></label>
           <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Flow speed <span id="settings-flow-speed-val" style="color:var(--txt-m);">3</span> <input type="range" id="settings-flow-speed" min="1" max="5" step="1" value="3" oninput="setFlowSpeed(this.value)" style="width:100%;"></label>
           <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line from one end's colour to the other</label>
@@ -10674,6 +10674,13 @@ function layoutImportedNodes(newNodes){
     .stop();
   const ticks=newNodes.length>800?220:(roomy?420:300);
   for(let i=0;i<ticks;i++) fs.tick();
+  // The force layout settles into a denser blob than it needs to — stretch a fresh
+  // systems-map layout outward from its centre so it uses the space it's given.
+  if(roomy&&isNew.size===simNodes.length&&simNodes.length>2){
+    let cx=0, cy=0; simNodes.forEach(d=>{ cx+=d.x; cy+=d.y; }); cx/=simNodes.length; cy/=simNodes.length;
+    const spread=1.45;
+    simNodes.forEach(d=>{ d.x=cx+(d.x-cx)*spread; d.y=cy+(d.y-cy)*spread; });
+  }
   simNodes.forEach(d=>{
     if(!isNew.has(d.id)) return;
     const n=nodes.find(x=>x.id===d.id); if(!n) return;
