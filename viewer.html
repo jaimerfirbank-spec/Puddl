@@ -6272,7 +6272,7 @@ function closeReport(){
 function renderReportTab(tab){
   const body=document.getElementById('report-body');
   if(tab==='summary') body.innerHTML=buildSummaryReport();
-  else if(tab==='matrix') body.innerHTML=buildMatrixReport();
+  else if(tab==='matrix') body.innerHTML=buildConnectionsReport();
   else if(tab==='strength') body.innerHTML=buildStrengthReport();
   else if(tab==='changes') body.innerHTML=buildChangeReport();
 }
@@ -6444,6 +6444,68 @@ function buildSummaryReport(){
   }
   html+=_glossaryHTML('report');
   return html;
+}
+function _connLookup(q){
+  const out=document.getElementById('conn-lookup-out'); if(!out) return;
+  const e=escHtml, vis=getVisibleNodes(), qq=String(q||'').trim().toLowerCase();
+  if(!qq){ out.innerHTML=''; return; }
+  const hits=vis.filter(n=>String(n.label).toLowerCase().includes(qq)).sort((a,b)=>(String(a.label).toLowerCase().startsWith(qq)?0:1)-(String(b.label).toLowerCase().startsWith(qq)?0:1)||String(a.label).localeCompare(String(b.label)));
+  if(!hits.length){ out.innerHTML='<div style="font-size:12px;color:var(--txt-m);padding:6px 0;">Nothing with that name.</div>'; return; }
+  const n=hits[0], ids=new Set(vis.map(x=>x.id)), nb=[];
+  getVisibleEdges().forEach(ed=>{
+    const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target;
+    const o=a===n.id?b:b===n.id?a:null; if(o===null||!ids.has(o)) return;
+    const on=vis.find(x=>x.id===o); if(on) nb.push({n:on,str:ed.strength||'moderate'});
+  });
+  const rank={strong:0,moderate:1,weak:2};
+  nb.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
+  const more=hits.slice(1,7).map(h=>`<button class="btn" style="font-size:11px;padding:2px 8px;margin:2px 4px 2px 0;" onclick="document.getElementById('conn-lookup-in').value=this.textContent;_connLookup(this.textContent)">${e(h.label)}</button>`).join('');
+  out.innerHTML=`<div style="font-size:13px;font-weight:700;color:var(--navy);margin:8px 0 4px;">${e(n.label)} <span style="font-weight:400;color:var(--txt-m);">· ${nb.length} connection${nb.length===1?'':'s'}</span></div>`+
+    (nb.length?nb.map(x=>`<div class="report-row"><span>${e(x.n.label)}</span><span class="report-stat">${x.str}</span></div>`).join(''):'<div style="font-size:12px;color:var(--txt-m);">Not connected to anything yet.</div>')+
+    (more?`<div style="font-size:11px;color:var(--txt-m);margin-top:8px;">Other matches: ${more}</div>`:'');
+}
+function buildConnectionsReport(){
+  const vis=getVisibleNodes();
+  if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
+  const e=escHtml, I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
+  const N=I.pool.length, L=I.edgesCount, avg=N?(2*L/N).toFixed(1):'0';
+  const sec=(t,sub,body)=>`<div class="report-section"><h4>${t}</h4>${sub?`<div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">${sub}</div>`:''}${body}</div>`;
+  const tile=(v,l)=>`<div style="flex:1 1 90px;background:var(--surf-2);border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:var(--navy);">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`;
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${tile(N,np+' on the map')}${tile(L,'connections')}${tile(avg,'links each, on average')}${tile(I.compCount,I.compCount===1?'connected piece':'separate pieces')}${tile(I.isolated,'with no links')}${tile(I.density+'%','of all possible links made')}</div>`;
+  // Key players
+  const top=[...I.pool].sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
+  const mx=Math.max(1,...top.map(n=>I.deg.get(n.id)||0));
+  h+=sec('Key players','The most connected. Lose one of these and the map feels it.',top.filter(n=>I.deg.get(n.id)>0).map(n=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px;"><div style="width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(n.label)}">${e(n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*I.deg.get(n.id)/mx)}%;background:var(--acc);height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:600;color:var(--navy);">${I.deg.get(n.id)}</div></div>`).join('')||'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
+  // Bridges
+  let br='';
+  const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
+  if(cut.length) br+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:4px 0;">Hold parts of the map on</div>`+cut.map(b=>`<div class="report-row"><span>${e(b.node.label)}</span><span class="report-stat">cuts off ${b.cutOff}</span></div>`).join('');
+  if(F.grp&&F.grp.k>=2&&F.G){
+    const reach=[];
+    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on) gs.add(F.grp.of(on)); }); gs.add(F.grp.of(n)); if(gs.size>=3) reach.push({n,k:gs.size}); });
+    reach.sort((a,b)=>b.k-a.k||String(a.n.label).localeCompare(String(b.n.label)));
+    if(reach.length) br+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:10px 0 4px;">Link the most different ${e(_groupPlural(F.grp.name))}</div>`+reach.slice(0,6).map(x=>`<div class="report-row"><span>${e(x.n.label)}</span><span class="report-stat">reaches ${x.k} ${e(_groupPlural(F.grp.name))}</span></div>`).join('');
+  }
+  if(!br&&I.topBetweenness&&I.topBetweenness.length) br=I.topBetweenness.map(n=>`<div class="report-row"><span>${e(n.label)}</span><span class="report-stat">sits on many routes</span></div>`).join('');
+  h+=sec('Bridges','The ones that connect things which would otherwise be apart.',br||'<div style="font-size:12px;color:var(--txt-m);">Nothing hangs off one single link. Every part stays joined if any one goes.</div>');
+  // Gaps
+  let gp='';
+  if(F.grp&&F.grp.k>=2&&F.linkList){
+    const vals=Object.keys(F.grp.counts), pair=new Set();
+    F.linkList.forEach(([a,b])=>{ const x=F.grp.of(F.G.nById.get(a)), y=F.grp.of(F.G.nById.get(b)); if(x!==y) pair.add(x<y?x+'|'+y:y+'|'+x); });
+    const none=[]; for(let i=0;i<vals.length;i++) for(let j=i+1;j<vals.length;j++){ const x=vals[i],y=vals[j]; if(!pair.has(x<y?x+'|'+y:y+'|'+x)) none.push([x,y]); }
+    if(none.length) gp+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:4px 0;">${e(_groupPlural(F.grp.name))} with no link between them</div>`+none.slice(0,8).map(p=>`<div class="report-row"><span>${e(p[0])} and ${e(p[1])}</span></div>`).join('')+(none.length>8?`<div style="font-size:11px;color:var(--txt-m);">and ${none.length-8} more pairs</div>`:'');
+  }
+  if(I.orphanNodes.length) gp+=`<div style="font-size:12px;font-weight:600;color:var(--txt-h);margin:10px 0 4px;">With no links at all (${I.orphanNodes.length})</div><div style="font-size:12px;color:var(--txt-h);">${I.orphanNodes.slice(0,15).map(n=>e(n.label)).join(', ')}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}</div>`;
+  if(I.compCount>1) gp+=`<div style="font-size:12px;margin-top:10px;color:var(--txt-h);">The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}.</div>`;
+  h+=sec('Gaps','What is missing or left out.',gp||'<div style="font-size:12px;color:var(--txt-m);">No gaps found. Nothing is left on its own.</div>');
+  // Look-up
+  h+=sec('Look someone up','Type a name to see everything linked to it.',`<input id="conn-lookup-in" type="text" placeholder="Start typing a name" oninput="_connLookup(this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:13px;background:var(--surf);color:var(--ink);"><div id="conn-lookup-out"></div>`);
+  // Groups
+  if(F.grp&&F.grp.k>=2) h+=_groupGridHTML(F);
+  // Full grid, small maps only
+  if(vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
+  return h;
 }
 function buildMatrixReport(){
   const vis=getVisibleNodes();
