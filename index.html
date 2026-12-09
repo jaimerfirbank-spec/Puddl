@@ -2617,6 +2617,7 @@ function selectConnColour(col){
     <div id="report-modal-footer">
       <button onclick="exportReportSnapshot()" style="font-size:12px;padding:6px 14px;">🖼 Export image</button>
       <button onclick="printReport()" style="font-size:12px;padding:6px 14px;">🖨 Print / PDF</button>
+      <button onclick="exportReportSheet()" style="font-size:12px;padding:6px 14px;">📊 Spreadsheet</button>
       <button onclick="saveNamedVersion()" style="font-size:12px;padding:6px 14px;">💾 Save version</button>
       <div style="flex:1;"></div>
       <button onclick="closeReport()" style="font-size:12px;padding:6px 14px;">Close</button>
@@ -13659,6 +13660,38 @@ function exportReportSnapshot(){
 
 // ── Print / PDF ───────────────────────────────────────────────────────────────
 
+function exportReportSheet(){
+  if(typeof XLSX==='undefined'){ showStatus('The spreadsheet tool did not load. Check your internet connection and try again.'); return; }
+  const vis=getVisibleNodes(), ve=getVisibleEdges(), I=computeInsights(), NOUN=mapNounPack();
+  const idOf=x=>typeof x==='object'?x.id:x, byId=new Map(vis.map(n=>[n.id,n]));
+  const adj=new Map(vis.map(n=>[n.id,new Set()])), cnt=new Map(vis.map(n=>[n.id,{strong:0,moderate:0,weak:0}]));
+  const linkRows=[];
+  ve.forEach(e=>{ const a=idOf(e.source), b=idOf(e.target); if(!byId.has(a)||!byId.has(b)||a===b) return;
+    adj.get(a).add(b); adj.get(b).add(a);
+    const k=e.strength==='strong'?'strong':e.strength==='weak'?'weak':'moderate'; cnt.get(a)[k]++; cnt.get(b)[k]++;
+    linkRows.push([byId.get(a).label,byId.get(b).label,k,e.polarity||'',e.note||'',e.date||'']); });
+  // which separate piece each item is in
+  const piece=new Map(); let pc=0;
+  vis.forEach(n=>{ if(piece.has(n.id)) return; pc++; const st=[n.id]; piece.set(n.id,pc); while(st.length){ const u=st.pop(); adj.get(u).forEach(v=>{ if(!piece.has(v)){ piece.set(v,pc); st.push(v); } }); } });
+  const big=vis.length<=600;
+  const itemRows=vis.map(n=>{ const c=cnt.get(n.id), d=adj.get(n.id).size, cut=big&&d>0?_connLoss(adj,n.id,vis.length).cut:'';
+    return [n.label,n.colourLabel||'',n.area||'',n.type==='centre'?'Centre':'',d,c.strong,c.moderate,c.weak,c.strong*3+c.moderate*2+c.weak,cut,piece.get(n.id),n.stakePower||'',n.stakeInterest||'',n.stakeStance||'',n.pJobTitle||'',n.pCompany||'',(n.notes||'').slice(0,500)]; })
+    .sort((a,b)=>b[4]-a[4]||String(a[0]).localeCompare(String(b[0])));
+  const L=ve.length, N=vis.length, density=N>1?Math.round(L/(N*(N-1)/2)*100):0;
+  let msgs=[]; try{ msgs=insightSummaryLines(I)||[]; }catch(x){}
+  const sum=[[mapTitle||'Map report'],[mapTypeLabel()+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})],[],
+    [cap1(NOUN[1]),N],['Connections',L],['Separate pieces',pc],['With no links',itemRows.filter(r=>r[4]===0).length],['Possible links made',density+'%'],[],['What the map shows'],...msgs.map(t=>[t])];
+  const bridges=(I.bridges||[]).map(b=>[b.node.label,b.cutOff]);
+  const wb=XLSX.utils.book_new(), add=(name,rows,widths)=>{ const ws=XLSX.utils.aoa_to_sheet(rows); if(widths) ws['!cols']=widths.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb,ws,name); };
+  add('Summary',sum,[34,28]);
+  add('Items',[['Name','Group','Area','Role on map','Connections','Strong links','Moderate links','Weak links','Score (strong 3, moderate 2, weak 1)','Cut off if removed','Piece number','Power','Interest','Stance','Job title','Organisation','Notes'],...itemRows],[26,16,16,12,12,10,12,10,18,14,10,8,9,10,20,20,40]);
+  add('Connections',[['From','To','Strength','Sign','Note','Date'],...linkRows],[26,26,10,10,34,12]);
+  if(bridges.length) add('Bridges',[['Name','Items cut off if removed'],...bridges],[26,22]);
+  if(MAP_TYPE==='systems'&&(I.loops||[]).length) add('Loops',[['Loop','Type','Steps','Path'],...I.loops.map((lp,i)=>{ const c=(I.loopClass||[])[i]; return ['Loop '+(i+1),c?(c.type==='R'?'Reinforcing':c.type==='B'?'Balancing':'Not classed'):'',lp.length,lp.map(n=>n.label).join(' → ')+' → '+lp[0].label]; })],[10,14,8,80]);
+  const slug=String(mapTitle||'puddle-map').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'puddle-map';
+  XLSX.writeFile(wb,slug+'-report.xlsx');
+  showStatus('Spreadsheet downloaded: every item, every connection, and the figures.');
+}
 function printReport(){
   buildPrintReport();
   window.print();
