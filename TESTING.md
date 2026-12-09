@@ -110,3 +110,5 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Print on a big map (100+ items):** lists stop at 12 with an "and N more" line; the report stays a sensible length.
 - [ ] **Find box in long lists:** open a folded list of more than 12 names in the Strength report; typing a name narrows it.
 - [ ] **Spreadsheet button:** downloads a file that opens in Excel with Summary, Items, Connections (plus Bridges, and Loops on a systems map). Figures match the report. Not yet opened in Excel.
+- [ ] **PowerPoint button:** downloads a .pptx that opens in PowerPoint with the title, figures, map picture, key points, chart slides. Text fits its boxes, map picture is not stretched, the chart slides show numbers. Stakeholder maps get the grid slide, systems maps the loops slide. Only checked that the file builds, not opened in PowerPoint.
+- [ ] **Print colours:** in a real print preview the bars, the coloured boxes and the dots show without ticking "Background graphics".

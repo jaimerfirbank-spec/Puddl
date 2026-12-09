@@ -2600,6 +2600,7 @@ function selectConnColour(col){
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <!-- ── Report Modal ─────────────────────────────────────────────────────────── -->
 <div id="report-modal-bg" class="hidden">
   <div id="report-modal">
@@ -2619,6 +2620,7 @@ function selectConnColour(col){
       <button onclick="exportReportSnapshot()" style="font-size:12px;padding:6px 14px;">🖼 Export image</button>
       <button onclick="printReport()" style="font-size:12px;padding:6px 14px;">🖨 Print / PDF</button>
       <button onclick="exportReportSheet()" style="font-size:12px;padding:6px 14px;">📊 Spreadsheet</button>
+      <button onclick="exportReportSlides()" style="font-size:12px;padding:6px 14px;">📽 PowerPoint</button>
       <button onclick="saveNamedVersion()" style="font-size:12px;padding:6px 14px;">💾 Save version</button>
       <div style="flex:1;"></div>
       <button onclick="closeReport()" style="font-size:12px;padding:6px 14px;">Close</button>
@@ -13661,6 +13663,87 @@ function exportReportSnapshot(){
 
 // ── Print / PDF ───────────────────────────────────────────────────────────────
 
+function _reportMapPNG(){
+  if(nodes.length>300) return '';
+  try{
+    const prevTheme=document.documentElement.getAttribute('data-theme'), sPX=panX,sPY=panY,sZ=zoom;
+    if(prevTheme==='dark') document.documentElement.setAttribute('data-theme','light');
+    fitAll();
+    const ec=document.createElement('canvas'); ec.width=W*2; ec.height=H*2;
+    const c=ec.getContext('2d'); c.scale(2,2); c.fillStyle='#ffffff'; c.fillRect(0,0,W,H); c.drawImage(canvas,0,0,W,H);
+    const out=ec.toDataURL('image/png');
+    if(prevTheme==='dark') document.documentElement.setAttribute('data-theme',prevTheme);
+    panX=sPX; panY=sPY; zoom=sZ; draw();
+    return out;
+  }catch(x){ return ''; }
+}
+function exportReportSlides(){
+  if(typeof PptxGenJS==='undefined'){ showStatus('The PowerPoint tool did not load. Check your internet connection and try again.'); return; }
+  const vis=getVisibleNodes(), ve=getVisibleEdges(), I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
+  const hex=c=>String(c).replace('#',''), C=_CHART_PALETTE.map(hex), NAVY='1E293B', GREY='64748B';
+  const pptx=new PptxGenJS(); pptx.layout='LAYOUT_WIDE';
+  const title=mapTitle||'Map report', when=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const base=(heading)=>{ const sl=pptx.addSlide(); sl.background={color:'FFFFFF'};
+    sl.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.33,h:0.12,fill:{color:C[0]}});
+    if(heading) sl.addText(heading,{x:0.6,y:0.35,w:12.1,h:0.7,fontSize:26,bold:true,color:NAVY,fontFace:'Calibri'});
+    sl.addText(title+'  ·  '+when+'  ·  Made with Puddle',{x:0.6,y:7.05,w:12.1,h:0.3,fontSize:10,color:GREY}); return sl; };
+  // 1 title
+  { const sl=pptx.addSlide(); sl.background={color:NAVY};
+    sl.addShape(pptx.ShapeType.rect,{x:0.6,y:2.5,w:0.15,h:1.9,fill:{color:C[0]}});
+    sl.addText(title,{x:1,y:2.4,w:11.5,h:1.2,fontSize:40,bold:true,color:'FFFFFF',fontFace:'Calibri'});
+    sl.addText(mapTypeLabel()+' report  ·  '+when,{x:1,y:3.6,w:11.5,h:0.6,fontSize:18,color:'CBD5E1'}); }
+  // 2 headline and figures
+  const N=I.pool.length, L=I.edgesCount, best=I.most&&I.most[0]&&I.total.get(I.most[0].id)>0?I.most[0]:null;
+  { const sl=base('The picture in numbers');
+    const tiles=[[N,cap1(np)],[L,'Connections'],[best?best.label:'–','Best connected'+(best?' ('+I.total.get(best.id)+' links)':'')],[I.compCount,I.compCount===1?'Connected piece':'Separate pieces'],[I.isolated,'With no links'],[I.density+'%','Of possible links']];
+    tiles.forEach((t,i)=>{ const x=0.6+(i%3)*4.1, y=1.4+Math.floor(i/3)*2.3, col=C[i%C.length];
+      sl.addShape(pptx.ShapeType.rect,{x,y,w:3.8,h:2,fill:{color:'F8FAFC'},line:{color:'E2E8F0',width:1}});
+      sl.addShape(pptx.ShapeType.rect,{x,y,w:3.8,h:0.1,fill:{color:col}});
+      sl.addText(String(t[0]),{x:x+0.2,y:y+0.3,w:3.4,h:0.9,fontSize:t[0].toString().length>10?22:34,bold:true,color:col,fit:'shrink'});
+      sl.addText(t[1],{x:x+0.2,y:y+1.25,w:3.4,h:0.6,fontSize:14,color:GREY}); }); }
+  // 3 map
+  const img=_reportMapPNG();
+  if(img){ const sl=base('The map'); sl.addImage({data:img,x:0.6,y:1.2,w:12.1,h:5.7,sizing:{type:'contain',w:12.1,h:5.7}}); }
+  // 4 key points
+  { const pts=_keyPointsList(I).slice(0,6), sl=base('The key points');
+    pts.forEach((t,i)=>{ const y=1.3+i*0.92; sl.addShape(pptx.ShapeType.ellipse,{x:0.6,y:y+0.05,w:0.5,h:0.5,fill:{color:C[i%C.length]}});
+      sl.addText(String(i+1),{x:0.6,y:y+0.05,w:0.5,h:0.5,align:'center',valign:'middle',fontSize:14,bold:true,color:'FFFFFF'});
+      sl.addText(t,{x:1.3,y,w:11.4,h:0.8,fontSize:18,color:NAVY,valign:'middle',fit:'shrink'}); }); }
+  // 5 key players chart
+  const top=[...I.pool].filter(n=>(I.deg.get(n.id)||0)>0).sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)).slice(0,8);
+  if(top.length){ const sl=base('Key players: the most connected');
+    sl.addChart(pptx.ChartType.bar,[{name:'Connections',labels:top.map(n=>n.label).reverse(),values:top.map(n=>I.deg.get(n.id)).reverse()}],{x:0.6,y:1.2,w:12.1,h:5.7,barDir:'bar',chartColors:C,showValue:true,catAxisLabelFontSize:14,valAxisHidden:true,valGridLine:{style:'none'},showLegend:false,dataLabelFontSize:14}); }
+  // 6 bridges and gaps
+  { const sl=base('What to watch'), rows=[];
+    (I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff).slice(0,3).forEach(b=>rows.push(['Holds the map together',`${b.node.label} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If they step back, ${b.cutOff===1?'that one is':'those are'} cut off.`,C[2]]));
+    if(I.isolated) rows.push(['Left out',`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links: ${I.orphanNodes.slice(0,5).map(n=>n.label).join(', ')}${I.isolated>5?' and more':''}.`,C[5]]);
+    if(I.compCount>1) rows.push(['Separate pieces',`The map is in ${I.compCount} pieces. The biggest holds ${I.compBig} of ${N}.`,C[3]]);
+    if(!rows.length) rows.push(['No weak points','Everything is connected and nothing hangs off a single link.',C[1]]);
+    rows.slice(0,5).forEach((r,i)=>{ const y=1.3+i*1.15; sl.addShape(pptx.ShapeType.rect,{x:0.6,y,w:0.1,h:0.95,fill:{color:r[2]}});
+      sl.addText(r[0].toUpperCase(),{x:0.9,y,w:11.8,h:0.35,fontSize:12,bold:true,color:r[2]});
+      sl.addText(r[1],{x:0.9,y:y+0.33,w:11.8,h:0.62,fontSize:16,color:NAVY,fit:'shrink'}); }); }
+  // 7 strength
+  { const cnt={strong:0,moderate:0,weak:0}; ve.forEach(e=>{ cnt[e.strength==='strong'?'strong':e.strength==='weak'?'weak':'moderate']++; });
+    if(cnt.strong+cnt.weak>0){ const sl=base('How strong the connections are');
+      sl.addChart(pptx.ChartType.doughnut,[{name:'Links',labels:['Strong','Moderate','Weak'],values:[cnt.strong,cnt.moderate,cnt.weak]}],{x:0.6,y:1.2,w:6,h:5.6,chartColors:['1D4ED8','0891B2','F59E0B'],showLegend:true,legendPos:'b',legendFontSize:14,showPercent:true,dataLabelColor:'FFFFFF',dataLabelFontSize:14,holeSize:55});
+      sl.addText([{text:`${cnt.strong} strong`,options:{color:'1D4ED8',bold:true,breakLine:true}},{text:`${cnt.moderate} moderate`,options:{color:'0891B2',bold:true,breakLine:true}},{text:`${cnt.weak} weak`,options:{color:'D97706',bold:true}}],{x:7.2,y:2.2,w:5.4,h:2,fontSize:26}); } }
+  // stakeholder grid
+  if(MAP_TYPE==='stakeholder'&&I.stakeGrid&&I.stakeGrid.scored){ const G=I.stakeGrid, sl=base('Who matters, and how much');
+    const cell=(t,sub,col,list,x,y)=>{ sl.addShape(pptx.ShapeType.rect,{x,y,w:5.95,h:2.65,fill:{color:'F8FAFC'},line:{color:col,width:1.5}});
+      sl.addText(t+'  ·  '+list.length,{x:x+0.15,y:y+0.08,w:5.6,h:0.4,fontSize:16,bold:true,color:col}); sl.addText(sub,{x:x+0.15,y:y+0.46,w:5.6,h:0.3,fontSize:11,color:GREY});
+      sl.addText(list.slice(0,10).map(n=>n.label).join(', ')+(list.length>10?` and ${list.length-10} more`:'')||'None',{x:x+0.15,y:y+0.8,w:5.6,h:1.7,fontSize:14,color:NAVY,valign:'top',fit:'shrink'}); };
+    cell('Keep satisfied','High power, low interest','D97706',G.satisfy,0.6,1.3); cell('Manage closely','High power, high interest','16A34A',G.manage,6.75,1.3);
+    cell('Monitor','Low power, low interest','64748B',G.monitor,0.6,4.1); cell('Keep informed','Low power, high interest','7C3AED',G.inform,6.75,4.1); }
+  // systems loops
+  if(MAP_TYPE==='systems'&&(I.loops||[]).length){ const sl=base('Feedback loops'), cls=I.loopClass||[];
+    I.loops.slice(0,6).forEach((lp,i)=>{ const c=cls[i], t=c?(c.type==='R'?'Reinforcing':c.type==='B'?'Balancing':'Not classed'):'', col=c&&c.type==='R'?'D97706':c&&c.type==='B'?'2563EB':'64748B', y=1.3+i*0.9;
+      sl.addShape(pptx.ShapeType.rect,{x:0.6,y,w:0.1,h:0.7,fill:{color:col}});
+      sl.addText(`Loop ${i+1}  ·  ${t}`,{x:0.9,y,w:11.8,h:0.3,fontSize:12,bold:true,color:col});
+      sl.addText(lp.map(n=>n.label).join('  →  ')+'  →  '+lp[0].label,{x:0.9,y:y+0.3,w:11.8,h:0.4,fontSize:14,color:NAVY,fit:'shrink'}); }); }
+  const slug=String(title).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'puddle-map';
+  pptx.writeFile({fileName:slug+'-report.pptx'});
+  showStatus('PowerPoint downloaded: one slide per finding, ready to edit.');
+}
 function exportReportSheet(){
   if(typeof XLSX==='undefined'){ showStatus('The spreadsheet tool did not load. Check your internet connection and try again.'); return; }
   const vis=getVisibleNodes(), ve=getVisibleEdges(), I=computeInsights(), NOUN=mapNounPack();
@@ -13698,8 +13781,7 @@ function printReport(){
   window.print();
 }
 // A complete take-away document: everything useful on the map, print-styled in plain colours
-function _printMeetingPage(I,F){
-  const e=escHtml, C=_CHART_PALETTE;
+function _keyPointsList(I){
   let S=[]; try{ S=insightSummaryLines(I)||[]; }catch(x){}
   const pts=S.slice(0,7), np=mapNounPack()[1], ns=mapNounPack()[0];
   const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
@@ -13707,6 +13789,11 @@ function _printMeetingPage(I,F){
   if(pts.length<5&&I.isolated>0) pts.push(`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all and are not yet part of the picture.`);
   if(pts.length<5&&I.compCount>1) pts.push(`The map is in ${I.compCount} separate pieces. One link between pieces would join them up.`);
   if(pts.length<5) pts.push(`${I.density}% of possible links exist${I.density<12?', so it is loosely connected and relies on a few routes':I.density>30?', so it is tightly knit':''}.`);
+  return pts;
+}
+function _printMeetingPage(I,F){
+  const e=escHtml, C=_CHART_PALETTE;
+  const pts=_keyPointsList(I);
   const disc=((F&&F.list)||[]).filter(f=>f.tag==='WATCH'||f.tag==='NOTE').slice(0,4);
   const head=t=>`<div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${t}</div>`;
   let h=`<div style="margin-top:16px;">${head('The key points')}`;
