@@ -1030,6 +1030,7 @@ body.share-mode #present-exit{display:none !important;}
     position:absolute;top:0;left:0;width:100%;height:auto;
     display:block !important;background:#fff;
   }
+  #print-area,#print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   #print-area .pr-sec,#print-area .report-row,#print-area .report-section,#print-area details,#print-area svg{page-break-inside:avoid;break-inside:avoid;}
   #print-area #pr-foot{position:fixed;left:0;right:0;bottom:0;font-size:9px;color:#888;border-top:1px solid #ddd;padding-top:3px;background:#fff;display:flex;justify-content:space-between;}
   #print-area{padding-bottom:10mm;}
@@ -6518,7 +6519,7 @@ function _connLoss(adj,id,N){
     if(c>best) best=c; });
   return {cut:Math.max(0,N-1-best), pieces};
 }
-function buildConnectionsReport(){
+function buildConnectionsReport(noGrid){
   const vis=getVisibleNodes();
   if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
   const e=escHtml, I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
@@ -6582,7 +6583,7 @@ function buildConnectionsReport(){
   // Groups
   if(F.grp&&F.grp.k>=2) h+=_groupGridHTML(F);
   // Full grid, small maps only
-  if(vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
+  if(!noGrid&&vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
   return h;
 }
 function buildMatrixReport(){
@@ -6686,7 +6687,7 @@ function buildStrengthReport(){
     hubs.forEach((n,i)=>{
       const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
       const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
-      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><span style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</span><div style="flex:1;height:10px;background:var(--surf-2);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};width:28px;text-align:right;">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 calc(38% + 8px);width:calc(62% - 44px);">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
+      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:10px;font-size:12px;"><span style="flex:0 0 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</span><div style="flex:0 1 220px;min-width:60px;height:10px;background:var(--surf-3,#e5e7eb);border-radius:4px;overflow:hidden;"><div style="height:10px;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 160px;max-width:220px;">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
     });
     html+=`</div>`;
   }

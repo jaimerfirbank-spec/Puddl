@@ -1029,6 +1029,7 @@ body.share-mode #present-exit{display:none !important;}
     position:absolute;top:0;left:0;width:100%;height:auto;
     display:block !important;background:#fff;
   }
+  #print-area,#print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   #print-area .pr-sec,#print-area .report-row,#print-area .report-section,#print-area details,#print-area svg{page-break-inside:avoid;break-inside:avoid;}
   #print-area #pr-foot{position:fixed;left:0;right:0;bottom:0;font-size:9px;color:#888;border-top:1px solid #ddd;padding-top:3px;background:#fff;display:flex;justify-content:space-between;}
   #print-area{padding-bottom:10mm;}
@@ -13267,7 +13268,7 @@ function _connLoss(adj,id,N){
     if(c>best) best=c; });
   return {cut:Math.max(0,N-1-best), pieces};
 }
-function buildConnectionsReport(){
+function buildConnectionsReport(noGrid){
   const vis=getVisibleNodes();
   if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
   const e=escHtml, I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
@@ -13331,7 +13332,7 @@ function buildConnectionsReport(){
   // Groups
   if(F.grp&&F.grp.k>=2) h+=_groupGridHTML(F);
   // Full grid, small maps only
-  if(vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
+  if(!noGrid&&vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
   return h;
 }
 function buildMatrixReport(){
@@ -13436,7 +13437,7 @@ function buildStrengthReport(){
     hubs.forEach((n,i)=>{
       const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
       const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
-      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><span style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</span><div style="flex:1;height:10px;background:var(--surf-2);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};width:28px;text-align:right;">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 calc(38% + 8px);width:calc(62% - 44px);">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
+      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:10px;font-size:12px;"><span style="flex:0 0 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</span><div style="flex:0 1 220px;min-width:60px;height:10px;background:var(--surf-3,#e5e7eb);border-radius:4px;overflow:hidden;"><div style="height:10px;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 160px;max-width:220px;">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
     });
     html+=`</div>`;
   }
@@ -13708,11 +13709,10 @@ function _printMeetingPage(I,F){
   if(pts.length<5) pts.push(`${I.density}% of possible links exist${I.density<12?', so it is loosely connected and relies on a few routes':I.density>30?', so it is tightly knit':''}.`);
   const disc=((F&&F.list)||[]).filter(f=>f.tag==='WATCH'||f.tag==='NOTE').slice(0,4);
   const head=t=>`<div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${t}</div>`;
-  let h=`<div style="page-break-before:always;">${head('For the meeting')}`;
+  let h=`<div style="margin-top:16px;">${head('The key points')}`;
   if(pts.length) h+=`<div style="font-size:12px;font-weight:700;color:${C[0]};margin:10px 0 4px;">WHAT THE MAP SHOWS</div>`+pts.map((t,i)=>`<div style="display:flex;gap:8px;margin:5px 0;font-size:12.5px;line-height:1.5;"><span style="flex:0 0 20px;height:20px;border-radius:50%;background:${C[i%C.length]};color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;">${i+1}</span><span>${e(t)}</span></div>`).join('');
   if(disc.length) h+=`<div style="font-size:12px;font-weight:700;color:${C[2]};margin:16px 0 4px;">WORTH DISCUSSING</div>`+disc.map(f=>`<div style="border-left:3px solid ${C[2]};padding-left:10px;margin:6px 0;font-size:12px;line-height:1.5;">${f.text}</div>`).join('');
-  h+=`<div style="font-size:12px;font-weight:700;color:${C[1]};margin:18px 0 6px;">ACTIONS AGREED</div><table style="width:100%;border-collapse:collapse;font-size:11px;"><tr style="background:#f4f4f5;"><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;">Action</th><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;width:22%;">Who</th><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;width:18%;">By when</th></tr>${[0,1,2,3,4,5].map(()=>`<tr><td style="border:1px solid #d4d4d8;height:30px;"></td><td style="border:1px solid #d4d4d8;"></td><td style="border:1px solid #d4d4d8;"></td></tr>`).join('')}</table>`;
-  h+=`<div style="font-size:12px;font-weight:700;color:#64748B;margin:18px 0 4px;">NOTES</div>${[0,1,2,3].map(()=>`<div style="border-bottom:1px solid #d4d4d8;height:26px;"></div>`).join('')}</div>`;
+  h+=`</div>`;
   return h;
 }
 const _PRINT_VARS='--ink:#111;--navy:#1e293b;--txt-m:#555;--txt-h:#666;--surf:#fff;--surf-2:#f4f4f5;--surf-3:#eef0f3;--bdr:#e2e5ea;--acc:#2563EB;background:#fff;';
@@ -13773,7 +13773,7 @@ function buildPrintReport(){
     first+=_printMeetingPage(I,F)+`<div style="page-break-before:always;">`+_reportChartsHTML(I,F)+_findingsReportHTML(F)+_groupGridHTML(F)+_changeTableHTML(F.series,F.grp)+`</div>`;
     if(MAP_TYPE==='systems'||MAP_TYPE==='stakeholder'||MAP_TYPE==='network'||MAP_TYPE==='general') h='';
     h+=open(first);
-    h+=part('Connections',buildConnectionsReport());
+    h+=part('Connections',buildConnectionsReport(true));
     h+=part('Strength of the connections',buildStrengthReport());
     if(namedVersions.length>=2||(F.series&&F.series.length>=2)) h+=part('What changed',buildChangeReport());
   } else {
