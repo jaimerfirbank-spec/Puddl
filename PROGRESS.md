@@ -1,13 +1,14 @@
 # Puddl — where we're up to
 
-Last updated: 6 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
+Last updated: 9 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 151 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
+- **`claude/flow-animation` is 155 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
 - On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
 - Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
 ## Recently done
+- 9 Dec: reports made ready to hand round. Print / PDF now has a "For the meeting" page (key points, what is worth discussing, a blank Actions table with Who and By when, notes), a running footer, and no cards split across pages. Long lists are capped at 12 in print ("and N more"), and any folded list over 12 names gets a find box on screen. New Spreadsheet button in the report: summary, every item with its figures, every connection, bridges, loops (full lists, nothing capped).
 - 6 Dec (latest): Network and stakeholder summaries redesigned. Network: headline, coloured boxes, mini map with the best-connected ringed, "where to look first" cards. Stakeholder: headline naming powerful people not on side, boxes for the four groups, a power/interest grid with stance dots, plain-words cards (power not on side, silent giants, gridlock, ways in, alignment, distance, not placed yet). Print / PDF uses both.
 - 6 Dec (later): Strength report and Change report redesigned (coloured figure boxes, plain-words statement cards, per-person bars with a strong/moderate/weak strip, a "what changed, in words" block, version compare with who gained and lost links). Print / PDF now prints the redesigned pages in light colours: summary (systems maps get the title block, mini map and loop rings), Connections, Strength, and What changed.
 - 5-6 Dec: reports. The systems report summary redesigned (title block, headline, tiles, mini map with the best lever ringed, "where to act first", loop rings with signs). The Connection matrix tab replaced by a Connections tab (see below). Signs box made small, bars in different colours. Also: curve-flip on connections, wider landscape layouts without overlaps, polarity badge overlap fixed, flow arrows scale with line thickness, double-click zoom in and out (app and shared viewer), smoother zoom, stuck-drag fixed, "Line strength" renamed "Line opacity".
@@ -130,6 +131,9 @@ silently does nothing is the worst outcome.
 Research (Kumu, other tools) said people want: who matters most, who bridges groups, where the gaps are, how fragile the map is, and to look one person up. A big grid is unreadable at 100 items. The tab now has: coloured figure tiles; plain statements ("what the map says"); key players with what is lost if each goes; Bridges and Gaps as coloured plain-words cards; a name look-up; the group-by-group grid when the map has groups; the one-by-one grid folded away for 25 items or fewer. Built by `buildConnectionsReport()`; the old grid is still `buildMatrixReport()`.
 Not yet seen on screen: the cards that need groups ("links different groups", "no link between groups").
 Strength report, Change report and print/PDF were redone after this (see Recently done). Every summary type is now redesigned (argument maps are dropped from scope). Not yet seen in a real print preview or PDF, or the Export image button.
+
+## Planned (not built): reports, next ideas
+Agreed in principle, in this order: a one-page profile for any one item (right-click an item: its links, groups, notes, what is lost if it goes); click a name in a report to find it on the map; shortest route between two people (pick both by typing, chain lights up on the map). All start from a search box so they work at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.

@@ -106,3 +106,7 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Print / PDF** on a systems map and a network map: real print preview, every page readable, folds opened, no search box, dark mode still prints on white, page breaks fall between sections.
 - [ ] **Network summary** on a real map (30+ items): headline, boxes, mini map with one item ringed, "where to look first" cards all read sensibly. Only checked as text on a near-empty test map so far.
 - [ ] **Stakeholder summary** on a real stakeholder map: grid puts people in the right box, dot colours match their stance, cards name the right people. With nobody scored it says so instead of showing an empty grid.
+- [ ] **Print: "For the meeting" page** exists as page two, with key points, an empty Actions table and notes lines, footer on every page, no card cut in half by a page break.
+- [ ] **Print on a big map (100+ items):** lists stop at 12 with an "and N more" line; the report stays a sensible length.
+- [ ] **Find box in long lists:** open a folded list of more than 12 names in the Strength report; typing a name narrows it.
+- [ ] **Spreadsheet button:** downloads a file that opens in Excel with Summary, Items, Connections (plus Bridges, and Loops on a systems map). Figures match the report. Not yet opened in Excel.
