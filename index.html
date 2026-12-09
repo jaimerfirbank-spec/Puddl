@@ -13019,8 +13019,21 @@ function switchReportTab(tab){
   renderReportTab(tab);
 }
 
+function _filterReportList(inp){
+  const q=inp.value.trim().toLowerCase(), d=inp.closest('details'); if(!d) return;
+  d.querySelectorAll(':scope > .report-row').forEach(r=>{ r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none'; });
+}
+function _addListSearch(body){
+  body.querySelectorAll('details').forEach(d=>{
+    if(d.querySelector('.rep-find')||d.querySelectorAll(':scope > .report-row').length<=12) return;
+    const i=document.createElement('input'); i.type='text'; i.className='rep-find'; i.placeholder='Type a name to find it in this list'; i.setAttribute('oninput','_filterReportList(this)');
+    i.style.cssText='width:100%;box-sizing:border-box;margin:6px 0;padding:6px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);';
+    const sm=d.querySelector('summary'); if(sm) sm.after(i);
+  });
+}
 function renderReportTab(tab){
   const body=document.getElementById('report-body');
+  setTimeout(()=>_addListSearch(body),0);
   if(tab==='summary') body.innerHTML=buildSummaryReport();
   else if(tab==='matrix') body.innerHTML=buildConnectionsReport();
   else if(tab==='strength') body.innerHTML=buildStrengthReport();
@@ -13714,7 +13727,11 @@ function buildPrintReport(){
   if(MAP_TYPE!=='argument'){
     // The printed report is the redesigned on-screen report, in light colours, with every fold opened
     const _vis=getVisibleNodes(), _ve=getVisibleEdges(), F=computeFindings(I);
-    const open=t=>String(t).replace(/<details/g,'<details open').replace(/<input[^>]*>/g,'').replace(/Look someone up/gi,'').replace(/<div id="conn-lookup-out"><\/div>/g,'');
+    const CAP=12;
+    const capLists=t=>{ const tp=document.createElement('template'); tp.innerHTML=t;
+      tp.content.querySelectorAll('details').forEach(d=>{ const rows=[...d.querySelectorAll(':scope > .report-row')]; if(rows.length>CAP){ rows.slice(CAP).forEach(r=>r.remove()); const n=document.createElement('div'); n.style.cssText='font-size:11px;color:#666;margin:4px 0 0 4px;'; n.textContent='and '+(rows.length-CAP)+' more, not shown here. Every one is on the map.'; d.appendChild(n); } });
+      return tp.innerHTML; };
+    const open=t=>capLists(String(t)).replace(/<details/g,'<details open').replace(/<input[^>]*>/g,'').replace(/Look someone up/gi,'').replace(/<div id="conn-lookup-out"><\/div>/g,'');
     const part=(title,body)=>`<div style="page-break-before:always;"><div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${title}</div>${open(body)}</div>`;
     let first='';
     if(MAP_TYPE==='stakeholder') first=_stakeholderHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'');

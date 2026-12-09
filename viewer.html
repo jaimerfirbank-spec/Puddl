@@ -6273,8 +6273,21 @@ function openReport(){
 function closeReport(){
   document.getElementById('report-modal-bg').classList.add('hidden');
 }
+function _filterReportList(inp){
+  const q=inp.value.trim().toLowerCase(), d=inp.closest('details'); if(!d) return;
+  d.querySelectorAll(':scope > .report-row').forEach(r=>{ r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none'; });
+}
+function _addListSearch(body){
+  body.querySelectorAll('details').forEach(d=>{
+    if(d.querySelector('.rep-find')||d.querySelectorAll(':scope > .report-row').length<=12) return;
+    const i=document.createElement('input'); i.type='text'; i.className='rep-find'; i.placeholder='Type a name to find it in this list'; i.setAttribute('oninput','_filterReportList(this)');
+    i.style.cssText='width:100%;box-sizing:border-box;margin:6px 0;padding:6px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);';
+    const sm=d.querySelector('summary'); if(sm) sm.after(i);
+  });
+}
 function renderReportTab(tab){
   const body=document.getElementById('report-body');
+  setTimeout(()=>_addListSearch(body),0);
   if(tab==='summary') body.innerHTML=buildSummaryReport();
   else if(tab==='matrix') body.innerHTML=buildConnectionsReport();
   else if(tab==='strength') body.innerHTML=buildStrengthReport();
