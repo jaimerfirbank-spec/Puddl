@@ -1029,7 +1029,9 @@ body.share-mode #present-exit{display:none !important;}
     position:absolute;top:0;left:0;width:100%;height:auto;
     display:block !important;background:#fff;
   }
-  #print-area .pr-sec{page-break-inside:avoid;}
+  #print-area .pr-sec,#print-area .report-row,#print-area .report-section,#print-area details,#print-area svg{page-break-inside:avoid;break-inside:avoid;}
+  #print-area #pr-foot{position:fixed;left:0;right:0;bottom:0;font-size:9px;color:#888;border-top:1px solid #ddd;padding-top:3px;background:#fff;display:flex;justify-content:space-between;}
+  #print-area{padding-bottom:10mm;}
 }
 #print-area{display:none;}
 
@@ -13649,6 +13651,24 @@ function printReport(){
   window.print();
 }
 // A complete take-away document: everything useful on the map, print-styled in plain colours
+function _printMeetingPage(I,F){
+  const e=escHtml, C=_CHART_PALETTE;
+  let S=[]; try{ S=insightSummaryLines(I)||[]; }catch(x){}
+  const pts=S.slice(0,7), np=mapNounPack()[1], ns=mapNounPack()[0];
+  const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
+  if(pts.length<5&&br&&br.cutOff>0) pts.push(`${br.node.label} is the only route to ${br.cutOff} ${br.cutOff===1?ns:np}. If they step back, ${br.cutOff===1?'that one is':'those are'} cut off.`);
+  if(pts.length<5&&I.isolated>0) pts.push(`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all and are not yet part of the picture.`);
+  if(pts.length<5&&I.compCount>1) pts.push(`The map is in ${I.compCount} separate pieces. One link between pieces would join them up.`);
+  if(pts.length<5) pts.push(`${I.density}% of possible links exist${I.density<12?', so it is loosely connected and relies on a few routes':I.density>30?', so it is tightly knit':''}.`);
+  const disc=((F&&F.list)||[]).filter(f=>f.tag==='WATCH'||f.tag==='NOTE').slice(0,4);
+  const head=t=>`<div style="font-size:15px;font-weight:800;color:#111;border-bottom:2px solid #111;padding-bottom:3px;margin:0 0 8px;">${t}</div>`;
+  let h=`<div style="page-break-before:always;">${head('For the meeting')}`;
+  if(pts.length) h+=`<div style="font-size:12px;font-weight:700;color:${C[0]};margin:10px 0 4px;">WHAT THE MAP SHOWS</div>`+pts.map((t,i)=>`<div style="display:flex;gap:8px;margin:5px 0;font-size:12.5px;line-height:1.5;"><span style="flex:0 0 20px;height:20px;border-radius:50%;background:${C[i%C.length]};color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;">${i+1}</span><span>${e(t)}</span></div>`).join('');
+  if(disc.length) h+=`<div style="font-size:12px;font-weight:700;color:${C[2]};margin:16px 0 4px;">WORTH DISCUSSING</div>`+disc.map(f=>`<div style="border-left:3px solid ${C[2]};padding-left:10px;margin:6px 0;font-size:12px;line-height:1.5;">${f.text}</div>`).join('');
+  h+=`<div style="font-size:12px;font-weight:700;color:${C[1]};margin:18px 0 6px;">ACTIONS AGREED</div><table style="width:100%;border-collapse:collapse;font-size:11px;"><tr style="background:#f4f4f5;"><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;">Action</th><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;width:22%;">Who</th><th style="text-align:left;padding:6px 8px;border:1px solid #d4d4d8;width:18%;">By when</th></tr>${[0,1,2,3,4,5].map(()=>`<tr><td style="border:1px solid #d4d4d8;height:30px;"></td><td style="border:1px solid #d4d4d8;"></td><td style="border:1px solid #d4d4d8;"></td></tr>`).join('')}</table>`;
+  h+=`<div style="font-size:12px;font-weight:700;color:#64748B;margin:18px 0 4px;">NOTES</div>${[0,1,2,3].map(()=>`<div style="border-bottom:1px solid #d4d4d8;height:26px;"></div>`).join('')}</div>`;
+  return h;
+}
 const _PRINT_VARS='--ink:#111;--navy:#1e293b;--txt-m:#555;--txt-h:#666;--surf:#fff;--surf-2:#f4f4f5;--surf-3:#eef0f3;--bdr:#e2e5ea;--acc:#2563EB;background:#fff;';
 function buildPrintReport(){
   const I=computeInsights();
@@ -13700,7 +13720,7 @@ function buildPrintReport(){
     if(MAP_TYPE==='stakeholder') first=_stakeholderHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'');
     else if(MAP_TYPE==='systems') first=_systemsHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'')+_systemsReportHTML(I);
     if(MAP_TYPE!=='systems'&&MAP_TYPE!=='stakeholder') first=_networkHeroHTML(I,_vis,_ve)+(mapImg?`<img src="${mapImg}" style="width:100%;border:1px solid #e5e5e5;border-radius:6px;margin:4px 0 10px;" alt="Map">`:'');
-    first+=_reportChartsHTML(I,F)+_findingsReportHTML(F)+_groupGridHTML(F)+_changeTableHTML(F.series,F.grp);
+    first+=_printMeetingPage(I,F)+`<div style="page-break-before:always;">`+_reportChartsHTML(I,F)+_findingsReportHTML(F)+_groupGridHTML(F)+_changeTableHTML(F.series,F.grp)+`</div>`;
     if(MAP_TYPE==='systems'||MAP_TYPE==='stakeholder'||MAP_TYPE==='network'||MAP_TYPE==='general') h='';
     h+=open(first);
     h+=part('Connections',buildConnectionsReport());
@@ -13790,7 +13810,7 @@ function buildPrintReport(){
   h+=`<div style="margin-top:20px;font-size:10px;color:#999;">Made with Puddle · ${new Date().toLocaleDateString('en-GB')}</div>`;
 
   const printArea=document.getElementById('print-area');
-  printArea.innerHTML=`<div style="${_PRINT_VARS}font-family:'DM Sans','Segoe UI',sans-serif;padding:8px 4px;max-width:800px;margin:0 auto;color:#111;">${h}</div>`;
+  printArea.innerHTML=`<div style="${_PRINT_VARS}font-family:'DM Sans','Segoe UI',sans-serif;padding:8px 4px;max-width:800px;margin:0 auto;color:#111;">${h}<div id="pr-foot"><span>${esc(mapTitle||'Map report')} &middot; ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</span><span>Made with Puddle</span></div></div>`;
 }
 
 // ── Animated presentation mode ─────────────────────────────────────────────────

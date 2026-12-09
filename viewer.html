@@ -1030,7 +1030,9 @@ body.share-mode #present-exit{display:none !important;}
     position:absolute;top:0;left:0;width:100%;height:auto;
     display:block !important;background:#fff;
   }
-  #print-area .pr-sec{page-break-inside:avoid;}
+  #print-area .pr-sec,#print-area .report-row,#print-area .report-section,#print-area details,#print-area svg{page-break-inside:avoid;break-inside:avoid;}
+  #print-area #pr-foot{position:fixed;left:0;right:0;bottom:0;font-size:9px;color:#888;border-top:1px solid #ddd;padding-top:3px;background:#fff;display:flex;justify-content:space-between;}
+  #print-area{padding-bottom:10mm;}
 }
 #print-area{display:none;}
 
