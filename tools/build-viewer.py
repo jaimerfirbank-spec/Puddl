@@ -430,6 +430,15 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
   wireViewerCanvas();
   wirePresentationDivider();
 
+  // The canvas backing store starts at the browser default (300x150) until
+  // something sizes it. The real app does this with a top-level resize()
+  // call plus a window resize listener; both are top-level statements, so
+  // the generator drops them like all the others. Without this, every shared
+  // link opens with the map squeezed into a tiny canvas and zoomed to near
+  // nothing.
+  try{ resize(); }catch(e){}
+  window.addEventListener('resize',function(){ try{ resize(); draw(); }catch(e){} });
+
   try{ document.getElementById('viewer-title').textContent = (typeof mapTitle!=='undefined' && mapTitle) ? mapTitle : 'Puddle map'; }catch(e){}
 
   var hasPres = false;
