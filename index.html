@@ -8610,6 +8610,8 @@ function _reportChartsHTML(I,F){
   if(F.grp) cards.push(card(`${cap(np)} by ${gw}`,`${pool.length} on the map`,_donutLegend(Object.entries(F.grp.counts).sort((a,b)=>b[1]-a[1]).map(([v,c])=>({label:v,value:c,colour:gcol[v],tip:[`${v}: ${noun(c)}`,`${Math.round(100*c/pool.length)}% of the map`,_nameList(pool.filter(n=>F.grp.of(n)===v).map(n=>n.id),nById,10)]})),128)));
   if(F.series&&F.series.length>=2){
     const dts=F.series.map(r=>r.d), S=F.series;
+    const growTips=S.map((r,i)=>{ const dn=i?r.n-S[i-1].n:null; return [`End of ${_monthLabel(r.d)}`,`${noun(r.n)} on the map`,dn===null?'The first month on the map':(dn>0?`${dn} joined since ${_monthLabel(S[i-1].d)}`:dn<0?`${-dn} fewer than ${_monthLabel(S[i-1].d)}`:`No change since ${_monthLabel(S[i-1].d)}`)]; });
+    cards.push(card('Growth over time',`How many ${np} at the end of each month`,_svgColumns(S.map(r=>r.n),dts,'#059669',false,growTips)));
     const linkTips=S.map((r,i)=>{ const dl=i?r.links-S[i-1].links:null; return [`End of ${_monthLabel(r.d)}`,`${r.links} connection${r.links===1?'':'s'} between ${noun(r.n)}`,dl===null?'The first month on the map':(dl>0?`${dl} added since ${_monthLabel(S[i-1].d)}`:dl<0?`${-dl} fewer than ${_monthLabel(S[i-1].d)}`:`No change since ${_monthLabel(S[i-1].d)}`)]; });
     cards.push(card('Connections over time','Total on the map at the end of each month',_svgColumns(S.map(r=>r.links),dts,'#2563EB',false,linkTips)));
     if(Math.max(...S.map(r=>r.iso))>0){
