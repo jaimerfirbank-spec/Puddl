@@ -58,7 +58,7 @@ The official vocabulary stays: Polarity, positive, negative, Alliance/Friction o
 - Hover a connection: "Polarity — Positive (+)", then "When Staff Workload goes up, Burnout goes up too." A backward arrow swaps the names, a two-way arrow says it works the same round, no arrow says the map cannot tell which affects which, and a missing sign says so rather than being left out.
 - Side panel (Ripple tab): a folding "Polarity: what the + and − signs mean" block — more rain, more puddles; more sun, fewer puddles — plus a line that positive and negative are not good and bad. Folds away for the session.
 - Edit link box: one grey line under the + / − buttons, in the two names, tracking the buttons as they are pressed. Small popup, so one sentence only.
-- The spreadsheet wording stays as it is; Jaime is making walkthrough videos for that.
+- The spreadsheet wording stays as it is.
 
 ## Done: a security review of the branch
 Run against the full branch diff. Two genuine holes, both the same shape and both now fixed and pushed.
@@ -129,6 +129,5 @@ Agreed in principle: timeline chart of growth, biggest movers over the whole per
 ## Still outstanding
 - CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
 - Photo-to-map and Puddle Lens: both parked indefinitely, no open PR now (was #13/#16, closed 13 Dec as stale). Pick back up only if this becomes a priority again.
-- Walkthrough videos for the spreadsheet import and polarity (Jaime).
 - Sliders that could still replace dropdowns or number boxes: Focus depth, the connections from/to filter, how many names show on a busy map, and one "detail" slider for the three large-map dropdowns. Ripple distance was considered and left as it is.
 
