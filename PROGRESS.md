@@ -3,7 +3,7 @@
 Last updated: 13 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
+- Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not).
 
 ## Recently done
 - 13 Dec: `claude/flow-animation` (160+ commits: flow animation, node/title/flow sliders, hand-drawn shaded areas, big-hub fan layout, clusters, the Ripple panel with route tracing, plain-words polarity, Saved Views improvements, one-page item profiles, click-to-find-on-map, shortest route between two people, the report rewrite) tested live in the browser against TESTING.md — 64/65 checks passed, 3 real bugs found and fixed (shared links opening squeezed into a corner, a Ripple button not clearing when it should, a grammar/miscount in the summary headline) — then merged to main. Branch tidy-up: deleted all ~74 stale claude/ and codex/ branches bar four tied to open PRs. Closed those four PRs (#43 VCFS wording, #16 Puddle Lens, #13 photo-to-map, #12 map saving) as stale/unwanted — all untouched for 3-4 weeks, the last two already flagged as unfinished drafts — and deleted their branches too. Only `main` remains.
