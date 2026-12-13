@@ -34,7 +34,8 @@ Only `main` remains; every other branch and the four stale PRs are gone (see Rec
 
 ## Done: Saved Views
 Named snapshots of filters + display + (optionally) a hand-picked node set, so a user returns to a slice in one click. Search text, every filter (cat/area/tag/member/conn-type), connection min/max, date range, colour-by, size-by, and — if nodes are selected when you save — that exact set. `saveCurrentView()` / `applySavedView(id)` / `renameSavedView` / `deleteSavedView`, stored in `savedViews[]`, serialised in snap(). UI is a "Saved views" box in the Search & filter panel: Save current view, then a list to click, rename or delete. Applying a hand-picked view isolates to just those nodes and scopes the figures to them; a filter-only view re-applies the filters and fits the map. Confirmed still working 13 Dec. Saving, renaming and deleting a view now use small styled dialogs instead of the browser's own ugly prompt/confirm boxes, and the name field no longer triggers Chrome's "save password?" prompt. A saved view also remembers the zoom and position you were looking at, and returns to it when applied (a hand-picked view still isolates to its nodes instead).
-Not done: no "default view on open"; views are shared with the whole map, no personal-only option; the seed+edit model (click individual nodes in/out of a saved view after applying it) is not wired up — applying overwrites the current selection rather than letting you adjust it.
+Decided 13 Dec, keep as-is: camera position stays remembered, no "default view on open", views stay shared (no personal-only option).
+Not done: the seed+edit model (click individual nodes in/out of a saved view after applying it) is not wired up — applying overwrites the current selection rather than letting you adjust it.
 
 ## Done: lasso / multi-select (add + subtract)
 Select mode (toolbar button): draw a lasso to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
@@ -128,7 +129,6 @@ Agreed in principle: timeline chart of growth, biggest movers over the whole per
 ## Still outstanding
 - CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
 - Photo-to-map and Puddle Lens: both parked indefinitely, no open PR now (was #13/#16, closed 13 Dec as stale). Pick back up only if this becomes a priority again.
-- Saved Views decisions still open: camera framing in a view? a default view on open? team-only or personal too?
 - Walkthrough videos for the spreadsheet import and polarity (Jaime).
 - Sliders that could still replace dropdowns or number boxes: Focus depth, the connections from/to filter, how many names show on a busy map, and one "detail" slider for the three large-map dropdowns. Ripple distance was considered and left as it is.
 
