@@ -2244,10 +2244,20 @@ function selectConnColour(col){
 </script>
 
 <!-- Delete node modal -->
+<div class="modal-bg hidden" id="confirm-prompt-modal-bg" onclick="if(event.target===this) _confirmPromptCancel()">
+  <div class="modal" style="width:320px;">
+    <h3 id="confirm-prompt-title" style="margin-bottom:8px;"></h3>
+    <div id="confirm-prompt-body" style="font-size:12.5px;color:var(--ink-h);line-height:1.5;"></div>
+    <div class="modal-btns">
+      <button onclick="_confirmPromptCancel()">Cancel</button>
+      <button id="confirm-prompt-ok" onclick="_confirmPromptOk()">OK</button>
+    </div>
+  </div>
+</div>
 <div class="modal-bg hidden" id="name-prompt-modal-bg" onclick="if(event.target===this) _namePromptCancel()">
   <div class="modal" style="width:320px;">
     <h3 id="name-prompt-title">Name this</h3>
-    <input type="text" id="name-prompt-input" style="width:100%;" onkeydown="if(event.key==='Enter'){event.preventDefault();_namePromptOk();}if(event.key==='Escape')_namePromptCancel();">
+    <input type="text" id="name-prompt-input" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;" onkeydown="if(event.key==='Enter'){event.preventDefault();_namePromptOk();}if(event.key==='Escape')_namePromptCancel();">
     <div class="modal-btns">
       <button onclick="_namePromptCancel()">Cancel</button>
       <button onclick="_namePromptOk()" style="background:var(--accent-2);color:#fff;border-color:var(--accent-2);">OK</button>
@@ -5465,6 +5475,28 @@ function captureSavedView(name){
     camera:{zoom,panX,panY}
   };
 }
+let _confirmPromptResolve=null;
+function confirmPrompt(title,body,okLabel,danger){
+  return new Promise(resolve=>{
+    _confirmPromptResolve=resolve;
+    document.getElementById('confirm-prompt-title').textContent=title||'Are you sure?';
+    document.getElementById('confirm-prompt-body').textContent=body||'';
+    const ok=document.getElementById('confirm-prompt-ok');
+    ok.textContent=okLabel||'OK';
+    ok.style.cssText=danger?'border-color:var(--coral-t);color:var(--coral-t);':'background:var(--accent-2);color:#fff;border-color:var(--accent-2);';
+    document.getElementById('confirm-prompt-modal-bg').classList.remove('hidden');
+  });
+}
+function _confirmPromptOk(){
+  document.getElementById('confirm-prompt-modal-bg').classList.add('hidden');
+  const r=_confirmPromptResolve; _confirmPromptResolve=null;
+  if(r) r(true);
+}
+function _confirmPromptCancel(){
+  document.getElementById('confirm-prompt-modal-bg').classList.add('hidden');
+  const r=_confirmPromptResolve; _confirmPromptResolve=null;
+  if(r) r(false);
+}
 let _namePromptResolve=null;
 function namePrompt(title,defVal){
   return new Promise(resolve=>{
@@ -5533,9 +5565,10 @@ async function renameSavedView(id){
   if(!name) return;
   v.name=name; renderSavedViews(); saveState(); markUnsaved();
 }
-function deleteSavedView(id){
+async function deleteSavedView(id){
   const v=savedViews.find(x=>x.id===id); if(!v) return;
-  if(!confirm('Delete the view "'+(v.name||'')+'"? The map itself is not changed.')) return;
+  const ok=await confirmPrompt('Delete this view?','"'+(v.name||'')+'" will be removed from the list. The map itself is not changed.','Delete',true);
+  if(!ok) return;
   savedViews=savedViews.filter(x=>x.id!==id);
   renderSavedViews(); saveState(); markUnsaved();
 }

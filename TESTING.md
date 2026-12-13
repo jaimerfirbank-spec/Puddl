@@ -114,3 +114,5 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Print colours:** in a real print preview the bars, the coloured boxes and the dots show without ticking "Background graphics".
 - [ ] **Saving/renaming a view:** small styled dialog, not the browser's own prompt box. Enter saves/confirms, Escape or clicking outside cancels, Cancel leaves the name as it was.
 - [ ] **View remembers position:** zoom and pan in on a map, save a view, move elsewhere, apply the view — it glides back to the same zoom and position (unless it's a hand-picked view, which isolates to its nodes instead).
+- [ ] **Deleting a view:** small styled warning, not the browser's confirm box, Delete shown in red.
+- [ ] **Naming a view:** Chrome no longer offers to save it as a password, and no email autofill suggestion appears in the box.
