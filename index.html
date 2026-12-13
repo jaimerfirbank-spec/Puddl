@@ -13111,6 +13111,12 @@ function editMapTitle(){
 
 let currentReportTab = 'summary';
 let namedVersions = []; // [{name, date, snap}]
+let _vcmpA=null, _vcmpB=null; // which two versions the Change report compares; null = default to the last two
+function setVersionCompare(which,val){
+  const i=parseInt(val,10); if(Number.isNaN(i)) return;
+  if(which==='a') _vcmpA=i; else _vcmpB=i;
+  renderReportTab('changes');
+}
 
 // Show/hide report button based on filter activity
 function updateFilterCount(count, active){
@@ -13699,9 +13705,21 @@ function _buildVersionChangeReport(){
     </div>`;
   }
 
-  // Compare last two versions
-  const v1=JSON.parse(namedVersions[namedVersions.length-2].snap);
-  const v2=JSON.parse(namedVersions[namedVersions.length-1].snap);
+  // Which two versions to compare: defaults to the last two, but either can be picked
+  const bi=(_vcmpB!=null&&_vcmpB<namedVersions.length)?_vcmpB:namedVersions.length-1;
+  const ai=(_vcmpA!=null&&_vcmpA<namedVersions.length)?_vcmpA:namedVersions.length-2;
+  const lo=Math.min(ai,bi), hi=Math.max(ai,bi);
+  const vOpt=(sel,other)=>namedVersions.map((v,i)=>`<option value="${i}" ${i===sel?'selected':''} ${i===other?'disabled':''}>${escHtml(v.name)} (${escHtml(v.date)})</option>`).join('');
+  const picker=`<div class="report-section" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span style="font-size:11px;font-weight:600;color:var(--txt-h);">Compare</span>
+    <select onchange="setVersionCompare('a',this.value)" style="font-size:11px;padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;background:var(--surf);color:var(--ink);max-width:220px;">${vOpt(lo,hi)}</select>
+    <span style="font-size:11px;color:var(--txt-h);">to</span>
+    <select onchange="setVersionCompare('b',this.value)" style="font-size:11px;padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;background:var(--surf);color:var(--ink);max-width:220px;">${vOpt(hi,lo)}</select>
+  </div>`;
+  if(lo===hi) return picker+`<div style="padding:16px;color:var(--txt-m);text-align:center;">Pick two different versions to compare.</div>`;
+
+  const v1=JSON.parse(namedVersions[lo].snap);
+  const v2=JSON.parse(namedVersions[hi].snap);
   const n1=new Map((v1.nodes||[]).map(n=>[n.id,n]));
   const n2=new Map((v2.nodes||[]).map(n=>[n.id,n]));
 
@@ -13720,8 +13738,8 @@ function _buildVersionChangeReport(){
   const addedEdges=(v2.edges||[]).filter(e=>!e1.has(edgeKey(e)));
   const removedEdges=(v1.edges||[]).filter(e=>!e2.has(edgeKey(e)));
 
-  const vname1=namedVersions[namedVersions.length-2].name;
-  const vname2=namedVersions[namedVersions.length-1].name;
+  const vname1=namedVersions[lo].name;
+  const vname2=namedVersions[hi].name;
 
   const e=escHtml, NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
   const edEnds=ed=>[ed.from!==undefined?ed.from:(typeof ed.source==='object'?ed.source.id:ed.source), ed.to!==undefined?ed.to:(typeof ed.target==='object'?ed.target.id:ed.target)];
@@ -13731,7 +13749,7 @@ function _buildVersionChangeReport(){
   const gainers=gain.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]), losers=gain.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]);
   const C=_CHART_PALETTE, GREEN='#16A34A', RED='#DC2626';
   const nameList=(arr,k)=>arr.slice(0,k).map(n=>_rName(n.id,n.label)).join(', ')+(arr.length>k?` and ${arr.length-k} more`:'');
-  let html=`<div class="report-section"><h4>Comparing "${e(vname1)}" → "${e(vname2)}"</h4>`+
+  let html=picker+`<div class="report-section"><h4>Comparing "${e(vname1)}" → "${e(vname2)}"</h4>`+
     _repTiles([['+'+added.length,'added',GREEN],[removed.length,'removed',RED],[changed.length,'changed',C[2]],['+'+addedEdges.length,'links added',C[0]],[removedEdges.length,'links removed',C[5]]])+`</div>`;
   const says=[];
   if(added.length) says.push(['NEW',GREEN,`${added.length} new ${added.length===1?ns:np} joined: ${nameList(added,6)}.`]);
@@ -13786,7 +13804,7 @@ function _buildVersionChangeReport(){
     <h4>All saved versions</h4>`;
   namedVersions.forEach((v,i)=>{
     html+=`<div class="report-row">
-      <span style="flex:1;font-weight:${i===namedVersions.length-1?'600':'400'};">${escHtml(v.name)}</span>
+      <span style="flex:1;font-weight:${(i===lo||i===hi)?'600':'400'};">${escHtml(v.name)}</span>
       <span style="font-size:11px;color:var(--txt-h);">${escHtml(v.date)}</span>
     </div>`;
   });
