@@ -1,13 +1,12 @@
 # Puddl — where we're up to
 
-Last updated: 9 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
+Last updated: 13 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 160 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
-- On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
 - Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
 ## Recently done
+- 13 Dec: `claude/flow-animation` (160+ commits: flow animation, node/title/flow sliders, hand-drawn shaded areas, big-hub fan layout, clusters, the Ripple panel with route tracing, plain-words polarity, Saved Views improvements, one-page item profiles, click-to-find-on-map, shortest route between two people, the report rewrite) tested live in the browser against TESTING.md — 64/65 checks passed, 3 real bugs found and fixed (shared links opening squeezed into a corner, a Ripple button not clearing when it should, a grammar/miscount in the summary headline) — then merged to main. Branch tidy-up: deleted all ~74 stale claude/ and codex/ branches bar four tied to open PRs. Closed those four PRs (#43 VCFS wording, #16 Puddle Lens, #13 photo-to-map, #12 map saving) as stale/unwanted — all untouched for 3-4 weeks, the last two already flagged as unfinished drafts — and deleted their branches too. Only `main` remains.
 - 9 Dec (later): printing fixed so bar and box colours survive (the browser drops backgrounds unless told to keep them); print no longer has the Actions table, notes lines or the full grid. New PowerPoint button in the report: one slide per finding (title, figures, map picture, key points, key players chart, what to watch, strength chart, plus the stakeholder grid or the feedback loops where they apply), editable in PowerPoint. The Spreadsheet file also opens straight in Google Sheets (upload or drag it into Drive); there is no direct "send to Google Sheets" button because that needs a Google sign-in, not built.
 - 9 Dec: reports made ready to hand round. Print / PDF now has a "For the meeting" page (key points, what is worth discussing, a blank Actions table with Who and By when, notes), a running footer, and no cards split across pages. Long lists are capped at 12 in print ("and N more"), and any folded list over 12 names gets a find box on screen. New Spreadsheet button in the report: summary, every item with its figures, every connection, bridges, loops (full lists, nothing capped).
 - 6 Dec (latest): Network and stakeholder summaries redesigned. Network: headline, coloured boxes, mini map with the best-connected ringed, "where to look first" cards. Stakeholder: headline naming powerful people not on side, boxes for the four groups, a power/interest grid with stance dots, plain-words cards (power not on side, silent giants, gridlock, ways in, alignment, distance, not placed yet). Print / PDF uses both.
@@ -20,9 +19,8 @@ Last updated: 9 Dec 2026. Keep this short. Update it at the end of a working ses
 - 2 Dec: multi-select tick boxes + in-place red confirms for deleting saved maps; flow speed (Slow/Normal/Fast) moved into Map Editor > Connections and saved with the map; hub fans split onto several arcs so a 30-leaf hub no longer dwarfs the map (outer radius ~1250 -> ~580).
 - Merged #81 (fold Explore, spreadsheet template) and #82 (clustering, smooth zoom, 2s hover highlight, text-only nodes, Map Editor rename) into main. Code-reviewed #82 first; Codex fixed four findings before merge (cluster-delete crash, clusterBounds guard, hidden notes in insights, edge-preview autosave).
 
-## Branch housekeeping (still messy)
-- ~59 claude/ and ~10 codex/ branches exist. main is now the current truth after #81/#82. Old branch `ccr-96a2b833-y73ecq` holds superseded flow work on a stale base — ignore/delete it. A proper branch tidy-up is still outstanding.
-- CLAUDE.md on main is the OLDER version; the name-based rewrite from the earlier session was on the stale branch and needs re-doing against #82's new structure (Map Editor, clusters, new hover/edge functions). Not yet carried over.
+## Branch housekeeping — done 13 Dec
+Only `main` remains; every other branch and the four stale PRs are gone (see Recently done above).
 
 ## Planning thread: AI-assisted insights (not built)
 - Deterministic insights stay as-is. Add one API call: computed insights + node labels + sector -> plain-English interpretation. No agent. Hand-written sector lenses (NHS, child services, education). Anonymise mode before any NHS/child-services outreach. Photo-to-map (#13) and Puddle Lens (#16) remain unfinished drafts.
@@ -128,9 +126,8 @@ In the Connections tab: type two names, pick each from the matching suggestions,
 Agreed in principle: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
-- Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.
 - CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
-- Open PRs: #43 (VCFS wording), and three Codex drafts — #13 photo-to-map, #16 Puddle Lens, #12 map saving.
+- Photo-to-map and Puddle Lens: both parked indefinitely, no open PR now (was #13/#16, closed 13 Dec as stale). Pick back up only if this becomes a priority again.
 - Saved Views decisions still open: camera framing in a view? a default view on open? team-only or personal too?
 - Walkthrough videos for the spreadsheet import and polarity (Jaime).
 - Sliders that could still replace dropdowns or number boxes: Focus depth, the connections from/to filter, how many names show on a busy map, and one "detail" slider for the three large-map dropdowns. Ripple distance was considered and left as it is.
