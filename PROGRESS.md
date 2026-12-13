@@ -118,8 +118,11 @@ Strength report, Change report and print/PDF were redone after this (see Recentl
 ## Done: one-page profile for any item
 Right-click an item → "Report on this" opens a small modal: coloured tiles (connections, how many are cut off if it's removed, its group), a plain-words card (holds the map together / not a single point of failure / not connected), its notes, then every connection ranked strong to weak. Click a connection to close the profile and jump straight to that item on the map (reuses focusOnNode, so it shows the usual "Showing N of M" bar). Works off the whole map, not just the current filter — if the item is hidden by a filter it says so, so the figures are never short because of that. `ctxOpenProfile()` / `openNodeProfile(id)` / `buildNodeProfileHTML(id)`. Not emitted to the shared viewer (editing-only).
 
+## Done: click a name in a report to find it on the map
+Any name shown in the Connections, Strength or Change report tabs (key players, bridges, left-out lists, who's held tightest, added/changed, gainers/losers) is clickable: it closes the report and jumps straight to that item on the map. Only names that still exist on the current map are made clickable (a removed item, or one from an old saved version, stays plain text). `_rName(id,label)` / `_reportGoto(id)`.
+
 ## Planned (not built): reports, next ideas
-Agreed in principle, next two: click a name in a report to find it on the map; shortest route between two people (pick both by typing, chain lights up on the map). Both start from a search box so they work at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
+Agreed in principle, next: shortest route between two people (pick both by typing, chain lights up on the map), starting from a search box so it works at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.

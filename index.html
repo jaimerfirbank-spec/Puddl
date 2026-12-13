@@ -707,6 +707,8 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   border:1px solid var(--bdr);
 }
 .report-node-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.rep-name{cursor:pointer;}
+.rep-name:hover{text-decoration:underline;color:var(--navy);}
 .report-stat{
   display:inline-flex;align-items:center;gap:6px;
   background:var(--teal-l);color:#085041;
@@ -13342,7 +13344,7 @@ function _connLookup(q){
   nb.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
   const more=hits.slice(1,7).map(h=>`<button class="btn" style="font-size:11px;padding:2px 8px;margin:2px 4px 2px 0;" onclick="document.getElementById('conn-lookup-in').value=this.textContent;_connLookup(this.textContent)">${e(h.label)}</button>`).join('');
   out.innerHTML=`<div style="font-size:13px;font-weight:700;color:var(--navy);margin:8px 0 4px;">${e(n.label)} <span style="font-weight:400;color:var(--txt-m);">· ${nb.length} connection${nb.length===1?'':'s'}</span></div>`+
-    (nb.length?nb.map(x=>`<div class="report-row"><span>${e(x.n.label)}</span><span class="report-stat">${x.str}</span></div>`).join(''):'<div style="font-size:12px;color:var(--txt-m);">Not connected to anything yet.</div>')+
+    (nb.length?nb.map(x=>`<div class="report-row"><span>${_rName(x.n.id,x.n.label)}</span><span class="report-stat">${x.str}</span></div>`).join(''):'<div style="font-size:12px;color:var(--txt-m);">Not connected to anything yet.</div>')+
     (more?`<div style="font-size:11px;color:var(--txt-m);margin-top:8px;">Other matches: ${more}</div>`:'');
 }
 function _connLoss(adj,id,N){
@@ -13353,6 +13355,13 @@ function _connLoss(adj,id,N){
     if(c>best) best=c; });
   return {cut:Math.max(0,N-1-best), pieces};
 }
+function _rName(id,label){ if(!nodes.some(n=>n.id===id)) return escHtml(label); return `<span class="rep-name" data-nid="${id}" title="Click to find on the map">${escHtml(label)}</span>`; }
+function _reportGoto(id){ closeReport(); if(typeof focusOnNode==='function') focusOnNode(id); }
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.rep-name'); if(!t) return;
+  const id=Number(t.getAttribute('data-nid')); if(!Number.isFinite(id)) return;
+  _reportGoto(id);
+});
 function buildConnectionsReport(noGrid){
   const vis=getVisibleNodes();
   if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
@@ -13386,18 +13395,18 @@ function buildConnectionsReport(noGrid){
   h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
   h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
     const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
-    return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
+    return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
   // Bridges and gaps, each said in plain words
   const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`;
   const gpl=F.grp?e(_groupPlural(F.grp.name)):'groups';
   let br='';
   const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
-  cut.forEach(b=>{ br+=card('HOLDS THE MAP TOGETHER',_CHART_PALETTE[2],`${e(b.node.label)} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If ${e(b.node.label)} goes, ${b.cutOff===1?'that one is':'those are'} cut off from the rest. Worth a second route in.`); });
+  cut.forEach(b=>{ br+=card('HOLDS THE MAP TOGETHER',_CHART_PALETTE[2],`${_rName(b.node.id,b.node.label)} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If ${e(b.node.label)} goes, ${b.cutOff===1?'that one is':'those are'} cut off from the rest. Worth a second route in.`); });
   if(F.grp&&F.grp.k>=2&&F.G){
     const reach=[];
     I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on) gs.add(F.grp.of(on)); }); gs.add(F.grp.of(n)); if(gs.size>=3) reach.push({n,gs:[...gs]}); });
     reach.sort((a,b)=>b.gs.length-a.gs.length||String(a.n.label).localeCompare(String(b.n.label)));
-    reach.slice(0,5).forEach((x,i)=>{ br+=card('LINKS DIFFERENT '+gpl.toUpperCase(),_CHART_PALETTE[3],`${e(x.n.label)} reaches ${x.gs.length} ${gpl}: ${e(x.gs.slice(0,5).join(', '))}${x.gs.length>5?' and more':''}. What passes between them tends to go through ${e(x.n.label)}, so ${e(x.n.label)} is a good person to ask, and a risk if they leave.`); });
+    reach.slice(0,5).forEach((x,i)=>{ br+=card('LINKS DIFFERENT '+gpl.toUpperCase(),_CHART_PALETTE[3],`${_rName(x.n.id,x.n.label)} reaches ${x.gs.length} ${gpl}: ${e(x.gs.slice(0,5).join(', '))}${x.gs.length>5?' and more':''}. What passes between them tends to go through ${e(x.n.label)}, so ${e(x.n.label)} is a good person to ask, and a risk if they leave.`); });
   }
   if(!br&&I.topBetweenness&&I.topBetweenness.length) I.topBetweenness.slice(0,4).forEach(n=>{ br+=card('ON MANY ROUTES',_CHART_PALETTE[4],`${e(n.label)} sits on many of the shortest routes between others, so a lot passes through them.`); });
   h+=sec('Bridges','Who connects things that would otherwise be apart.',br||card('NO WEAK POINTS',_CHART_PALETTE[1],`Nothing hangs off a single link. Every part of the map stays joined if any one ${ns} goes.`));
@@ -13409,7 +13418,7 @@ function buildConnectionsReport(noGrid){
     none.slice(0,6).forEach(q=>{ gp+=card('NO LINK BETWEEN GROUPS',_CHART_PALETTE[5],`${e(q[0])} and ${e(q[1])} have no direct link. Anything between them has to go the long way round, or does not happen. A single introduction would change that.`); });
     if(none.length>6) gp+=`<div style="font-size:11px;color:var(--txt-m);margin:4px 0 0 13px;">and ${none.length-6} more pairs with no link</div>`;
   }
-  if(I.orphanNodes.length) gp+=card('LEFT OUT',_CHART_PALETTE[0],`${I.orphanNodes.length} ${I.orphanNodes.length===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,15).map(n=>n.label).join(', '))}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}. Linking ${I.orphanNodes.length===1?'it':'them'} to even one other brings ${I.orphanNodes.length===1?'it':'them'} into the picture.`);
+  if(I.orphanNodes.length) gp+=card('LEFT OUT',_CHART_PALETTE[0],`${I.orphanNodes.length} ${I.orphanNodes.length===1?ns+' has':np+' have'} no links at all: ${I.orphanNodes.slice(0,15).map(n=>_rName(n.id,n.label)).join(', ')}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}. Linking ${I.orphanNodes.length===1?'it':'them'} to even one other brings ${I.orphanNodes.length===1?'it':'them'} into the picture.`);
   if(I.compCount>1) gp+=card('SEPARATE PIECES',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. One link between pieces would join them up.`);
   h+=sec('Gaps','What is missing or left out.',gp||card('NO GAPS',_CHART_PALETTE[1],'Everything is connected and nothing is left on its own.'));
   // Look-up
@@ -13497,6 +13506,7 @@ function buildStrengthReport(){
   const totalPossible=vis.length*(vis.length-1)/2;
   const density=totalPossible>0?Math.round((L/totalPossible)*100):0;
   const lab=x=>{ const s=typeof x.source==='object'?x.source.id:x.source, t=typeof x.target==='object'?x.target.id:x.target; const na=nodes.find(n=>n.id===s), nb=nodes.find(n=>n.id===t); return `${na?na.label:'?'} ↔ ${nb?nb.label:'?'}`; };
+  const labLink=x=>{ const s=typeof x.source==='object'?x.source.id:x.source, t=typeof x.target==='object'?x.target.id:x.target; const na=nodes.find(n=>n.id===s), nb=nodes.find(n=>n.id===t); return `${na?_rName(na.id,na.label):'?'} ↔ ${nb?_rName(nb.id,nb.label):'?'}`; };
   if(!L) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">No connections to measure yet.</div>`;
 
   let html=_repTiles([[pc(strong.length)+'%','strong links ('+strong.length+')',_STR_COL.strong],[pc(moderate.length)+'%','moderate ('+moderate.length+')',_STR_COL.moderate],[pc(weak.length)+'%','weak ('+weak.length+')',_STR_COL.weak],[density+'%','of possible links made',_CHART_PALETTE[3]],[isolated.length,'with no links',_CHART_PALETTE[5]]]);
@@ -13508,11 +13518,11 @@ function buildStrengthReport(){
     if(strong.length) says.push(['THE CORE',_STR_COL.strong,`${pc(strong.length)}% of links are strong. ${hubs.length?`${e(hubs[0].label)} is held the tightest: ${cnt[hubs[0].id].strong} strong link${cnt[hubs[0].id].strong===1?'':'s'} out of ${cnt[hubs[0].id].strong+cnt[hubs[0].id].moderate+cnt[hubs[0].id].weak}.`:''}`]);
     else says.push(['NO STRONG LINKS',_STR_COL.weak,`Nothing is marked strong. If some of these relationships are solid, marking them shows where the map is anchored.`]);
     const thin=vis.filter(n=>{ const c=cnt[n.id], t=c.strong+c.moderate+c.weak; return t>0&&c.weak===t; });
-    if(thin.length) says.push(['HANGING ON A THREAD',_STR_COL.weak,`${thin.length} ${thin.length===1?ns+' is':np+' are'} linked only by weak ties: ${e(thin.slice(0,6).map(n=>n.label).join(', '))}${thin.length>6?` and ${thin.length-6} more`:''}. These are the easiest to lose.`]);
+    if(thin.length) says.push(['HANGING ON A THREAD',_STR_COL.weak,`${thin.length} ${thin.length===1?ns+' is':np+' are'} linked only by weak ties: ${thin.slice(0,6).map(n=>_rName(n.id,n.label)).join(', ')}${thin.length>6?` and ${thin.length-6} more`:''}. These are the easiest to lose.`]);
     if(weak.length>strong.length*2&&weak.length>=3) says.push(['MOSTLY LIGHT TIES',_STR_COL.weak,`Weak links outnumber strong ones by ${strong.length?Math.round(weak.length/strong.length*10)/10+' to 1':'a lot'}. Relationships here are wide but shallow, so strengthening a few would change a lot.`]);
     else if(strong.length>weak.length*2&&strong.length>=3) says.push(['DEEP TIES',_STR_COL.strong,`Strong links outnumber weak ones. Relationships here are close and well established.`]);
   }
-  if(isolated.length) says.push(['LEFT OUT',_CHART_PALETTE[5],`${isolated.length} ${isolated.length===1?ns+' has':np+' have'} no links: ${e(isolated.slice(0,5).map(n=>n.label).join(', '))}${isolated.length>5?` and ${isolated.length-5} more`:''}.`]);
+  if(isolated.length) says.push(['LEFT OUT',_CHART_PALETTE[5],`${isolated.length} ${isolated.length===1?ns+' has':np+' have'} no links: ${isolated.slice(0,5).map(n=>_rName(n.id,n.label)).join(', ')}${isolated.length>5?` and ${isolated.length-5} more`:''}.`]);
   html+=says.map(x=>_repCard(...x)).join('');
 
   html+=_strengthDonutHTML(visEdges);
@@ -13522,18 +13532,18 @@ function buildStrengthReport(){
     hubs.forEach((n,i)=>{
       const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
       const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
-      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:10px;font-size:12px;"><span style="flex:0 0 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${e(n.label)}</span><div style="flex:0 1 220px;min-width:60px;height:10px;background:var(--surf-3,#e5e7eb);border-radius:4px;overflow:hidden;"><div style="height:10px;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 160px;max-width:220px;">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
+      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:10px;font-size:12px;"><span style="flex:0 0 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</span><div style="flex:0 1 220px;min-width:60px;height:10px;background:var(--surf-3,#e5e7eb);border-radius:4px;overflow:hidden;"><div style="height:10px;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 160px;max-width:220px;">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
     });
     html+=`</div>`;
   }
   if(strong.length){
     html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${_STR_COL.strong};margin-bottom:8px;">The ${strong.length} strong connections, in full</summary>`;
-    strong.forEach(x=>{ html+=`<div class="report-row" style="color:var(--navy);font-weight:500;"><span style="color:${_STR_COL.strong};">■</span>&nbsp;${e(lab(x))}</div>`; });
+    strong.forEach(x=>{ html+=`<div class="report-row" style="color:var(--navy);font-weight:500;"><span style="color:${_STR_COL.strong};">■</span>&nbsp;${labLink(x)}</div>`; });
     html+=`</details>`;
   }
   if(weak.length){
     html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B45309;margin-bottom:8px;">The ${weak.length} weak connections, worth reviewing</summary>`;
-    weak.forEach(x=>{ html+=`<div class="report-row" style="color:var(--txt-m);"><span style="color:${_STR_COL.weak};">·</span>&nbsp;${e(lab(x))}</div>`; });
+    weak.forEach(x=>{ html+=`<div class="report-row" style="color:var(--txt-m);"><span style="color:${_STR_COL.weak};">·</span>&nbsp;${labLink(x)}</div>`; });
     html+=`</details>`;
   }
   return html;
@@ -13593,14 +13603,14 @@ function _buildVersionChangeReport(){
   const gain=[...n2.values()].filter(n=>n.type!=='centre'&&n1.has(n.id)).map(n=>[n,(d2.get(n.id)||0)-(d1.get(n.id)||0)]);
   const gainers=gain.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]), losers=gain.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]);
   const C=_CHART_PALETTE, GREEN='#16A34A', RED='#DC2626';
-  const nameList=(arr,k)=>e(arr.slice(0,k).map(n=>n.label).join(', '))+(arr.length>k?` and ${arr.length-k} more`:'');
+  const nameList=(arr,k)=>arr.slice(0,k).map(n=>_rName(n.id,n.label)).join(', ')+(arr.length>k?` and ${arr.length-k} more`:'');
   let html=`<div class="report-section"><h4>Comparing "${e(vname1)}" → "${e(vname2)}"</h4>`+
     _repTiles([['+'+added.length,'added',GREEN],[removed.length,'removed',RED],[changed.length,'changed',C[2]],['+'+addedEdges.length,'links added',C[0]],[removedEdges.length,'links removed',C[5]]])+`</div>`;
   const says=[];
   if(added.length) says.push(['NEW',GREEN,`${added.length} new ${added.length===1?ns:np} joined: ${nameList(added,6)}.`]);
   if(removed.length) says.push(['GONE',RED,`${removed.length} ${removed.length===1?ns+' was':np+' were'} taken out: ${nameList(removed,6)}.`]);
-  if(gainers.length) says.push(['GAINING LINKS',C[0],`${e(gainers[0][0].label)} gained the most, ${gainers[0][1]} new link${gainers[0][1]===1?'':'s'}${gainers.length>1?`, then ${e(gainers.slice(1,4).map(x=>x[0].label).join(', '))}`:''}. They are becoming more central.`]);
-  if(losers.length) says.push(['LOSING LINKS',C[2],`${e(losers[0][0].label)} lost the most, ${-losers[0][1]} link${losers[0][1]===-1?'':'s'}${losers.length>1?`, then ${e(losers.slice(1,4).map(x=>x[0].label).join(', '))}`:''}. They are drifting to the edge.`]);
+  if(gainers.length) says.push(['GAINING LINKS',C[0],`${_rName(gainers[0][0].id,gainers[0][0].label)} gained the most, ${gainers[0][1]} new link${gainers[0][1]===1?'':'s'}${gainers.length>1?`, then ${gainers.slice(1,4).map(x=>_rName(x[0].id,x[0].label)).join(', ')}`:''}. They are becoming more central.`]);
+  if(losers.length) says.push(['LOSING LINKS',C[2],`${_rName(losers[0][0].id,losers[0][0].label)} lost the most, ${-losers[0][1]} link${losers[0][1]===-1?'':'s'}${losers.length>1?`, then ${losers.slice(1,4).map(x=>_rName(x[0].id,x[0].label)).join(', ')}`:''}. They are drifting to the edge.`]);
   const L1=(v1.edges||[]).length, L2=(v2.edges||[]).length;
   if(L1&&L2!==L1) says.push([L2>L1?'MORE CONNECTED':'LESS CONNECTED',L2>L1?C[1]:C[5],`Links went from ${L1} to ${L2}, ${Math.abs(Math.round(100*(L2-L1)/L1))}% ${L2>L1?'more':'fewer'}.`]);
   html+=says.map(x=>_repCard(...x)).join('');
@@ -13612,7 +13622,7 @@ function _buildVersionChangeReport(){
 
   if(added.length){
     html+=`<div class="report-section"><h4 style="color:#16A34A;">Added</h4>`;
-    added.forEach(n=>{ html+=`<div class="report-row report-pos"><span style="width:10px;height:10px;border-radius:50%;background:${n.colour||'#888'};display:inline-block;margin-right:8px;"></span>+ ${escHtml(n.label)}</div>`; });
+    added.forEach(n=>{ html+=`<div class="report-row report-pos"><span style="width:10px;height:10px;border-radius:50%;background:${n.colour||'#888'};display:inline-block;margin-right:8px;"></span>+ ${_rName(n.id,n.label)}</div>`; });
     html+=`</div>`;
   }
   if(removed.length){
@@ -13629,7 +13639,7 @@ function _buildVersionChangeReport(){
       if(old.colour!==n.colour) diffs.push(`Colour changed`);
       if(old.notes!==n.notes) diffs.push(`Notes updated`);
       html+=`<div class="report-row" style="flex-direction:column;align-items:flex-start;">
-        <span style="font-weight:600;">${escHtml(n.label)}</span>
+        <span style="font-weight:600;">${_rName(n.id,n.label)}</span>
         <span style="font-size:11px;color:var(--txt-m);">${diffs.join(' · ')}</span>
       </div>`;
     });
