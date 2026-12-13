@@ -34,27 +34,9 @@ Last updated: 9 Dec 2026. Keep this short. Update it at the end of a working ses
 - Planning/strategy lives in the "Puddle" Project in normal Claude, not here. Dev state only. No council content, no secrets.
 - Puddle is desktop only (small-screen gate), so no mobile perf worry.
 
-## Planned (not built): Saved Views
-Named snapshots of how the map is filtered and shown, so a user returns to a slice in one click ("health and housing", "our partners", a focused node). Build on existing filter/focus/display state; no new analysis.
-
-A view captures (all state already exists): search text + the multi-select filters (cat/area/tag/member/conn-type via msSelected), CONN_MIN/MAX, DATE_FROM/DATE_TO; MAP_FOCUS (and Focus mode); COLOUR_BY, SIZE_BY, LABEL_THIN, SIMPLE_MODE, theme; optional camera (zoom, panX, panY).
-
-Storage: a `savedViews=[]` array, serialised in snap() + restored in restoreSnap(), exactly like `savedPresentations` (same pattern, same place). Each view: `{id, name, createdAt, filters:{...}, display:{...}, focus, camera?}`. So views ride inside the map and are shared with the team by default (personal views would need separate storage — defer).
-
-Apply a view = set those globals from the saved object, then applyFilters()/draw() (reuse clearSearch + applyFilters paths). Save current = read the same globals into a view object.
-
-UI: mirror the saved-presentations modal/dropdown (openSavedPresentations is the template). A "Views" control near Search/filter: list of views (click to apply), Save current view, rename, delete. Optional "set as default view" that applies on map open.
-
-Edge cases: a view's filter may reference a deleted category/tag/node or a focus node that's gone — apply what still exists, ignore the rest, don't error (filters already tolerate this). Applying a view is not a map-data change, so it should not markUnsaved for the content, but saving/renaming/deleting a view does (it changes the stored list).
-
-Effort: small-to-medium. The state and the save/restore pattern already exist; most of the work is the capture/apply helpers and a modest UI.
-
-Open decisions for Jaime: (1) include camera framing in a view, or filters/focus/display only? (2) allow a default view that opens with the map? (3) team-shared views only to start, or personal too?
-
-### Saved Views — refinement (seed + edit model)
-A view's membership is a rule PLUS manual edits, not one or the other. Store: the rule (filter/focus), an explicit `added` set and a `removed` set. On apply: nodes = rule result, plus `added`, minus `removed`. So a user seeds a selection fast (filter or lasso), then clicks individual nodes in/out to fine-tune, including unconnected nodes or a single branch.
-- Two behaviours to offer: "live" (rule keeps pulling in new matching nodes as the map grows, minus removed) — the default; and "freeze" (flatten to the exact node set at save time, won't change) — for pinned/funder reports.
-- Editing the selection by clicking in/out depends on the lasso + multi-select tools (Codex backlog). Rule-only views can ship before that; seed+edit comes once selection tools exist.
+## Done: Saved Views
+Named snapshots of filters + display + (optionally) a hand-picked node set, so a user returns to a slice in one click. Search text, every filter (cat/area/tag/member/conn-type), connection min/max, date range, colour-by, size-by, and — if nodes are selected when you save — that exact set. `saveCurrentView()` / `applySavedView(id)` / `renameSavedView` / `deleteSavedView`, stored in `savedViews[]`, serialised in snap(). UI is a "Saved views" box in the Search & filter panel: Save current view, then a list to click, rename or delete. Applying a hand-picked view isolates to just those nodes and scopes the figures to them; a filter-only view re-applies the filters and fits the map. Confirmed still working 13 Dec.
+Not done: camera framing (zoom/pan) is not captured; no "default view on open"; views are shared with the whole map, no personal-only option; the seed+edit model (click individual nodes in/out of a saved view after applying it) is not wired up — applying overwrites the current selection rather than letting you adjust it.
 
 ## Done: lasso / multi-select (add + subtract)
 Select mode (toolbar button): draw a lasso to add nodes, Alt-drag to remove, click a node to toggle, drag a selected node to move the whole group, Esc or Clear to deselect. Selection is transient (not saved in the map). State: selectedIds/marquee/selDrag globals, handled in the canvas mousedown/move/up; rings + box drawn in draw(); a floating "N selected" bar.
