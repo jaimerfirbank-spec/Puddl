@@ -3,6 +3,7 @@
 Last updated: 13 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Recently done
+- 13 Dec: how many names show on a busy map is now a slider (Map Editor > Map), instead of just an on/off toggle for thinning. Saves with the map, works on shared links too.
 - 13 Dec: Map Editor panel tidied up — the long explanatory paragraphs under each setting are cut to one short line (or gone where the control already said it), all text shrunk and made consistent, and the three "large map" dropdowns (contrast, size, drawing) are now small button rows instead, matching the style already used elsewhere in the panel.
 - 13 Dec: CLAUDE.md (the developer reference doc) rewritten — it pointed developers to specific line numbers in the code, which went stale fast as the file grew. Now points to names instead, checked against the real code.
 - 13 Dec: flow's on/off state now saves with the map, same as its speed already did. A shared map link opens showing flow exactly as it was left — on or off — instead of always opening with it off.

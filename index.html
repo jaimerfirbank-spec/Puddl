@@ -2837,6 +2837,7 @@ function selectConnColour(col){
           <p class="me-p">Room auto-arrange leaves between items. Applies next time you auto-arrange.</p>
           <label class="me-slider-label">Spread out <span id="settings-node-spacing-val" class="me-val">76</span> <input type="range" id="settings-node-spacing" min="50" max="150" step="2" oninput="setNodeSpacing(this.value)" class="me-range" style="max-width:none;"></label>
           <label class="me-check" style="margin-top:8px;"><input type="checkbox" id="settings-label-thin" checked onchange="setLabelThin(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Thin out names on a busy map</label>
+          <label class="me-slider-label" style="margin-top:8px;">How many names show <span id="settings-label-density-val" class="me-val">Default</span> <input type="range" id="settings-label-density" min="1" max="5" step="1" value="3" oninput="setLabelDensity(this.value)" class="me-range" style="max-width:none;"></label>
         </div>
         <div class="me-sec">
           <h4 class="me-h">Background image</h4>
@@ -3191,11 +3192,25 @@ let _degCache=null;             // node id -> connection count, rebuilt each fra
 let showNodeLabels=true;
 // Names thinned to what fits: the most important items keep their name, the rest appear as you zoom in.
 let LABEL_THIN=true;
+// How many names a busy map shows before thinning kicks in. 1-5, 3 is the original amount;
+// below multiplies the screen-area cap down (fewer names), above multiplies it up (more).
+let LABEL_DENSITY=3;
+const LABEL_DENSITY_MULT=[0.5,0.75,1,1.5,2];
 let _labelSet=null;             // ids whose name is drawn this frame; null means all of them
 let _labelOrder=null, _labelOrderKey='';
 function setLabelThin(v){
   LABEL_THIN=!!v; const c=document.getElementById('settings-label-thin'); if(c) c.checked=LABEL_THIN;
   draw(); saveState(); markUnsaved();
+}
+function setLabelDensity(v){
+  const i=Math.round(Number(v));
+  LABEL_DENSITY=(i>=1&&i<=5)?i:3;
+  syncLabelDensityControl();
+  draw(); settleSave();
+}
+function syncLabelDensityControl(){
+  const sl=document.getElementById('settings-label-density'); if(sl) sl.value=LABEL_DENSITY;
+  const lbl=document.getElementById('settings-label-density-val'); if(lbl) lbl.textContent=['Fewest','Fewer','Default','More','Most'][LABEL_DENSITY-1];
 }
 // A node with no name has nothing to draw. Without this it still got an empty white box under it, and lines that ran towards it
 // stopped at that box, so their arrowheads were cut off short of the node.
@@ -3236,7 +3251,7 @@ function _computeLabelSet(vb,hasHL){
   const onItem=(B,id)=>{ for(const k of cellsOf(B)){ const l=ngrid.get(k); if(l) for(const o of l) if(o.id!==id&&B.x0<o.x1&&B.x1>o.x0&&B.y0<o.y1&&B.y1>o.y0) return true; } return false; };
   const forced=(hasHL&&highlightIds.size<=60)?highlightIds:null;
   // No more names than the screen can carry comfortably; the first few by importance always get one
-  const cap=Math.max(12,Math.floor(W*H/(190*190))); let kept=0, rank=0;
+  const cap=Math.max(12,Math.floor(W*H/(190*190)*(LABEL_DENSITY_MULT[LABEL_DENSITY-1]||1))); let kept=0, rank=0;
   const consider=(n,force)=>{
     if(!_hasName(n)) return;
     if(_dateHidden.size&&_dateHidden.has(n.id)) return;
@@ -3799,7 +3814,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,flowOn:flowAnim,titleScale:TITLE_SCALE,nodeScale:NODE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,flowOn:flowAnim,titleScale:TITLE_SCALE,nodeScale:NODE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,labelDensity:LABEL_DENSITY,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -3927,6 +3942,7 @@ function restoreSnap(s,keepVersions){
   NODE_LABEL_OVERFLOW=d.nodeLabelOverflow===true;
   DEFAULT_NODE_SHAPE=['circle','square','rectangle','diamond','triangle','hexagon','pill','star','none'].includes(d.defaultNodeShape)?d.defaultNodeShape:'circle';
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
+  { const i=Math.round(Number(d.labelDensity)); LABEL_DENSITY=(i>=1&&i<=5)?i:3; syncLabelDensityControl(); }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
   { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===String(d.flowSpeed));
@@ -18118,6 +18134,7 @@ function renderCustomizePanel(){
   syncTitleScaleControl();
   syncNodeScaleControl();
   syncFlowSpeedControl();
+  syncLabelDensityControl();
   syncNodeStyleButtons();
   syncSizeByConnButtons();
 }
