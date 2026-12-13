@@ -116,3 +116,4 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **View remembers position:** zoom and pan in on a map, save a view, move elsewhere, apply the view — it glides back to the same zoom and position (unless it's a hand-picked view, which isolates to its nodes instead).
 - [ ] **Deleting a view:** small styled warning, not the browser's confirm box, Delete shown in red.
 - [ ] **Naming a view:** Chrome no longer offers to save it as a password, and no email autofill suggestion appears in the box.
+- [ ] **Report on this** (right-click an item): tiles, plain-words card, notes, connections list all correct; clicking a connection jumps to it on the map. Try on an item hidden by a filter — it should say so and still show figures from the whole map.

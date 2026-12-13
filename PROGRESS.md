@@ -3,7 +3,7 @@
 Last updated: 9 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Now / next
-- **`claude/flow-animation` is 158 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
+- **`claude/flow-animation` is 160 commits ahead of main. Test it and merge it before starting anything else.** Most of it has still not been tried on a real map.
 - On the branch: flow animation + a 1-5 speed slider; circle/oblong/swirl layouts, hub spacing, multi-arc fans, auto node-sizing; node size and title size sliders; Saved Views (seed-and-edit); Select mode (lasso, Grow, In filter, Isolate); hand-drawn shaded areas; the Ripple panel with per-row route tracing; plain-words polarity; multi-delete and in-place confirms in Your maps.
 - Phase 1b / next: persistent flow in the shared viewer (the toggle is stripped from the viewer, so flow is effectively off there — the speed now travels with the map, the on/off state does not). Then node pulse on hover.
 
@@ -115,8 +115,11 @@ Research (Kumu, other tools) said people want: who matters most, who bridges gro
 Not yet seen on screen: the cards that need groups ("links different groups", "no link between groups").
 Strength report, Change report and print/PDF were redone after this (see Recently done). Every summary type is now redesigned (argument maps are dropped from scope). Not yet seen in a real print preview or PDF, or the Export image button.
 
+## Done: one-page profile for any item
+Right-click an item → "Report on this" opens a small modal: coloured tiles (connections, how many are cut off if it's removed, its group), a plain-words card (holds the map together / not a single point of failure / not connected), its notes, then every connection ranked strong to weak. Click a connection to close the profile and jump straight to that item on the map (reuses focusOnNode, so it shows the usual "Showing N of M" bar). Works off the whole map, not just the current filter — if the item is hidden by a filter it says so, so the figures are never short because of that. `ctxOpenProfile()` / `openNodeProfile(id)` / `buildNodeProfileHTML(id)`. Not emitted to the shared viewer (editing-only).
+
 ## Planned (not built): reports, next ideas
-Agreed in principle, in this order: a one-page profile for any one item (right-click an item: its links, groups, notes, what is lost if it goes); click a name in a report to find it on the map; shortest route between two people (pick both by typing, chain lights up on the map). All start from a search box so they work at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
+Agreed in principle, next two: click a name in a report to find it on the map; shortest route between two people (pick both by typing, chain lights up on the map). Both start from a search box so they work at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.
