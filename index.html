@@ -7797,6 +7797,20 @@ function _insNext(adj,set){
   set.forEach(u=>(adj.get(u)||[]).forEach(v=>{ if(!set.has(v)) out.add(v); }));
   return out;
 }
+function _shortestPath(adj,a,b){
+  if(a===b) return [a];
+  const seen=new Map([[a,null]]), q=[a];
+  while(q.length){
+    const u=q.shift();
+    for(const v of (adj.get(u)||[])){
+      if(seen.has(v)) continue;
+      seen.set(v,u);
+      if(v===b){ const path=[v]; let x=v; while(seen.get(x)!==null){ x=seen.get(x); path.unshift(x); } return path; }
+      q.push(v);
+    }
+  }
+  return null;
+}
 function _focusFor(kind,ref,Gin){
   const G=Gin||_insGraph(), adj=G.adj;
   const lab=id=>{ const n=G.nById.get(id); return n?n.label:String(id); };
@@ -13328,6 +13342,44 @@ function buildSummaryReport(){
   return html;
 }
 
+let _routeSel={a:null,b:null};
+function _routePick(which,q){
+  const out=document.getElementById('route-'+which+'-out'); if(!out) return;
+  _routeSel[which]=null;
+  document.getElementById('route-result').innerHTML='';
+  const vis=getVisibleNodes(), qq=String(q||'').trim().toLowerCase();
+  if(!qq){ out.innerHTML=''; return; }
+  const hits=vis.filter(n=>String(n.label).toLowerCase().includes(qq)).sort((a,b)=>(String(a.label).toLowerCase().startsWith(qq)?0:1)-(String(b.label).toLowerCase().startsWith(qq)?0:1)||String(a.label).localeCompare(String(b.label))).slice(0,6);
+  if(!hits.length){ out.innerHTML='<div style="font-size:11px;color:var(--txt-m);padding:4px 0;">No match.</div>'; return; }
+  out.innerHTML=hits.map(n=>`<button class="btn" style="font-size:11px;padding:2px 8px;margin:2px 4px 2px 0;" onclick="_routeChoose('${which}',${n.id})">${escHtml(n.label)}</button>`).join('');
+}
+function _routeChoose(which,id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  _routeSel[which]=id;
+  document.getElementById('route-'+which+'-in').value=n.label;
+  document.getElementById('route-'+which+'-out').innerHTML='';
+  if(_routeSel.a!==null&&_routeSel.b!==null) _routeFind();
+}
+function _routeFind(){
+  const res=document.getElementById('route-result'); if(!res) return;
+  const a=_routeSel.a,b=_routeSel.b;
+  if(a===null||b===null) return;
+  if(a===b){ res.innerHTML='<div style="font-size:12px;color:var(--txt-m);">Pick two different people.</div>'; return; }
+  const G=_insGraph(getVisibleNodes()), path=_shortestPath(G.adj,a,b);
+  if(!path){ res.innerHTML='<div style="font-size:12px;color:var(--txt-m);">No route between them: they are in separate, unconnected parts of the map.</div>'; return; }
+  const names=path.map(id=>{ const n=nodes.find(x=>x.id===id); return n?n.label:'?'; });
+  res.innerHTML=`<div style="font-size:12px;color:var(--ink);background:var(--surf-2);border-radius:var(--radius);padding:8px 10px;">${path.length-1} step${path.length-1===1?'':'s'}: ${escHtml(names.join(' → '))}</div><button class="btn" style="margin-top:6px;font-size:11px;padding:4px 10px;" onclick="_routeShow()">Show on the map</button>`;
+  _routeLast=path;
+}
+let _routeLast=null;
+function _routeShow(){
+  if(!_routeLast) return;
+  const pairs=new Set();
+  for(let i=0;i+1<_routeLast.length;i++) pairs.add(_pk(_routeLast[i],_routeLast[i+1]));
+  const f={key:'route:'+_routeLast.join('>'),label:_routeLast.map(id=>{ const n=nodes.find(x=>x.id===id); return n?n.label:'?'; }).join(' → '),ids:new Set(_routeLast),pairs};
+  _applyFocus(f);
+  closeReport();
+}
 function _connLookup(q){
   const out=document.getElementById('conn-lookup-out'); if(!out) return;
   const e=escHtml, vis=getVisibleNodes(), qq=String(q||'').trim().toLowerCase();
@@ -13423,6 +13475,15 @@ function buildConnectionsReport(noGrid){
   h+=sec('Gaps','What is missing or left out.',gp||card('NO GAPS',_CHART_PALETTE[1],'Everything is connected and nothing is left on its own.'));
   // Look-up
   h+=sec('Look someone up','Type a name to see everything linked to it.',`<input id="conn-lookup-in" type="text" placeholder="Start typing a name" oninput="_connLookup(this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:13px;background:var(--surf);color:var(--ink);"><div id="conn-lookup-out"></div>`);
+  // Shortest route between two people
+  h+=sec('Shortest route between two','Type both names to see the chain between them light up on the map.',`
+    <input id="route-a-in" type="text" placeholder="First name" autocomplete="off" oninput="_routePick('a',this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);margin-bottom:6px;">
+    <div id="route-a-out"></div>
+    <input id="route-b-in" type="text" placeholder="Second name" autocomplete="off" oninput="_routePick('b',this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);margin:6px 0;">
+    <div id="route-b-out"></div>
+    <div id="route-result" style="margin-top:8px;"></div>
+  `);
+
   // Groups
   if(F.grp&&F.grp.k>=2) h+=_groupGridHTML(F);
   // Full grid, small maps only

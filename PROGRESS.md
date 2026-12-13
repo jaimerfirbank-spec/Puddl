@@ -121,8 +121,11 @@ Right-click an item → "Report on this" opens a small modal: coloured tiles (co
 ## Done: click a name in a report to find it on the map
 Any name shown in the Connections, Strength or Change report tabs (key players, bridges, left-out lists, who's held tightest, added/changed, gainers/losers) is clickable: it closes the report and jumps straight to that item on the map. Only names that still exist on the current map are made clickable (a removed item, or one from an old saved version, stays plain text). `_rName(id,label)` / `_reportGoto(id)`.
 
+## Done: shortest route between two people
+In the Connections tab: type two names, pick each from the matching suggestions, and it works out the shortest chain between them (even if they're not directly linked) and shows the number of steps. "Show on the map" closes the report and lights up that exact chain in red, the same lighting-up the Insights panel already uses elsewhere. Says plainly if the two are in separate, unconnected parts of the map. `_shortestPath(adj,a,b)` / `_routeFind()` / `_routeShow()`.
+
 ## Planned (not built): reports, next ideas
-Agreed in principle, next: shortest route between two people (pick both by typing, chain lights up on the map), starting from a search box so it works at 300+ items. Later: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
+Agreed in principle: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
 - Branch tidy-up: ~70 claude/ and codex/ branches. `ccr-96a2b833-y73ecq` is superseded flow work on a stale base — delete it.

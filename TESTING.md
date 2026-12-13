@@ -118,3 +118,4 @@ Tick as you go. Anything that fails, note what you did and what happened.
 - [ ] **Naming a view:** Chrome no longer offers to save it as a password, and no email autofill suggestion appears in the box.
 - [ ] **Report on this** (right-click an item): tiles, plain-words card, notes, connections list all correct; clicking a connection jumps to it on the map. Try on an item hidden by a filter — it should say so and still show figures from the whole map.
 - [ ] **Click a name in a report** (Connections/Strength/Change tabs): closes the report, jumps to that item on the map. Try it in the Change tab on a removed item — the name should NOT be clickable.
+- [ ] **Shortest route** (Connections tab): pick two people, see the step count and full chain; Show on the map lights up that exact chain and closes the report. Try two people with no path between them — should say so plainly.
