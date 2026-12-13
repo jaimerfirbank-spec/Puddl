@@ -31,7 +31,9 @@ Only `main` remains; every other branch and the four stale PRs are gone (see Rec
 - Deterministic insights stay as-is. Add one API call: computed insights + node labels + sector -> plain-English interpretation. No agent. Hand-written sector lenses (NHS, child services, education). Anonymise mode before any NHS/child-services outreach. Photo-to-map (#13) and Puddle Lens (#16) remain unfinished drafts.
 
 ## Open questions
-1. Niche per account or per map?  2. SaaS users, consultancy clients, or both?  3. AI insights paid-only?  4. Final name: Puddl or Puddle?  5. Selling to councils while employed at one — check terms.
+1. Niche per account or per map?  2. SaaS users, consultancy clients, or both?  3. AI insights paid-only?  4. Selling to councils while employed at one — check terms.
+
+Decided: final name is **Puddle** (not Puddl).
 
 ## Notes
 - Planning/strategy lives in the "Puddle" Project in normal Claude, not here. Dev state only. No council content, no secrets.
