@@ -3,6 +3,7 @@
 Last updated: 13 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Recently done
+- 13 Dec: biggest movers chart added to the report (Key charts) — who gained the most connections from the first dated month to the last, across the map's whole history, not just the latest two saved versions.
 - 13 Dec: growth-over-time chart added to the report (Key charts), next to the connections-over-time one that already existed — shows how many items were on the map at the end of each month. Needs items to carry dates, same as the other over-time charts.
 - 13 Dec: how many names show on a busy map is now a slider (Map Editor > Map), instead of just an on/off toggle for thinning. Saves with the map, works on shared links too.
 - 13 Dec: Map Editor panel tidied up — the long explanatory paragraphs under each setting are cut to one short line (or gone where the control already said it), all text shrunk and made consistent, and the three "large map" dropdowns (contrast, size, drawing) are now small button rows instead, matching the style already used elsewhere in the panel.
@@ -126,7 +127,7 @@ Any name shown in the Connections, Strength or Change report tabs (key players, 
 In the Connections tab: type two names, pick each from the matching suggestions, and it works out the shortest chain between them (even if they're not directly linked) and shows the number of steps. "Show on the map" closes the report and lights up that exact chain in red, the same lighting-up the Insights panel already uses elsewhere. Says plainly if the two are in separate, unconnected parts of the map. `_shortestPath(adj,a,b)` / `_routeFind()` / `_routeShow()`.
 
 ## Planned (not built): reports, next ideas
-Agreed in principle: biggest movers over the whole period, compare any two saved versions, strongest and weakest groups. (Timeline chart of growth: done 13 Dec.)
+Agreed in principle: compare any two saved versions, strongest and weakest groups. (Timeline chart of growth and biggest movers: done 13 Dec.)
 
 ## Still outstanding
 - Photo-to-map and Puddle Lens: both parked indefinitely, no open PR now (was #13/#16, closed 13 Dec as stale). Pick back up only if this becomes a priority again.

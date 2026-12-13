@@ -5793,6 +5793,20 @@ function _reportChartsHTML(I,F){
     const dts=F.series.map(r=>r.d), S=F.series;
     const growTips=S.map((r,i)=>{ const dn=i?r.n-S[i-1].n:null; return [`End of ${_monthLabel(r.d)}`,`${noun(r.n)} on the map`,dn===null?'The first month on the map':(dn>0?`${dn} joined since ${_monthLabel(S[i-1].d)}`:dn<0?`${-dn} fewer than ${_monthLabel(S[i-1].d)}`:`No change since ${_monthLabel(S[i-1].d)}`)]; });
     cards.push(card('Growth over time',`How many ${np} at the end of each month`,_svgColumns(S.map(r=>r.n),dts,'#059669',false,growTips)));
+    { // Biggest movers: who gained or lost the most connections across the whole dated period
+      const only=_selectionActive()?new Set(nodes.filter(n=>highlightIds.has(n.id)).map(n=>n.id)):null;
+      const first=S[0], last=S[S.length-1];
+      if(first.d!==last.d){
+        const S0=_snapAt(first.d,only), S1=_snapAt(last.d,only);
+        const movers=S1.ppl.filter(n=>S0.adj.has(n.id)).map(n=>{
+          const d0=S0.adj.get(n.id).size, d1=(S1.adj.get(n.id)||new Set()).size;
+          return [n,d1-d0,d0,d1];
+        }).filter(x=>x[1]!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,8);
+        if(movers.length) cards.push(card('Biggest movers',`Change in connections, ${_monthLabel(first.d)} to ${_monthLabel(last.d)}`,
+          _barRows(movers.map(([n,delta,d0,d1])=>({label:n.label,value:Math.abs(delta),colour:delta>0?'#16A34A':'#DC2626',
+            tip:[n.label,`${delta>0?'Gained':'Lost'} ${Math.abs(delta)} connection${Math.abs(delta)===1?'':'s'}`,`${d0} in ${_monthLabel(first.d)} → ${d1} in ${_monthLabel(last.d)}`]})))));
+      }
+    }
     const linkTips=S.map((r,i)=>{ const dl=i?r.links-S[i-1].links:null; return [`End of ${_monthLabel(r.d)}`,`${r.links} connection${r.links===1?'':'s'} between ${noun(r.n)}`,dl===null?'The first month on the map':(dl>0?`${dl} added since ${_monthLabel(S[i-1].d)}`:dl<0?`${-dl} fewer than ${_monthLabel(S[i-1].d)}`:`No change since ${_monthLabel(S[i-1].d)}`)]; });
     cards.push(card('Connections over time','Total on the map at the end of each month',_svgColumns(S.map(r=>r.links),dts,'#2563EB',false,linkTips)));
     if(Math.max(...S.map(r=>r.iso))>0){
