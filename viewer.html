@@ -6645,7 +6645,7 @@ function buildConnectionsReport(noGrid){
   cut.forEach(b=>{ br+=card('HOLDS THE MAP TOGETHER',_CHART_PALETTE[2],`${_rName(b.node.id,b.node.label)} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If ${e(b.node.label)} goes, ${b.cutOff===1?'that one is':'those are'} cut off from the rest. Worth a second route in.`); });
   if(F.grp&&F.grp.k>=2&&F.G){
     const reach=[];
-    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on) gs.add(F.grp.of(on)); }); gs.add(F.grp.of(n)); if(gs.size>=3) reach.push({n,gs:[...gs]}); });
+    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on){ const g=F.grp.of(on); if(g) gs.add(g); } }); const ng=F.grp.of(n); if(ng) gs.add(ng); if(gs.size>=3) reach.push({n,gs:[...gs]}); });
     reach.sort((a,b)=>b.gs.length-a.gs.length||String(a.n.label).localeCompare(String(b.n.label)));
     reach.slice(0,5).forEach((x,i)=>{ br+=card('LINKS DIFFERENT '+gpl.toUpperCase(),_CHART_PALETTE[3],`${_rName(x.n.id,x.n.label)} reaches ${x.gs.length} ${gpl}: ${e(x.gs.slice(0,5).join(', '))}${x.gs.length>5?' and more':''}. What passes between them tends to go through ${e(x.n.label)}, so ${e(x.n.label)} is a good person to ask, and a risk if they leave.`); });
   }
