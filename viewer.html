@@ -7557,8 +7557,12 @@ function rippleRouteHtml(id){
       `<div style="font-size:10px;color:var(--ink-h);margin-top:3px;">${verdict(r.net)}${count}</div></div>`;
   }).join('');
   const more=routes.length>1?`<div style="font-size:10px;color:var(--ink-h);margin-bottom:5px;">${routes.length} routes reach this.</div>`:'';
-  const back=!!(KNOCK&&KNOCK.centred===id);
+  const back=_knockLandedHere(id);
   return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" title="${back?'Put the map back where it was':'Move the map so this one is in the middle'}" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid ${back?'var(--ink-h)':'var(--bdr-m)'};border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">${back?'Put the map back':'Centre on this'}</button>`);
+}
+function _knockLandedHere(id){
+  return !!(KNOCK&&KNOCK.centred===id&&KNOCK.landed
+    &&Math.abs(panX-KNOCK.landed.panX)<1&&Math.abs(panY-KNOCK.landed.panY)<1&&Math.abs(zoom-KNOCK.landed.zoom)<0.001);
 }
 let _sameHelpOpen=false, _oppHelpOpen=false;
 function toggleSameHelp(){ _sameHelpOpen=!_sameHelpOpen; renderRipplePane(); }
@@ -7654,8 +7658,7 @@ function _glideTo(px,py,pz,ms){
 function rippleGoTo(id){
   const n=nodes.find(x=>x.id===id); if(!n||!KNOCK) return;
   // If the map has been moved by hand since, "put the map back" would be a surprise.
-  const put=KNOCK.landed&&Math.abs(panX-KNOCK.landed.panX)<1&&Math.abs(panY-KNOCK.landed.panY)<1&&Math.abs(zoom-KNOCK.landed.zoom)<0.001;
-  if(KNOCK.centred===id&&KNOCK.wasView&&put){
+  if(KNOCK.centred===id&&KNOCK.wasView&&_knockLandedHere(id)){
     const v=KNOCK.wasView; KNOCK.centred=null; KNOCK.wasView=null; KNOCK.landed=null;
     _glideTo(v.panX,v.panY,v.zoom); renderRipplePane(); return;
   }
