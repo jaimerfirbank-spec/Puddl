@@ -708,6 +708,8 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   border:1px solid var(--bdr);
 }
 .report-node-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.rep-name{cursor:pointer;}
+.rep-name:hover{text-decoration:underline;color:var(--navy);}
 .report-stat{
   display:inline-flex;align-items:center;gap:6px;
   background:var(--teal-l);color:#085041;
@@ -1030,7 +1032,10 @@ body.share-mode #present-exit{display:none !important;}
     position:absolute;top:0;left:0;width:100%;height:auto;
     display:block !important;background:#fff;
   }
-  #print-area .pr-sec{page-break-inside:avoid;}
+  #print-area,#print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #print-area .pr-sec,#print-area .report-row,#print-area .report-section,#print-area details,#print-area svg{page-break-inside:avoid;break-inside:avoid;}
+  #print-area #pr-foot{position:fixed;left:0;right:0;bottom:0;font-size:9px;color:#888;border-top:1px solid #ddd;padding-top:3px;background:#fff;display:flex;justify-content:space-between;}
+  #print-area{padding-bottom:10mm;}
 }
 #print-area{display:none;}
 
@@ -1100,11 +1105,11 @@ body.share-mode #present-exit{display:none !important;}
 }
 #connectivity-score .score-val{font-weight:700;color:var(--navy);}
 #project-name-input:focus{border-color:#18181b !important;}
-#node-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
-#node-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
-#node-ctx-menu button:hover{background:var(--surf-3);}
-#node-ctx-menu button.ctx-danger{color:#E8736A;}
-#node-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
+#node-ctx-menu,#region-ctx-menu{position:fixed;z-index:800;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:4px;min-width:186px;display:none;font-family:'DM Sans',sans-serif;}
+#node-ctx-menu button,#region-ctx-menu button{width:100%;text-align:left;padding:7px 11px;font-size:12px;border:none;background:none;border-radius:var(--radius);display:flex;align-items:center;gap:9px;color:var(--ink);cursor:pointer;font-family:inherit;}
+#node-ctx-menu button:hover,#region-ctx-menu button:hover{background:var(--surf-3);}
+#node-ctx-menu button.ctx-danger,#region-ctx-menu button.ctx-danger{color:#E8736A;}
+#node-ctx-menu .ctx-sep,#region-ctx-menu .ctx-sep{height:1px;background:var(--bdr);margin:3px 4px;}
 #icon-picker{position:fixed;z-index:900;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:10px 10px 8px;display:none;font-family:'DM Sans',sans-serif;width:228px;}
 #icon-picker-title{font-size:10.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
 #icon-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
@@ -1227,6 +1232,8 @@ body.share-mode #present-exit{display:none !important;}
   </div>
   <div id="search-panel" style="display:none;position:absolute;z-index:20;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:14px 16px;width:300px;max-height:calc(100vh - 190px - var(--demo-banner-offset, 0px));overflow-y:auto;overscroll-behavior:contain;font-family:'DM Sans',sans-serif;">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:10px;">Filter &amp; Search</div>
+    <!-- Saved views: named filter/display snapshots -->
+    <div id="saved-views-box" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
       <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
@@ -1307,7 +1314,6 @@ body.share-mode #present-exit{display:none !important;}
     </div>
   </div>
 
-  <div id="knock-banner" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:16;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:var(--shadow-lg);padding:7px 12px;font-size:12px;color:var(--ink);max-width:min(660px,calc(100% - 240px));line-height:1.35;"></div>
   <div id="timeline-year" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:44px;font-weight:800;letter-spacing:-0.02em;color:var(--ink);opacity:0.16;pointer-events:none;z-index:5;font-variant-numeric:tabular-nums;"></div>
   <div id="timeline-bar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:32px;z-index:15;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:9px;box-shadow:var(--shadow-lg);padding:3px 10px;width:min(640px,calc(100% - 200px));">
     <button id="timeline-play" onclick="timelinePlay()" title="Play the map changing over time" style="width:24px;height:20px;padding:0;font-size:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;line-height:1;">▶</button>
@@ -1325,6 +1331,7 @@ body.share-mode #present-exit{display:none !important;}
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.35"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2.55" stroke-linecap="round"/><circle cx="12" cy="16" r="1.35" fill="currentColor"/></svg>
     </button>
     <button onclick="toggleNodeLabels()" id="btn-labels-toggle" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
+    
     <button onclick="toggleFullscreen()" id="btn-fullscreen" title="Full screen" style="width:40px;height:40px;padding:0;">
       <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg id="icon-fs-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1341,6 +1348,14 @@ body.share-mode #present-exit{display:none !important;}
   </div>
 
   <!-- Map info bar -->
+  <div id="sel-bar" style="display:none;position:absolute;bottom:100px;left:50%;transform:translateX(-50%);align-items:center;gap:8px;padding:7px 9px 7px 14px;background:var(--ink);color:var(--surf);border-radius:999px;box-shadow:var(--shadow-lg);z-index:30;font-family:'DM Sans',sans-serif;font-size:12px;white-space:nowrap;">
+    <span id="sel-bar-count" style="margin-right:2px;">No nodes selected</span>
+    
+    
+    
+    
+    
+  </div>
   <div id="map-info-bar" style="position:absolute;bottom:0;left:0;right:0;padding:6px 16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--txt-m);z-index:10;">
     <div style="display:flex;align-items:center;gap:12px;min-width:0;">
       <span id="map-title-display" title="Click to edit title" style="font-weight:600;color:var(--ink);cursor:pointer;border-bottom:1px dashed var(--bdr-m);letter-spacing:-0.01em;white-space:nowrap;">Puddle Map</span>
@@ -1428,9 +1443,34 @@ body.share-mode #present-exit{display:none !important;}
     </div>
     <div style="display:flex;gap:5px;width:100%;">
       
+    </div>
+    <div style="display:flex;gap:5px;width:100%;">
+      
       
     </div>
     
+  </div>
+
+  <!-- ── Connection control panel (shown when a plain connection's curve is clicked) ── -->
+  <div id="edge-ctrl-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:6px;min-width:150px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);align-self:stretch;padding-bottom:4px;border-bottom:1px solid var(--bdr);">Connection</div>
+    
+  </div>
+
+  <!-- ── Shaded area panel ────────────────────────────────────────────────── -->
+  <div id="region-panel" style="display:none;position:fixed;background:var(--surf);border:1.5px solid var(--bdr-m);border-radius:10px;padding:9px 10px;box-shadow:var(--shadow-lg);z-index:300;font-family:'DM Sans',sans-serif;flex-direction:column;gap:7px;width:188px;">
+    <div style="font-size:11px;font-weight:700;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--bdr);">Shaded area</div>
+    <input type="text" id="region-label-input" placeholder="Name this area" autocomplete="off" oninput="setRegionLabel(this.value)" style="width:100%;height:28px;font-size:11px;padding:0 8px;border-radius:7px;border:1.5px solid var(--bdr-m);background:var(--surf);color:var(--ink);box-sizing:border-box;">
+    <div id="region-swatches" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+    <label style="font-size:11px;color:var(--ink-m);">Shade <input type="range" id="region-opacity" min="0.04" max="0.55" step="0.01" value="0.16" oninput="setRegionOpacity(this.value)" style="width:100%;"></label>
+    <div style="display:flex;gap:5px;">
+      
+      
+    </div>
+    <div style="display:flex;gap:5px;">
+      
+      
+    </div>
   </div>
 
   <!-- ── Loop builder panel ───────────────────────────────────────────────── -->
@@ -1500,11 +1540,14 @@ let mode='move';
 let connectFrom=null;
 let loopNodes=[],loopDirection='cw',loopAddingNode=false;
 let selectedLoopId=null;
+let selectedIds=new Set();
+let marquee=null;         // {sx0,sy0,sx1,sy1,sub} while dragging a selection box
 let forceOn=false;
 let NODE_LABEL_POSITION='below'; // 'below' | 'inside'
+let TITLE_SCALE=1;               // scales every node title at once, set in the Map Editor
+let NODE_SCALE=1;                // scales every node at once, set in the Map Editor
 let NODE_LABEL_OVERFLOW=false;   // allow inside labels to extend beyond the shape
 let DEFAULT_NODE_SHAPE='circle';
-let DEFAULT_CONNECTION_DOTTED=false;
 let MAP_NOUN='';                  // '' = the default word for the map type; or 'person', 'organisation', 'service', 'item'
 let SHOW_MERGE_MARKS=true;        // the small two-circle badge on nodes that were merged on import
 let FIELD_DEFS=[];
@@ -1515,7 +1558,7 @@ let TIMELINE_ON=false;
 const _focusHidden=new Set();            // Focus view: everything further than the chosen number of steps from one item
 let FOCUS_VIEW=null;                     // {id,depth,shown} while Focus is on
 const _dateHidden=new Set();              // map's own node fields: [{id,name}] — values live in node.customFields[id]
-let SIZE_BY_CONNECTIONS=false;   // true whenever SIZE_BY is set (kept for the radius refresh logic)
+let SIZE_BY_CONNECTIONS=true;   // true whenever SIZE_BY is set (kept for the radius refresh logic)
 let SIMPLE_MODE='auto';          // 'auto' | 'on' | 'off' — fast square drawing for big maps
 const SIMPLE_THRESHOLD=600;
 const THIN_LINES_AT=300;          // from this many nodes, lines are drawn fine (widths scaled by strength)
@@ -1542,6 +1585,11 @@ let EDGE_GRADIENT=false;         // fade each plain line from one end's colour t
 let EDGE_CURVE=0.2;              // how much a connection bows, as a share of its length (Kumu-style arcs: longer lines sweep more)
 let EDGE_OPACITY=0.8;            // how solid ordinary connections are; lit-up ones are always full
 function _curveOffset(dist){ return MAP_TYPE==='argument'?0:dist*EDGE_CURVE; }
+// Every connection bows the same way around the map's centre, so the curves read
+// as one uniform swirl instead of bending toward each other, which also cuts crossings.
+let _arcCx=0,_arcCy=0;
+function _updateArcCentre(){ let sx=0,sy=0,n=nodes.length||1; for(let i=0;i<nodes.length;i++){ sx+=nodes[i].x; sy+=nodes[i].y; } _arcCx=sx/n; _arcCy=sy/n; }
+function _arcSign(a,b,e){ const mx=(a.x+b.x)/2-_arcCx, my=(a.y+b.y)/2-_arcCy; const s=((b.x-a.x)*mx+(b.y-a.y)*my)>0?-1:1; return (e&&e.curveFlip)?-s:s; }
 let EDGE_COLOUR_BY_STRENGTH=false; // when on, connections draw in their strength's colour
 function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
@@ -1589,11 +1637,19 @@ function syncStrengthLegend(){
     const sc=escHtml(dark?adaptColourForDark(st.colour):st.colour);
     return `<div class="l-row"><span style="width:30px;border-top:${bw} ${sc};display:inline-block;flex-shrink:0;"></span><span>${escHtml(st.label)}</span></div>`;
   }).join(''));
+  // Polarity is not strength: it gets its own heading, whether or not strength rows are above it.
+  const polTitle=MAP_TYPE==='stakeholder'?'Alignment':'Polarity';
+  let hasPol=false;
   if((MAP_TYPE==='systems'||MAP_TYPE==='stakeholder')&&edges.some(e=>e.polarity)){
+    hasPol=true;
     const pos=MAP_TYPE==='systems'?'Move in the same direction':'Alliance';
     const neg=MAP_TYPE==='systems'?'Move in opposite directions':'Friction';
+    if(html) html+=`<div class="l-title" style="margin-top:9px;">${polTitle}</div>`;
     html+=`<div class="l-row"><span style="width:18px;text-align:center;color:#16A34A;font-weight:800;">+</span><span>${pos}</span></div><div class="l-row"><span style="width:18px;text-align:center;color:#DC2626;font-weight:800;">−</span><span>${neg}</span></div>`;
   }
+  // with nothing but polarity in it, the section's own heading is the one that has to change
+  const ct=document.querySelector('#legend-conn-sec .l-title');
+  if(ct) ct.textContent=(hasPol&&list.length<2)?polTitle:'Connection strength';
   el.innerHTML=html;
   syncLegendVisibility();
 }
@@ -1611,7 +1667,8 @@ function syncLegendVisibility(){
   }
 }      // nodes at which 'auto' switches to simple drawing
 let _simpleNow=false;
-let SIZE_BY='';                  // '' | 'connections' | 'field:<id>'
+let SIZE_BY='auto';              // 'auto' | '' (off) | 'connections' | 'betweenness' | 'field:<id>'
+const SIZE_AUTO_MAX=200;         // 'auto' sizes by connections below this many nodes, uniform at or above
 let COLOUR_BY='';                // '' | 'connections' | 'field:<id>'
 let _degCache=null;             // node id -> connection count, rebuilt each frame
 let showNodeLabels=true;
@@ -1708,6 +1765,30 @@ const _pinColourIdx=new Map();  // loop key -> colour number
 let _pinEdgeCols=new Map(), _pinNodeCols=new Map();  // edge index / node id -> [colour numbers]
 let _loopCircle=null;           // {cx,cy,r,order:Map(id->position),n} while a loop is shown as a circle
 let CLUSTERS=[];
+let REGIONS=[], regionDraw=null, selectedRegionId=null, regionDrag=null;
+function regionOffset(r){
+  if(!r.nodeIds||!r.nodeIds.length||!Number.isFinite(r.ax)) return {dx:0,dy:0};
+  let sx=0,sy=0,k=0;
+  r.nodeIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(n){ sx+=n.x; sy+=n.y; k++; } });
+  if(!k) return {dx:0,dy:0};
+  return {dx:sx/k-r.ax, dy:sy/k-r.ay};
+}
+function regionPts(r){ const o=regionOffset(r); return r.pts.map(q=>[q[0]+o.dx,q[1]+o.dy]); }
+function _regionPath(c,pts){              // smooth the shaky outline by curving through the midpoints
+  if(!pts||pts.length<3) return;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const m0=mid(pts[pts.length-1],pts[0]);
+  c.beginPath(); c.moveTo(m0[0],m0[1]);
+  for(let i=0;i<pts.length;i++){
+    const cur=pts[i], nxt=pts[(i+1)%pts.length], m=mid(cur,nxt);
+    c.quadraticCurveTo(cur[0],cur[1],m[0],m[1]);
+  }
+  c.closePath();
+}
+function regionBounds(pts){
+  const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+}
 let CLUSTER_MIN_SIZE=3;
 function loopColourOf(idx,dark){
   const c=LOOP_COLOURS[idx%LOOP_COLOURS.length];
@@ -1734,10 +1815,76 @@ function _animateHoverFocus(){
   };
   hoverBlendFrame=requestAnimationFrame(step);
 }
+function _flowThicknessScale(lw){ return Math.max(1, Math.sqrt((lw||2)/1.8)); }
+function _flowAlong(ctx,pts,phase,colour,size,dark){
+  if(!pts||pts.length<2||!(size>0)) return;
+  const cum=[0];
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  const L=cum[cum.length-1]; if(!(L>0)) return;
+  const span=Math.max(size*3.1,16/zoom);
+  let start=phase%span; if(start<0) start+=span;
+  ctx.save();
+  ctx.fillStyle=colour;
+  ctx.strokeStyle=dark?'rgba(0,0,0,0.45)':'rgba(255,255,255,0.75)';
+  ctx.lineWidth=0.9/zoom; ctx.lineJoin='round';
+  let seg=1;
+  for(let d=start;d<L;d+=span){
+    if(d<size*0.9||d>L-size*0.9) continue;
+    while(seg<cum.length-1&&cum[seg]<d) seg++;
+    const a=pts[seg-1], b=pts[seg], segL=cum[seg]-cum[seg-1]||1;
+    const u=(d-cum[seg-1])/segL;
+    const x=a.x+(b.x-a.x)*u, y=a.y+(b.y-a.y)*u;
+    let tx=b.x-a.x, ty=b.y-a.y; const tL=Math.hypot(tx,ty)||1; tx/=tL; ty/=tL;
+    const px=-ty, py=tx;
+    ctx.beginPath();
+    ctx.moveTo(x+tx*size*0.62, y+ty*size*0.62);
+    ctx.lineTo(x-tx*size*0.42+px*size*0.46, y-ty*size*0.42+py*size*0.46);
+    ctx.lineTo(x-tx*size*0.42-px*size*0.46, y-ty*size*0.42-py*size*0.46);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function _quadPts(p0,cp,p1,n){
+  const out=[];
+  for(let i=0;i<=n;i++){ const t=i/n, m=1-t;
+    out.push({x:m*m*p0.x+2*m*t*cp.x+t*t*p1.x, y:m*m*p0.y+2*m*t*cp.y+t*t*p1.y}); }
+  return out;
+}
+function _arcPts(cx,cy,r,a0,a1,antiCW,n){
+  let sweep=a1-a0;
+  if(antiCW){ while(sweep>0) sweep-=Math.PI*2; } else { while(sweep<0) sweep+=Math.PI*2; }
+  const out=[];
+  for(let i=0;i<=n;i++){ const a=a0+sweep*(i/n); out.push({x:cx+Math.cos(a)*r, y:cy+Math.sin(a)*r}); }
+  return out;
+}
+let flowAnim=false, _flowPhase=0, _flowRaf=null, _flowLast=0;
+const FLOW_MAX_EDGES=400; // above this, flow auto-pauses so big maps stay smooth
+// Five steps, 1 the old Slow and 3 the old Normal, set on a slider in the Map Editor under Connections
+const FLOW_SPEEDS=[{name:'1',step:0.8,ms:60},{name:'2',step:1.1,ms:52},{name:'3',step:1.4,ms:45},{name:'4',step:1.9,ms:36},{name:'5',step:2.5,ms:30}];
+const FLOW_SPEED_LEGACY={Slow:0,Normal:2,Fast:3};   // maps made before the slider
+let flowSpeed=2;
+function _flowShouldRun(){
+  if(MAP_TYPE!=='systems') return false;
+  if(typeof document!=='undefined' && document.hidden) return false;
+  if(edges.length>FLOW_MAX_EDGES) return false;
+  return flowAnim;
+}
+function syncFlowBtn(){
+  const b=document.getElementById('btn-flow-toggle');
+  if(!b) return;
+  b.style.opacity=flowAnim?'1':'0.45';
+  b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
+}
+function syncFlowSpeedControl(){
+  const sl=document.getElementById('settings-flow-speed'); if(sl) sl.value=flowSpeed+1;
+  const lbl=document.getElementById('settings-flow-speed-val'); if(lbl) lbl.textContent=FLOW_SPEEDS[flowSpeed].name;
+}
 let presMapOnly=false;           // hide notes: map fills the screen, controls float
 let presentationStops=[];       // [{id,panX,panY,zoom,header,subheader,body}] — the draft being built
 let presSavedId=null;              // which saved presentation the draft being edited belongs to
 let savedPresentations=[];      // [{id,title,createdAt,stops:[...]}] — published, done drafts
+let savedViews=[];              // [{id,name,createdAt,search,filters,connMin,connMax,dateFrom,dateTo,colourBy,sizeBy}] — named filter/display snapshots
 let presentationCurrentIdx=0;
 let presentationSelectedIdx=0;
 let inPresentationMode=false;
@@ -1812,11 +1959,11 @@ function getCentreNodeSize(n){
 function nodeBaseRadius(n){
   let r = n.nodeSize==='small' ? 28 : n.nodeSize==='large' ? 60 : n.nodeSize==='xl' ? 120 : n.nodeSize==='xxl' ? 240 : 40;
   if(SIZE_BY_CONNECTIONS){ r = Math.round(r * sizeScale(n)); }
-  return Math.round(r * nodeSizeScale());
+  return Math.max(6, Math.round(r * nodeSizeScale() * NODE_SCALE));
 }
 function nodeDims(n){
-  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13}; }
-  const FS=n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11;
+  if(n.type==='centre'){ const {cw,ch}=getCentreNodeSize(n); return {w:cw, h:ch, r:null, tagText:'', FS:13*TITLE_SCALE}; }
+  const FS=(n.titleSize==='large'?16:n.titleSize==='xl'?22:n.titleSize==='xxl'?30:11)*TITLE_SCALE;
   ctx.font=`600 ${FS}px 'DM Sans',sans-serif`;
   const lw=ctx.measureText(n.label).width;
   ctx.font=`500 ${FS}px 'DM Sans',sans-serif`;
@@ -1869,6 +2016,7 @@ function edgeIndexAt(sx,sy){
   // Returns the index of the closest edge curve under the pointer.
   const wx=(sx-panX)/zoom, wy=(sy-panY)/zoom;
   const thresh=8/zoom;
+  _updateArcCentre();
   for(let i=0;i<edges.length;i++){
     const e=edges[i];
     const a=typeof e.source==='object'?e.source:nodes.find(n=>n.id===e.source);
@@ -1877,8 +2025,9 @@ function edgeIndexAt(sx,sy){
     if(_focusHidden.size&&(_focusHidden.has(a.id)||_focusHidden.has(b.id))) continue;
     const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy)||1;
     const curve=_curveOffset(dist);
-    const mx=(a.x+b.x)/2-dy/dist*curve;
-    const my=(a.y+b.y)/2+dx/dist*curve;
+    const s=_arcSign(a,b,e);
+    const mx=(a.x+b.x)/2-s*dy/dist*curve;
+    const my=(a.y+b.y)/2+s*dx/dist*curve;
     // Sample points along the quadratic bezier
     for(let t=0;t<=1;t+=0.05){
       const qx=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x;
@@ -1911,12 +2060,14 @@ function snap(includeVersions=true){
     currentMapMode,
     loops:loops||[],
     clusters:CLUSTERS||[],
+    regions:REGIONS||[],
     clusterMinSize:CLUSTER_MIN_SIZE,
     loopConnectionStyle:LOOP_CONNECTION_STYLE,
     connectionStyles:CONNECTION_STYLES,
     presentationStops:presentationStops||[],
     presSavedId:presSavedId||null,
     savedPresentations:savedPresentations||[],
+    savedViews:savedViews||[],
     presMapOnly:!!presMapOnly,
     fieldDefs:FIELD_DEFS,
     dateAsAt:DATE_ASAT,
@@ -1924,7 +2075,6 @@ function snap(includeVersions=true){
     nodeLabelPosition:NODE_LABEL_POSITION,
     nodeLabelOverflow:NODE_LABEL_OVERFLOW,
     defaultNodeShape:DEFAULT_NODE_SHAPE,
-    defaultConnectionDotted:DEFAULT_CONNECTION_DOTTED,
     showMergeMarks:SHOW_MERGE_MARKS,
     sizeByConnections:SIZE_BY==='connections',
     sizeBy:SIZE_BY,
@@ -1933,7 +2083,7 @@ function snap(includeVersions=true){
     mapType:MAP_TYPE,
     mapNoun:MAP_NOUN,
     edgeColourByStrength:EDGE_COLOUR_BY_STRENGTH,
-    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
+    edgeCurve:EDGE_CURVE,edgeOpacity:EDGE_OPACITY,arrowSize:ARROW_SIZE,edgeGradient:EDGE_GRADIENT,flowSpeed:FLOW_SPEEDS[flowSpeed].name,titleScale:TITLE_SCALE,nodeScale:NODE_SCALE,nodeSpacing:NODE_BREATHING,linkedSheet:LINKED_SHEET||null,labelThin:LABEL_THIN,
     askedInsights:ASK_REPORT_ITEMS||[],
     mapFocus:MAP_FOCUS,
     nodeContrast:NODE_CONTRAST,
@@ -1960,11 +2110,11 @@ function validateMapSnapshot(d){
     if(!e||!ids.has(e.from)||!ids.has(e.to)) throw new Error('A connection refers to a missing node.');
     if(!safeColour(e.colour)) throw new Error('Invalid connection colour.');
   }
-  for(const key of ['loops','clusters','categories','connectionStyles','presentationStops','savedPresentations','namedVersions','fieldDefs']){
+  for(const key of ['loops','clusters','categories','connectionStyles','presentationStops','savedPresentations','savedViews','namedVersions','fieldDefs']){
     if(d[key]!==undefined&&!Array.isArray(d[key])) throw new Error('Invalid map '+key+'.');
   }
   // These IDs become control IDs and handler arguments in older settings UI.
-  for(const key of ['categories','connectionStyles','fieldDefs']){
+  for(const key of ['categories','connectionStyles','fieldDefs','savedViews','clusters']){
     for(const item of d[key]||[]){
       if(!item||!/^[-\w]+$/.test(String(item.id))||item.id==null) throw new Error('Invalid settings identifier.');
       if(!safeColour(item.colour)) throw new Error('Invalid settings colour.');
@@ -2005,6 +2155,8 @@ function restoreSnap(s,keepVersions){
   if(d.currentMapMode) currentMapMode=d.currentMapMode;
   if(d.loops) loops=d.loops; else loops=[];
   CLUSTERS=Array.isArray(d.clusters)?d.clusters:[];
+  REGIONS=Array.isArray(d.regions)?d.regions:[];
+  selectedRegionId=null; regionDraw=null; regionDrag=null;
   CLUSTER_MIN_SIZE=Math.max(2,Math.min(50,Number(d.clusterMinSize)||3));
   if(d.loopConnectionStyle) LOOP_CONNECTION_STYLE={...LOOP_CONNECTION_STYLE,...d.loopConnectionStyle};
   if(d.connectionStyles&&Array.isArray(d.connectionStyles)) CONNECTION_STYLES=d.connectionStyles;
@@ -2014,6 +2166,8 @@ function restoreSnap(s,keepVersions){
   presentationStops=d.presentationStops||[];
   presSavedId=d.presSavedId||null;
   savedPresentations=Array.isArray(d.savedPresentations)?d.savedPresentations:[];
+  savedViews=Array.isArray(d.savedViews)?d.savedViews:[];
+  if(typeof renderSavedViews==='function') renderSavedViews();
   presMapOnly=!!d.presMapOnly;
   FIELD_DEFS=Array.isArray(d.fieldDefs)?d.fieldDefs:[];
   DATE_ASAT=d.dateAsAt||null; if(typeof recomputeDateHidden==='function') recomputeDateHidden();
@@ -2028,7 +2182,7 @@ function restoreSnap(s,keepVersions){
   NODE_SIZE_MODE=['auto','always','never'].includes(d.nodeSizeMode)?d.nodeSizeMode:'auto';
   NODE_RING=d.nodeRing===true;
   MAP_TYPE=MAP_TYPES.includes(d.mapType)?d.mapType:'general';
-  MAP_NOUN=['person','organisation','service','item'].includes(d.mapNoun)?d.mapNoun:'';
+  MAP_NOUN=['person','organisation','group','service','project','place','team','partner','factor','stakeholder','item'].includes(d.mapNoun)?d.mapNoun:'';
   { const _mn=document.getElementById('settings-map-noun'); if(_mn) _mn.value=MAP_NOUN; }
   updateHeaderMapType();
   if(MAP_TYPE==='argument'){
@@ -2040,10 +2194,14 @@ function restoreSnap(s,keepVersions){
   LINKED_SHEET=d.linkedSheet||null;
   NODE_LABEL_OVERFLOW=d.nodeLabelOverflow===true;
   DEFAULT_NODE_SHAPE=['circle','square','rectangle','diamond','triangle','hexagon','pill','star','none'].includes(d.defaultNodeShape)?d.defaultNodeShape:'circle';
-  DEFAULT_CONNECTION_DOTTED=d.defaultConnectionDotted===true;
   LABEL_THIN=d.labelThin!==false; { const lt=document.getElementById('settings-label-thin'); if(lt) lt.checked=LABEL_THIN; }
   EDGE_CURVE=typeof d.edgeCurve==='number'?d.edgeCurve:0.2; EDGE_OPACITY=typeof d.edgeOpacity==='number'?d.edgeOpacity:0.8;
   ARROW_SIZE=typeof d.arrowSize==='number'&&d.arrowSize>0?d.arrowSize:1; EDGE_GRADIENT=d.edgeGradient===true;
+  { const fi=FLOW_SPEEDS.findIndex(sp=>sp.name===String(d.flowSpeed));
+    flowSpeed=fi>=0?fi:(FLOW_SPEED_LEGACY[d.flowSpeed]!==undefined?FLOW_SPEED_LEGACY[d.flowSpeed]:2);
+    syncFlowBtn(); syncFlowSpeedControl(); }
+  TITLE_SCALE=Math.max(0.6,Math.min(2.2,Number(d.titleScale)||1)); syncTitleScaleControl();
+  NODE_SCALE=Math.max(0.5,Math.min(2.2,Number(d.nodeScale)||1)); syncNodeScaleControl();
   if(typeof d.nodeSpacing==='number') NODE_BREATHING=d.nodeSpacing;
   ASK_REPORT_ITEMS=Array.isArray(d.askedInsights)?d.askedInsights:[];
   _askAnswer=null;
@@ -2240,8 +2398,19 @@ function drawSimpleNodes(hasHL,_dark){
   }
   ctx.restore(); ctx.globalAlpha=1;
 }
+function syncEdgeLookControls(){
+  const c=document.getElementById('settings-edge-curve'), o=document.getElementById('settings-edge-opacity'), sp=document.getElementById('settings-node-spacing'), sv=document.getElementById('settings-node-spacing-val');
+  if(c) c.value=EDGE_CURVE; if(o) o.value=EDGE_OPACITY; if(sp) sp.value=NODE_BREATHING; if(sv) sv.textContent=NODE_BREATHING;
+  { const ar=document.getElementById('settings-arrow-size'), gr=document.getElementById('settings-edge-gradient'); if(ar) ar.value=ARROW_SIZE; if(gr) gr.checked=EDGE_GRADIENT; }
+}
+function syncLargeMapUI(){
+  const rg=document.getElementById('settings-node-ring'); if(rg) rg.checked=NODE_RING;
+  const c=document.getElementById('settings-node-contrast'); if(c) c.value=NODE_CONTRAST;
+  const z=document.getElementById('settings-node-size'); if(z) z.value=NODE_SIZE_MODE;
+}
 function draw(){
   refreshClusterCache();
+  _updateArcCentre();
   if((_pinnedLoops.size||_insightFocus)&&_pinEdgeSig!==edges.length) refreshLoopPins();
   _lblBoxCache=new Map();
   _checkLegend();
@@ -2274,24 +2443,26 @@ function draw(){
 
   const hasHL=highlightIds.size>0;
 
-  // Shaded regions sit behind every connection and node. Attached regions
-  // follow their cluster; detached regions keep their last position.
-  CLUSTERS.forEach(c=>{
-    if(!c.region) return;
-    const bounds=clusterBounds(c);
-    if(!bounds) return;
-    const r=c.region, b=r.detached&&Number.isFinite(r.cx)?r:bounds;
+  // Hand-drawn shaded regions sit behind every connection and node, in the order drawn.
+  REGIONS.forEach(r=>{
+    const pts=regionPts(r); if(pts.length<3) return;
+    const sel=(r.id===selectedRegionId);
     ctx.save();
     ctx.globalAlpha=Math.max(0.04,Math.min(0.55,Number(r.opacity)||0.16));
     ctx.fillStyle=r.colour||'#60A5FA';
+    _regionPath(ctx,pts); ctx.fill();
+    ctx.globalAlpha=sel?0.95:0.5;
     ctx.strokeStyle=r.colour||'#60A5FA';
-    ctx.lineWidth=2/zoom;
-    ctx.beginPath();
-    if(r.shape==='round') rr(ctx,b.cx-b.rx,b.cy-b.ry,b.rx*2,b.ry*2,Math.min(32,b.rx,b.ry));
-    else ctx.ellipse(b.cx,b.cy,b.rx,b.ry,0,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    ctx.globalAlpha=0.8;
-    if(r.label){ ctx.fillStyle=_dark?'#ffffff':'#18181b'; ctx.font=`600 ${12/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(r.label,b.cx,b.cy-b.ry-6/zoom); }
+    ctx.lineWidth=(sel?3:2)/zoom; ctx.lineJoin='round';
+    if(sel) ctx.setLineDash([7/zoom,5/zoom]);
+    _regionPath(ctx,pts); ctx.stroke();
+    ctx.setLineDash([]);
+    if(r.label){
+      const b=regionBounds(pts);
+      ctx.globalAlpha=0.9; ctx.fillStyle=_dark?'#ffffff':'#18181b';
+      ctx.font=`600 ${13/zoom}px 'DM Sans',sans-serif`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText(r.label,(b.minX+b.maxX)/2,b.minY-7/zoom);
+    }
     ctx.restore();
   });
 
@@ -2378,6 +2549,8 @@ function draw(){
 
   // Build loop-edge → {cx,cy,r,n} map — uses stored geometry for locked loops (pixel-stable)
   const loopEdgeCentroid=new Map();
+  // Placed polarity-badge centres this frame, so a new one can nudge clear of any it would overlap
+  const _polBadgePts=[];
   loops.forEach(loop=>{
     const ln=loop.nodeIds.map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
     if(ln.length<2) return;
@@ -2449,8 +2622,9 @@ function draw(){
     } else if(_arc){
       mx=_arc.x; my=_arc.y;
     } else {
-      mx=(ap.x+bp.x)/2-dy/dist*curve;
-      my=(ap.y+bp.y)/2+dx/dist*curve;
+      const s=_arcSign(a,b,e);
+      mx=(ap.x+bp.x)/2-s*dy/dist*curve;
+      my=(ap.y+bp.y)/2+s*dx/dist*curve;
     }
 
     ctx.save();
@@ -2484,6 +2658,11 @@ function draw(){
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      // Flow on loop-edge arcs: arrowheads running round the loop, in the loop's colour
+      if(flowAnim && _flowShouldRun()){
+        _flowAlong(ctx,_arcPts(loopC.x,loopC.y,loopC.r,arcStartAngle,arcAdjEnd,antiCW,48),
+          _flowPhase/zoom, drawStroke, as*0.62*_flowThicknessScale(lw), _dark);
+      }
     } else {
       // Non-loop: compute connected arrow geometry so the stroke ends exactly at the arrowhead base
       const as=(10*arrowScale)*lineZoomClamp()/zoom;
@@ -2536,6 +2715,20 @@ function draw(){
         else{ctx.setLineDash([]);}
         ctx.stroke();ctx.setLineDash([]);ctx.lineCap='butt';
       }
+      // Flow: arrowheads running along the connection in its own colour, the way the arrow
+      // points. A two-way connection runs out from the middle towards both ends.
+      if(flowAnim && _flowShouldRun() && arrowOf(e)!=='none'){
+        const dir=arrowOf(e), ph=_flowPhase/zoom, msz=as*0.62*_flowThicknessScale(lw);
+        if(dir==='both'){
+          const L1x=(apS.x+mx)/2,L1y=(apS.y+my)/2,R1x=(mx+bpS.x)/2,R1y=(my+bpS.y)/2;
+          const M={x:(L1x+R1x)/2,y:(L1y+R1y)/2};
+          _flowAlong(ctx,_quadPts(M,{x:R1x,y:R1y},bpS,24),ph,drawStroke,msz,_dark);
+          _flowAlong(ctx,_quadPts(M,{x:L1x,y:L1y},apS,24),ph,drawStroke,msz,_dark);
+        } else {
+          const line=_quadPts(apS,{x:mx,y:my},bpS,32);
+          _flowAlong(ctx,dir==='backward'?line.slice().reverse():line,ph,drawStroke,msz,_dark);
+        }
+      }
       // Arrowhead at target: filled triangle — tip=bp, base=bpS, no translate/rotate needed
       if(headT){
         ctx.beginPath();
@@ -2568,9 +2761,19 @@ function draw(){
         ctx.save();
         ctx.globalAlpha=knockEdgeAlpha(i,isSecondaryEdge?0.30:1);
         if(e.polarity){
-          const bx=mx+(bpS.x-mx)*0.62, by=my+(bpS.y-my)*0.62;
+          let bx=mx+(bpS.x-mx)*0.62, by=my+(bpS.y-my)*0.62;
           const isPos=e.polarity==='positive';
           const r=9/zoom;
+          const minDist=r*2+4/zoom;
+          for(const p of _polBadgePts){
+            const ddx=bx-p.x, ddy=by-p.y, d=Math.hypot(ddx,ddy);
+            if(d<minDist){
+              const ang=d>0?Math.atan2(ddy,ddx):Math.random()*Math.PI*2;
+              const push=minDist-d;
+              bx+=Math.cos(ang)*push; by+=Math.sin(ang)*push;
+            }
+          }
+          _polBadgePts.push({x:bx,y:by});
           ctx.beginPath(); ctx.arc(bx,by,r,0,Math.PI*2);
           ctx.fillStyle=_dark?'#27272a':'#ffffff';
           ctx.fill();
@@ -2785,7 +2988,8 @@ function draw(){
     // Text-only nodes keep their place and connections, but do not draw a shape.
     if((n.shape||'circle')==='none'){
       ctx.save();
-      const _fs=Math.max(11,d.FS);
+      // Text-only nodes have no shape, so start them bigger and let the title-size setting scale up from there
+      const _fs=Math.max(16,Math.round(d.FS*1.3));
       ctx.font=`500 ${_fs}px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif`;
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=_dark?'#ffffff':'#3f3f46';
@@ -3022,6 +3226,31 @@ function draw(){
     }
   });
 
+  // Multi-select overlays, in world coords so they track pan/zoom and ignore device pixel ratio
+  if(selectedIds.size){
+    ctx.save(); ctx.strokeStyle='#2563EB'; ctx.lineWidth=2.5/zoom; ctx.setLineDash([]);
+    selectedIds.forEach(id=>{ const n=nodes.find(m=>m.id===id); if(!n) return; const d=nodeDims(n); ctx.beginPath(); ctx.arc(n.x,n.y,(d.r||40)+6/zoom,0,Math.PI*2); ctx.stroke(); });
+    ctx.restore();
+  }
+  if(marquee && marquee.pts && marquee.pts.length){
+    ctx.save();
+    ctx.strokeStyle=marquee.sub?'#DC2626':'#2563EB'; ctx.fillStyle=marquee.sub?'rgba(220,38,38,0.08)':'rgba(37,99,235,0.08)';
+    ctx.lineWidth=1.5/zoom; ctx.setLineDash([5/zoom,3/zoom]); ctx.lineJoin='round';
+    ctx.beginPath();
+    marquee.pts.forEach((pt,i)=>{ const wx=(pt[0]-panX)/zoom, wy=(pt[1]-panY)/zoom; if(i===0) ctx.moveTo(wx,wy); else ctx.lineTo(wx,wy); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  if(regionDraw && regionDraw.pts.length>1){
+    ctx.save();
+    ctx.strokeStyle=regionDraw.colour; ctx.fillStyle=regionDraw.colour; ctx.globalAlpha=0.18;
+    const wpts=regionDraw.pts.map(pt=>[(pt[0]-panX)/zoom,(pt[1]-panY)/zoom]);
+    _regionPath(ctx,wpts); ctx.fill();
+    ctx.globalAlpha=0.9; ctx.lineWidth=2/zoom; ctx.setLineDash([6/zoom,4/zoom]); ctx.lineJoin='round';
+    _regionPath(ctx,wpts); ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.restore();
   updateMapInfoBar();
   updateColourLegend();
@@ -3120,8 +3349,11 @@ function fitZoomLevel(){
 function minZoomAllowed(){ return Math.max(0.0005, Math.min(0.02, fitZoomLevel()*0.8)); }
 const MAX_ZOOM=32;   // was 8, too shallow to read a node on a big map
 function zoomBy(f){
-  const oz=zoom;zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*f));
-  panX=W/2-(W/2-panX)*(zoom/oz);panY=H/2-(H/2-panY)*(zoom/oz);draw();
+  const oz=zoom;
+  const nz=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*f));
+  const npx=W/2-(W/2-panX)*(nz/oz), npy=H/2-(H/2-panY)*(nz/oz);
+  if(typeof _glideTo==='function') _glideTo(npx,npy,nz,200);
+  else { zoom=nz; panX=npx; panY=npy; draw(); }
 }
 function zoomReset(){zoom=1;panX=W/2;panY=H/2;fitAll();}
 function fitAll(){
@@ -3133,6 +3365,7 @@ function fitAll(){
 function _focusRecompute(){
   _focusHidden.clear();
   if(!FOCUS_VIEW) return;
+  if(FOCUS_VIEW.set){ const ids=new Set(FOCUS_VIEW.ids||[]); nodes.forEach(n=>{ if(!ids.has(n.id)) _focusHidden.add(n.id); }); FOCUS_VIEW.shown=nodes.length-_focusHidden.size; return; }
   const adj=new Map();
   const link=(a,b)=>{ if(!adj.has(a)) adj.set(a,[]); adj.get(a).push(b); };
   edges.forEach(e=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; link(a,b); link(b,a); });
@@ -3162,8 +3395,22 @@ function focusStep(delta){
 }
 function exitFocusMode(){
   if(!FOCUS_VIEW) return;
+  const wasSet=!!FOCUS_VIEW.set;
   FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar();
+  if(wasSet){ highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear(); if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen(); }
   fitAll();
+}
+function _isolateNodeSet(ids){
+  const idset=new Set((ids||[]).filter(id=>nodes.some(n=>n.id===id)));
+  if(!idset.size){ showStatus('None of those nodes are on the map any more.'); return; }
+  FOCUS_VIEW={set:true, ids:[...idset], shown:idset.size};
+  _focusHidden.clear(); nodes.forEach(n=>{ if(!idset.has(n.id)) _focusHidden.add(n.id); });
+  highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  idset.forEach(id=>highlightIds.add(id));
+  edges.forEach((e,i)=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; if(idset.has(a)&&idset.has(b)) highlightEdges.add(i); });
+  _focusViewBar();
+  if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  _focusFit();
 }
 function _focusViewBar(){
   const area=document.getElementById('canvas-area'); if(!area) return;
@@ -3174,13 +3421,24 @@ function _focusViewBar(){
     bar.style.cssText='position:absolute;top:calc(12px + var(--demo-banner-offset,0px));max-width:calc(100% - 240px);left:50%;transform:translateX(-50%);z-index:17;display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;box-shadow:var(--shadow-lg);padding:6px 8px 6px 12px;font-size:12px;color:var(--ink);max-width:calc(100% - 200px);white-space:nowrap;font-family:\'DM Sans\',sans-serif;';
     area.appendChild(bar);
   }
-  const n=nodes.find(x=>x.id===FOCUS_VIEW.id), d=FOCUS_VIEW.depth;
+  // One bar for both ways of showing part of the map. It used to read "Focus <name>" in one
+  // case and "Showing selection" in the other, which made two features of what is one state.
+  // The step buttons are the only difference, and they appear only when there is a node to
+  // step out from.
   const btn='height:26px;padding:0 9px;font-size:11.5px;';
-  bar.innerHTML=`<span style="font-weight:700;">Focus</span><span style="overflow:hidden;text-overflow:ellipsis;max-width:240px;">${escHtml(n?n.label:'')}</span>`+
-    `<span style="color:var(--ink-h);">${d} step${d===1?'':'s'} out, ${FOCUS_VIEW.shown} of ${nodes.length} shown</span>`+
-    `<button onclick="focusStep(-1)" title="Narrow: fewer steps out" style="${btn}width:28px;padding:0;"${d<=1?' disabled':''}>−</button>`+
-    `<button onclick="focusStep(1)" title="Widen: one more step out" style="${btn}width:28px;padding:0;"${d>=6?' disabled':''}>+</button>`+
-    `<button onclick="exitFocusMode()" style="${btn}">Show everything</button>`;
+  let html=`<span style="font-weight:700;">Showing ${FOCUS_VIEW.shown} of ${nodes.length}</span>`;
+  if(FOCUS_VIEW.set){
+    html+=`<span style="color:var(--ink-h);">your selection</span>`;
+  } else {
+    const n=nodes.find(x=>x.id===FOCUS_VIEW.id), d=FOCUS_VIEW.depth;
+    html+=`<span style="color:var(--ink-h);">around</span>`+
+      `<span style="overflow:hidden;text-overflow:ellipsis;max-width:220px;">${escHtml(n?n.label:'')}</span>`+
+      `<span style="color:var(--ink-h);">${d} step${d===1?'':'s'} out</span>`+
+      `<button onclick="focusStep(-1)" title="Fewer steps out" style="${btn}width:28px;padding:0;"${d<=1?' disabled':''}>−</button>`+
+      `<button onclick="focusStep(1)" title="One more step out" style="${btn}width:28px;padding:0;"${d>=6?' disabled':''}>+</button>`;
+  }
+  html+=`<button onclick="exitFocusMode()" style="${btn}">Show everything</button>`;
+  bar.innerHTML=html;
   bar.style.display='flex';
 }
 function _applyFiltersCore(){
@@ -3304,6 +3562,7 @@ function toggleSearchPanel(){
   const open=panel.style.display==='none'||!panel.style.display;
   panel.style.display=open?'block':'none';
   if(open) syncDateFilterUI();
+  if(open && typeof renderSavedViews==='function') renderSavedViews();
   if(btn){
     btn.style.background=open?'var(--ink)':'var(--surf)';
     btn.style.color=open?'var(--on-ink)':'var(--ink-m)';
@@ -3311,13 +3570,180 @@ function toggleSearchPanel(){
   }
   if(open) setTimeout(()=>document.getElementById('search-input').focus(),50);
 }
-const DOCK_TABS=['glance','ask','filter','report'];
+function captureSavedView(name){
+  const si=document.getElementById('search-input');
+  return {
+    id:'view_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+    name:name, createdAt:Date.now(),
+    search:(si?si.value:'').trim(),
+    filters:{
+      'cat-filter':(typeof getMsValues==='function'&&msSelected['cat-filter'])?getMsValues('cat-filter'):[],
+      'area-filter':(typeof getMsValues==='function'&&msSelected['area-filter'])?getMsValues('area-filter'):[],
+      'tag-filter':(typeof getMsValues==='function'&&msSelected['tag-filter'])?getMsValues('tag-filter'):[],
+      'member-filter':(typeof getMsValues==='function'&&msSelected['member-filter'])?getMsValues('member-filter'):[],
+      'conn-type-filter':(typeof getMsValues==='function'&&msSelected['conn-type-filter'])?getMsValues('conn-type-filter'):[]
+    },
+    connMin:CONN_MIN, connMax:CONN_MAX, dateFrom:DATE_FROM, dateTo:DATE_TO,
+    colourBy:COLOUR_BY, sizeBy:SIZE_BY,
+    nodeIds:(typeof selectedIds!=='undefined'&&selectedIds.size)?[...selectedIds]:null,
+    camera:{zoom,panX,panY}
+  };
+}
+let _confirmPromptResolve=null;
+function confirmPrompt(title,body,okLabel,danger){
+  return new Promise(resolve=>{
+    _confirmPromptResolve=resolve;
+    document.getElementById('confirm-prompt-title').textContent=title||'Are you sure?';
+    document.getElementById('confirm-prompt-body').textContent=body||'';
+    const ok=document.getElementById('confirm-prompt-ok');
+    ok.textContent=okLabel||'OK';
+    ok.style.cssText=danger?'border-color:var(--coral-t);color:var(--coral-t);':'background:var(--accent-2);color:#fff;border-color:var(--accent-2);';
+    document.getElementById('confirm-prompt-modal-bg').classList.remove('hidden');
+  });
+}
+let _namePromptResolve=null;
+function namePrompt(title,defVal){
+  return new Promise(resolve=>{
+    _namePromptResolve=resolve;
+    document.getElementById('name-prompt-title').textContent=title||'Name this';
+    const i=document.getElementById('name-prompt-input');
+    i.value=defVal||'';
+    document.getElementById('name-prompt-modal-bg').classList.remove('hidden');
+    setTimeout(()=>{ i.focus(); i.select(); },10);
+  });
+}
+async function saveCurrentView(){
+  const name=await namePrompt('Name this view', 'Saved view '+(savedViews.length+1));
+  if(!name) return;
+  savedViews.push(captureSavedView(name));
+  renderSavedViews(); saveState(); markUnsaved();
+  showStatus('View "'+name+'" saved.');
+}
+function applySavedView(id){
+  const v=savedViews.find(x=>x.id===id); if(!v) return;
+  const si=document.getElementById('search-input'); if(si) si.value=v.search||'';
+  ['cat-filter','area-filter','tag-filter','member-filter','conn-type-filter'].forEach(fid=>{
+    if(msSelected[fid]) msSelected[fid]=new Set((v.filters&&v.filters[fid])||[]);
+  });
+  const cmin=document.getElementById('conn-min'), cmax=document.getElementById('conn-max');
+  if(cmin) cmin.value=(v.connMin!==null&&v.connMin!==undefined)?v.connMin:'';
+  if(cmax) cmax.value=(v.connMax!==null&&v.connMax!==undefined)?v.connMax:'';
+  const df=document.getElementById('date-from'), dt=document.getElementById('date-to');
+  if(df) df.value=v.dateFrom||''; if(dt) dt.value=v.dateTo||'';
+  if(typeof rebuildCatFilter==='function') rebuildCatFilter();
+  if(typeof rebuildAreaFilter==='function') rebuildAreaFilter();
+  if(typeof rebuildTagList==='function') rebuildTagList();
+  if(typeof populateAllDynamicFilters==='function') populateAllDynamicFilters();
+  ['cat-filter','area-filter','tag-filter','member-filter','conn-type-filter'].forEach(fid=>{ if(typeof updateMsLabel==='function'&&msSelected[fid]) updateMsLabel(fid); });
+  if(v.colourBy!==undefined && typeof setColourBy==='function'){ const cs=document.getElementById('settings-colour-by'); if(cs) cs.value=v.colourBy; setColourBy(v.colourBy); }
+  if(v.sizeBy!==undefined && typeof setSizeBy==='function'){ const ss=document.getElementById('settings-size-by'); if(ss) ss.value=v.sizeBy; setSizeBy(v.sizeBy); }
+  if(typeof applyFilters==='function') applyFilters();
+  // Hand-picked views carry an explicit node set: show just those, dim the rest, and keep them selected so the set is editable
+  if(v.nodeIds && v.nodeIds.length){
+    // A hand-picked view shows only its nodes and scopes At a glance to them
+    selectedIds=new Set(v.nodeIds.filter(id=>nodes.some(n=>n.id===id)));
+    _isolateNodeSet([...selectedIds]);
+  } else if(v.camera && typeof v.camera.zoom==='number'){
+    // A saved camera position takes the place of the usual fit-to-screen
+    if(typeof _glideTo==='function') _glideTo(v.camera.panX,v.camera.panY,v.camera.zoom);
+    else { zoom=v.camera.zoom; panX=v.camera.panX; panY=v.camera.panY; draw(); }
+  } else {
+    if(typeof fitAll==='function') fitAll();
+  }
+  showStatus('View "'+(v.name||'')+'" applied.');
+}
+async function renameSavedView(id){
+  const v=savedViews.find(x=>x.id===id); if(!v) return;
+  const name=await namePrompt('Rename view',v.name||'');
+  if(!name) return;
+  v.name=name; renderSavedViews(); saveState(); markUnsaved();
+}
+async function deleteSavedView(id){
+  const v=savedViews.find(x=>x.id===id); if(!v) return;
+  const ok=await confirmPrompt('Delete this view?','"'+(v.name||'')+'" will be removed from the list. The map itself is not changed.','Delete',true);
+  if(!ok) return;
+  savedViews=savedViews.filter(x=>x.id!==id);
+  renderSavedViews(); saveState(); markUnsaved();
+}
+function renderSavedViews(){
+  const box=document.getElementById('saved-views-box'); if(!box) return;
+  const esc=typeof escHtml==='function'?escHtml:(s=>s);
+  let h='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">'
+    +'<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Saved views</span>'
+    +'<button onclick="saveCurrentView()" title="Save the current filters, colour and size as a view" style="font-size:11px;height:24px;padding:0 8px;flex-shrink:0;">+ Save view</button></div>';
+  if(!savedViews.length){
+    h+='<div style="font-size:11px;color:var(--ink-h);line-height:1.4;">Filter the map, then save it as a view to come back to it in one click.</div>';
+  } else {
+    h+=savedViews.map(v=>
+      '<div style="display:flex;align-items:center;gap:5px;margin:3px 0;">'
+      +'<button onclick="applySavedView(\''+safeIdAttr(v.id)+'\')" title="Apply this view" style="flex:1;min-width:0;text-align:left;font-size:12px;height:28px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(v.name||'Untitled view')+'</button>'
+      +'<button onclick="renameSavedView(\''+safeIdAttr(v.id)+'\')" title="Rename" style="font-size:12px;height:28px;padding:0 7px;flex-shrink:0;">✎</button>'
+      +'<button onclick="deleteSavedView(\''+safeIdAttr(v.id)+'\')" title="Delete" style="font-size:11px;height:28px;padding:0 7px;flex-shrink:0;color:var(--coral-t);border-color:var(--coral-t);">✕</button>'
+      +'</div>').join('');
+  }
+  box.innerHTML=h;
+}
+const DOCK_TABS=['glance','ask','filter','report','ripple'];
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
   if(_d.frac>=0.25&&_d.frac<=0.40) _dock.frac=_d.frac;
   if(typeof _d.popped==='boolean') _dock.popped=_d.popped;
 } }catch(e){}
+let _dockBuilt=false;
+function _dockSave(){ try{ localStorage.setItem('puddl-dock',JSON.stringify({open:_dock.open,tab:_dock.tab,frac:_dock.frac,popped:_dock.popped})); }catch(e){} }
+function _dockBuild(){
+  if(_dockBuilt) return; _dockBuilt=true;
+  const $=id=>document.getElementById(id);
+  const ins=$('sec-insights-body'), fsec=ins&&ins.closest('.fsec'), sp=$('search-panel');
+  if(fsec){ const t=$('insights-toggle'); if(t) t.style.display='none'; fsec.style.cssText='margin:0;padding:0;border:none;'; ins.style.marginTop='0'; $('dock-pane-glance').appendChild(fsec); }
+  if(sp){ sp.classList.add('docked'); $('dock-pane-filter').appendChild(sp); }
+  const ab=document.querySelector('#ask-puddl-widget .ask-puddl-body');
+  if(ab){ ab.id='ask-puddl-body'; const rep=$('ask-puddl-report'); if(rep) $('dock-pane-report').insertBefore(rep,$('dock-report-empty')); if(!_dock.popped) $('dock-pane-ask').appendChild(ab); }
+  const btn=$('btn-search-toggle');
+  if(btn){ btn.onclick=function(){ dockToggle(); }; btn.title='Open or fold away the side panel'; const lb=$('search-btn-label'); if(lb) lb.textContent='Explore'; }
+}
+function _dockSize(){
+  const dock=document.getElementById('side-dock'), ws=document.getElementById('workspace'); if(!dock||!ws) return;
+  if(_dock.open&&!_dock.suspended){ dock.style.width=Math.max(300,Math.min(Math.round(ws.clientWidth*_dock.frac),Math.round(ws.clientWidth*0.6)))+'px'; }
+  const area=document.getElementById('canvas-area'), oldW=W;
+  resize();
+  if(area&&area.offsetParent!==null&&oldW>0&&W>0&&Math.abs(W-oldW)>0.5){
+    const b=nodes.length?mapBounds():null;
+    // the panel has taken some of the width: if the map no longer fits, pull it in rather than crop it
+    if(b&&(b.cw*zoom>W||b.ch*zoom>H)) fitAll();
+    else { panX+=(W-oldW)/2; draw(); }
+  } else draw();
+}
+function _dockBadge(){
+  const c=document.getElementById('dock-report-count'); if(!c) return;
+  const n=(typeof ASK_REPORT_ITEMS!=='undefined'&&ASK_REPORT_ITEMS)?ASK_REPORT_ITEMS.length:0;
+  c.textContent=n?` (${n})`:'';
+}
+function _dockApply(){
+  _dockBuild();
+  const $=id=>document.getElementById(id);
+  const open=_dock.open&&!_dock.suspended;
+  $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
+  DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
+  const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  if(open&&_dock.tab==='ripple') renderRipplePane();
+  const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
+  const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
+  const ins=$('sec-insights-body'), showGlance=open&&_dock.tab==='glance';
+  if(ins){ ins.style.display=showGlance?'block':'none'; if(showGlance) renderInsights(); }
+  if(open&&_dock.tab==='filter'){ syncDateFilterUI(); renderSheetLink(true); }
+  const btn=$('btn-search-toggle');
+  if(btn){ btn.style.display=open?'none':''; btn.style.background=open?'var(--ink)':'var(--surf)'; btn.style.color=open?'var(--on-ink)':'var(--ink-m)'; btn.style.borderColor=open?'var(--ink)':'var(--bdr)'; }
+  _dockBadge();
+  _dockSize();
+}
+function dockShow(tab){
+  if(DOCK_TABS.indexOf(tab)<0) tab='glance';
+  _dock.open=true; _dock.tab=tab; _dockSave(); _dockApply();
+}
+function dockFold(){ _dock.open=false; _dockSave(); _dockApply(); }
+function dockToggle(){ if(_dock.open&&!_dock.suspended) dockFold(); else dockShow(_dock.tab); }
 let isViewMode=false;
 let hoverPanelEnabled=true; // toggle for info popups
 
@@ -3957,7 +4383,10 @@ function argumentAnalysis(pool){
           offTree:claims.length?pool.filter(n=>n.argPart&&!seen.has(n.id)):[]};
 }
 function mapNounPack(){
-  const _o={person:['person','people'],organisation:['organisation','organisations'],service:['service','services'],item:['item','items']}[MAP_NOUN];
+  const _o={person:['person','people'],organisation:['organisation','organisations'],group:['group','groups'],
+    service:['service','services'],project:['project','projects'],place:['place','places'],team:['team','teams'],
+    partner:['partner','partners'],factor:['factor','factors'],stakeholder:['stakeholder','stakeholders'],
+    item:['item','items']}[MAP_NOUN];
   if(_o) return _o;
   return MAP_TYPE==='network'?['person','people']:MAP_TYPE==='systems'?['factor','factors']:MAP_TYPE==='stakeholder'?['stakeholder','stakeholders']:MAP_TYPE==='argument'?['point','points']:['node','nodes'];
 }
@@ -4093,8 +4522,8 @@ function renderInsights(){
   const tooDense=`${I.density}% of all possible connections exist here. When nearly everything links to everything, no one sits between anyone, so the answer would not single anybody out.`;
   const structureWhy=!I.structureEligible?tooSmall:(!I.brokersMeaningful?tooDense:null);
   const _on=key=>!!_insightFocus&&_insightFocus.key===key;
-  const _clickRowStyle=on=>'padding:4px 6px;font-size:11.5px;border-radius:6px;cursor:pointer;'+(on?'background:var(--surf-3);box-shadow:inset 3px 0 0 var(--ink);':'');
-  const _hoverAttrs=on=>`onmouseover="this.style.background='var(--surf-3)'" onmouseout="this.style.background='${on?'var(--surf-3)':''}'"`;
+  const _clickRowStyle=on=>'padding:4px 6px;font-size:11.5px;border-radius:6px;cursor:pointer;'+(on?'background:rgba(37,99,235,0.18);box-shadow:inset 3px 0 0 var(--acc);':'');
+  const _hoverAttrs=on=>`onmouseover="this.style.background='${on?'rgba(37,99,235,0.24)':'var(--surf-3)'}'" onmouseout="this.style.background='${on?'rgba(37,99,235,0.18)':''}'"`;
   const _tip=on=>on?'Click again to clear':'Click to light this up on the map';
   // kind: 'node' (it and its connections), 'out' / 'in' (only the arrows leaving / arriving),
   // 'choke' (it and what hangs off it), 'group' (the whole linked group it belongs to)
@@ -4108,7 +4537,7 @@ function renderInsights(){
     const showAll=!!_insOpen.findingsAll, shown=showAll?F.list:F.list.slice(0,5);
     let inner=shown.map((f,i)=>{
       const on=_on('finding:'+f.id), col=_FINDING_TAG_COL[f.tag]||'#64748B';
-      return `<div onclick="focusFinding(${i})" title="${_tip(on)}" style="padding:7px 8px;margin:3px 0;border-radius:8px;cursor:pointer;border-left:3px solid ${col};${on?'background:var(--surf-3);':''}" ${_hoverAttrs(on)}><div style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${col};">${esc(f.tag)}</div><div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.4;margin-top:1px;">${esc(f.text)}</div>${(f.evidence||f.note)?`<div style="font-size:11px;color:var(--ink-h);line-height:1.4;margin-top:2px;">${esc(f.evidence||'')}${f.note?' '+esc(f.note):''}</div>`:''}</div>`;
+      return `<div onclick="focusFinding(${i})" title="${_tip(on)}" style="padding:7px 8px;margin:3px 0;border-radius:8px;cursor:pointer;border-left:3px solid ${col};${on?'background:rgba(37,99,235,0.16);':''}" ${_hoverAttrs(on)}><div style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:${col};">${esc(f.tag)}</div><div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.4;margin-top:1px;">${esc(f.text)}</div>${(f.evidence||f.note)?`<div style="font-size:11px;color:var(--ink-h);line-height:1.4;margin-top:2px;">${esc(f.evidence||'')}${f.note?' '+esc(f.note):''}</div>`:''}</div>`;
     }).join('');
     if(F.list.length>5) inner+=`<button onclick="toggleFindingsAll()" style="font-size:10.5px;height:24px;padding:0 9px;margin:4px 0 2px;">${showAll?'Show fewer':'Show all '+F.list.length}</button>`;
     if(F.grp&&F.grp.cands&&F.grp.cands.length>=2) inner+=`<div style="font-size:10.5px;color:var(--ink-h);margin-top:8px;">Comparing groups by <select onchange="setFindingsGroup(this.value)" style="font-size:10.5px;height:22px;max-width:150px;"><option value="">Automatic (${esc(F.grp.name)})</option>${F.grp.cands.map(c=>`<option value="${esc(c.id)}"${FINDINGS_GROUP_FIELD===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`;
@@ -4596,6 +5025,20 @@ function _insNext(adj,set){
   set.forEach(u=>(adj.get(u)||[]).forEach(v=>{ if(!set.has(v)) out.add(v); }));
   return out;
 }
+function _shortestPath(adj,a,b){
+  if(a===b) return [a];
+  const seen=new Map([[a,null]]), q=[a];
+  while(q.length){
+    const u=q.shift();
+    for(const v of (adj.get(u)||[])){
+      if(seen.has(v)) continue;
+      seen.set(v,u);
+      if(v===b){ const path=[v]; let x=v; while(seen.get(x)!==null){ x=seen.get(x); path.unshift(x); } return path; }
+      q.push(v);
+    }
+  }
+  return null;
+}
 function _focusFor(kind,ref,Gin){
   const G=Gin||_insGraph(), adj=G.adj;
   const lab=id=>{ const n=G.nById.get(id); return n?n.label:String(id); };
@@ -5082,10 +5525,12 @@ function _svgDonut(items,size){
 }
 function _donutLegend(items,size){
   const e=escHtml;
-  return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">${_svgDonut(items,size)}<div style="flex:1;min-width:110px;font-size:11px;">${items.filter(it=>it.value>0).map(it=>`<div${_tipA(it.tip||[it.label,`${it.value}`])} style="display:flex;align-items:center;gap:6px;margin:2px 0;"><span style="width:9px;height:9px;border-radius:50%;background:${it.colour};flex-shrink:0;"></span><span style="flex:1;color:var(--txt-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(it.label)}">${e(it.label)}</span><span style="font-weight:600;color:var(--navy);">${it.value}</span></div>`).join('')}</div></div>`;
+  return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">${_svgDonut(items,size)}<div style="flex:0 1 auto;min-width:110px;font-size:11px;">${items.filter(it=>it.value>0).map(it=>`<div${_tipA(it.tip||[it.label,`${it.value}`])} style="display:flex;align-items:center;gap:6px;margin:2px 0;"><span style="width:9px;height:9px;border-radius:50%;background:${it.colour};flex-shrink:0;"></span><span style="flex:0 1 auto;color:var(--txt-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e(it.label)}">${e(it.label)}</span><span style="font-weight:600;color:var(--navy);margin-left:8px;">${it.value}</span></div>`).join('')}</div></div>`;
 }
-function _barRows(items){
+function _barRows(items,vary){
   const e=escHtml, mx=Math.max(1,...items.map(i=>i.value));
+  // Bars that would all be one colour get a different colour each, so the list reads at a glance
+  if(vary&&items.length>1&&items.every(i=>i.colour===items[0].colour)) items=items.map((it,i)=>Object.assign({},it,{colour:_CHART_PALETTE[i%_CHART_PALETTE.length]}));
   return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:9px;"><div style="width:${Math.max(3,Math.round(100*it.value/mx))}%;height:9px;border-radius:4px;background:${it.colour};"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
 }
 function _svgColumns(vals,dates,colour,pct,tips){
@@ -5130,26 +5575,105 @@ function _loopSentence(L,steps,type){
   const names=k.slice(0,3).map(i=>`${e(L[i].label)} &rarr; ${e(L[(i+1)%L.length].label)}`).join(', ');
   return `${k.length} link${k.length===1?' has':'s have'} no + or &minus; yet (${names}), so this can't be called reinforcing or balancing. Set the sign on the link and it will be.`;
 }
+const _rTrunc=(s,n)=>{ s=String(s==null?'':s); return s.length>n?s.slice(0,n-1)+'…':s; };
+function _loopRingSVG(L,steps,type,code){
+  const e=escHtml, n=L.length, W2=340, H2=215, cx=W2/2, cy=H2/2, r=54;
+  const col=type==='R'?_R_COL:type==='B'?_B_COL:_U_COL;
+  const pts=L.map((_,i)=>{ const a=-Math.PI/2+i*2*Math.PI/n; return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),c:Math.cos(a)}; });
+  let s=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" style="max-width:320px;display:block;margin:0 auto;font-family:'DM Sans',sans-serif;" role="img" aria-label="${e(code)}: ${L.map(x=>e(x.label)).join(', ')}">`;
+  for(let i=0;i<n;i++){
+    const a=pts[i], b=pts[(i+1)%n], st=steps[i];
+    const lc=st==='positive'?_POS_COL:st==='negative'?_NEG_COL:'#94A3B8';
+    let ux=b.x-a.x, uy=b.y-a.y; const d=Math.hypot(ux,uy)||1; ux/=d; uy/=d;
+    const sx=a.x+ux*9, sy=a.y+uy*9, ex=b.x-ux*9, ey=b.y-uy*9, px=-uy, py=ux;
+    s+=`<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${(ex-ux*5).toFixed(1)}" y2="${(ey-uy*5).toFixed(1)}" stroke="${lc}" stroke-width="2.2" stroke-linecap="round"/>`;
+    s+=`<polygon points="${ex.toFixed(1)},${ey.toFixed(1)} ${(ex-ux*8+px*4).toFixed(1)},${(ey-uy*8+py*4).toFixed(1)} ${(ex-ux*8-px*4).toFixed(1)},${(ey-uy*8-py*4).toFixed(1)}" fill="${lc}"/>`;
+    const mx=(sx+ex)/2, my=(sy+ey)/2;
+    s+=`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7.5" fill="#fff" stroke="${lc}" stroke-width="1.4"/><text x="${mx.toFixed(1)}" y="${(my+3.6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${lc}">${st==='positive'?'+':st==='negative'?'−':'?'}</text>`;
+  }
+  pts.forEach((p,i)=>{
+    const anchor=p.c>0.3?'start':p.c<-0.3?'end':'middle';
+    const lx=cx+(r+15)*Math.cos(-Math.PI/2+i*2*Math.PI/n), ly=cy+(r+15)*Math.sin(-Math.PI/2+i*2*Math.PI/n);
+    s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+    s+=`<text x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="${anchor}" font-size="10" style="fill:var(--ink)">${e(_rTrunc(L[i].label,17))}</text>`;
+  });
+  s+=`<text x="${cx}" y="${cy+1}" text-anchor="middle" font-size="17" font-weight="700" fill="${col}">${e(code)}</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="8.5" style="fill:var(--txt-m)">${type==='R'?'snowballs':type==='B'?'self-corrects':'unclear'}</text></svg>`;
+  return s;
+}
+function _miniMapSVG(I,edgeList,leverId){
+  const pool=I.pool||[]; if(pool.length<2) return '';
+  const e=escHtml, W2=680, H2=300, pad=44;
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+  pool.forEach(n=>{ x0=Math.min(x0,n.x); y0=Math.min(y0,n.y); x1=Math.max(x1,n.x); y1=Math.max(y1,n.y); });
+  const sw=Math.max(1,x1-x0), sh=Math.max(1,y1-y0), k=Math.min((W2-2*pad)/sw,(H2-2*pad)/sh);
+  const ox=(W2-sw*k)/2-x0*k, oy=(H2-sh*k)/2-y0*k;
+  const P=new Map(pool.map(n=>[n.id,{x:n.x*k+ox,y:n.y*k+oy,n}])), deg=new Map(pool.map(n=>[n.id,0]));
+  const ends=edgeList.map(ed=>[typeof ed.source==='object'?ed.source.id:ed.source,typeof ed.target==='object'?ed.target.id:ed.target]).filter(([a,b])=>P.has(a)&&P.has(b));
+  ends.forEach(([a,b])=>{ deg.set(a,deg.get(a)+1); deg.set(b,deg.get(b)+1); });
+  let s=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" style="display:block;font-family:'DM Sans',sans-serif;" role="img" aria-label="The whole map">`;
+  ends.forEach(([a,b])=>{
+    const A=P.get(a),B=P.get(b), hot=a===leverId||b===leverId;
+    const mx=(A.x+B.x)/2+(B.y-A.y)*0.12, my=(A.y+B.y)/2-(B.x-A.x)*0.12;
+    s+=`<path d="M${A.x.toFixed(1)},${A.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${B.x.toFixed(1)},${B.y.toFixed(1)}" fill="none" stroke="${hot?'#7C3AED':'#94A3B8'}" stroke-opacity="${hot?0.7:0.35}" stroke-width="${hot?1.8:1}"/>`;
+  });
+  const named=new Set([leverId,...[...deg.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])]);
+  pool.forEach(n=>{
+    const p=P.get(n.id), rad=4+Math.min(6,deg.get(n.id)*0.9), lev=n.id===leverId;
+    if(lev) s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-opacity="0.85"/>`;
+    s+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${n.colour||'#64748B'}" stroke="#fff" stroke-width="1.5"/>`;
+    if(named.has(n.id)) s+=`<text x="${p.x.toFixed(1)}" y="${(p.y-rad-(lev?9:4)).toFixed(1)}" text-anchor="middle" font-size="${lev?11.5:10}" font-weight="${lev?700:500}" style="fill:var(--ink);paint-order:stroke;stroke:var(--surf);stroke-width:3px;stroke-linejoin:round">${e(_rTrunc(n.label,22))}</text>`;
+  });
+  return s+`</svg>`;
+}
+function _systemsHeroHTML(I,vis,edgeList){
+  const e=escHtml, pool=I.pool||[];
+  const loops=I.loops||[], cls=I.loopClass||[], pl=I.polLinks||{pos:0,neg:0,none:0,unsigned:[]};
+  const rC=cls.filter(c=>c.type==='R').length, bC=cls.filter(c=>c.type==='B').length;
+  const top=[...(I.nodeLoopCount||new Map()).entries()].map(([id,c])=>[pool.find(n=>n.id===id),c]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]||String(a[0].label).localeCompare(String(b[0].label)));
+  const adj=new Map(pool.map(n=>[n.id,0]));
+  edgeList.forEach(ed=>{ const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target; if(adj.has(a)) adj.set(a,adj.get(a)+1); if(adj.has(b)) adj.set(b,adj.get(b)+1); });
+  const best=[...pool].sort((a,b)=>adj.get(b.id)-adj.get(a.id))[0];
+  const lever=top.length&&I.loopsFoundTotal>1?top[0][0]:(best||null);
+  const levN=top.length&&I.loopsFoundTotal>1?top[0][1]:0;
+  // headline
+  let head;
+  if(!I.directedEdges) head=`This map has ${pool.length} factors and ${edgeList.length} links, but no arrows yet, so there is no way to tell what drives what.`;
+  else if(!loops.length) head=`Influence on this map flows one way and never comes back round: there are no feedback loops. ${lever?`${e(lever.label)} is the best connected factor.`:''}`;
+  else head=`${lever&&levN?`<strong>${e(lever.label)}</strong> is the pivot of this system: it sits in ${levN} of the ${I.loopsFoundTotal} feedback loops. `:''}${rC?`${rC} loop${rC===1?'':'s'} amplif${rC===1?'ies':'y'} change`:'No loop amplifies change'}${bC?` and ${bC} ${bC===1?'resists':'resist'} it.`:'.'}`;
+  const tile=(num,label,sub,col)=>`<div style="flex:1;min-width:112px;border-radius:12px;padding:12px 14px;background:var(--surf-2,#f4f4f5);border:1px solid var(--bdr);"><div style="font-size:26px;font-weight:700;line-height:1.05;color:${col||'var(--navy)'};">${num}</div><div style="font-size:11px;font-weight:700;color:var(--navy);margin-top:2px;">${label}</div>${sub?`<div style="font-size:10.5px;color:var(--txt-m);margin-top:1px;">${sub}</div>`:''}</div>`;
+  const signed=pl.pos+pl.neg, linksN=signed+pl.none;
+  let h=`<div style="margin:0 0 4px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);">Systems map report &middot; ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div><div style="font-size:22px;font-weight:700;color:var(--navy);line-height:1.2;margin:2px 0 8px;">${e(mapTitle||'Untitled map')}</div></div>`;
+  h+=`<div style="border-left:4px solid #7C3AED;background:var(--surf-2,#f4f4f5);border-radius:0 12px 12px 0;padding:12px 16px;font-size:14px;line-height:1.55;margin-bottom:12px;">${head}</div>`;
+  h+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">`
+    +tile(pool.length,'Factors',edgeList.length+' links between them')
+    +tile(loops.length,'Feedback loops',loops.length?`<span style="color:${_R_COL};font-weight:700;">${rC} reinforcing</span> &middot; <span style="color:${_B_COL};font-weight:700;">${bC} balancing</span>`:'none found')
+    +(lever?tile(e(_rTrunc(lever.label,16)),'Biggest lever',levN?`in ${levN} of ${I.loopsFoundTotal} loops`:'best connected','#7C3AED'):'')
+    +(linksN?tile(Math.round(100*signed/linksN)+'%','Links with a sign',pl.none?`${pl.none} still to set`:'all set',pl.none?_U_COL:_POS_COL):'')
+    +`</div>`;
+  const map=_miniMapSVG(I,edgeList,lever&&lever.id);
+  if(map) h+=`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:6px 8px 4px;margin-bottom:12px;">${map}<div style="font-size:10.5px;color:var(--txt-m);padding:0 6px 4px;"><span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: the biggest lever &middot; bigger dots are better connected</div></div>`;
+  // what to do first
+  const act=[];
+  const lt=(I.limitsToGrowth||[])[0];
+  if(lt) act.push([_B_COL,`Ease what pushes back at <strong>${e(lt.sharedNode.label)}</strong>`,`A loop that snowballs meets one that pushes back there. Easing the pushback usually does more than pushing harder.`]);
+  const rc=I.rootCauses||[];
+  if(rc.length) act.push(['#0EA5E9',`Act from outside on <strong>${rc.slice(0,3).map(n=>e(n.label)).join(', ')}</strong>`,I.causeRule==='strict'?'Nothing on the map causes these, so they are where you start.':'Very little causes these, and they cause several things.']);
+  if(pl.none>0) act.push([_U_COL,`Set a + or &minus; on <strong>${pl.none} link${pl.none===1?'':'s'}</strong>`,(cls.filter(c=>c.type==='unassigned').length?`That unlocks ${cls.filter(c=>c.type==='unassigned').length} loop${cls.filter(c=>c.type==='unassigned').length===1?'':'s'} that cannot be classified yet.`:'Unsigned links cannot say which way they push.')]);
+  const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
+  if(br&&br.cutOff>0) act.push(['#EA580C',`Protect <strong>${e(br.node.label)}</strong>`,`${br.cutOff} other factor${br.cutOff===1?'':'s'} reach the rest of the map only through it.`]);
+  if(act.length) h+=`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:12px 16px;margin-bottom:6px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);margin-bottom:6px;">Where to act first</div>${act.slice(0,3).map((a,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;${i?'border-top:1px solid var(--bdr);':''}"><div style="flex:0 0 22px;height:22px;border-radius:50%;background:${a[0]};color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${i+1}</div><div><div style="font-size:12.5px;color:var(--ink);">${a[1]}</div><div style="font-size:11px;color:var(--txt-m);line-height:1.45;">${a[2]}</div></div></div>`).join('')}</div>`;
+  return h;
+}
 function _systemsReportHTML(I){
   const e=escHtml, pool=I.pool||[];
   let h=`<div class="report-section"><h4>How this system behaves</h4>`;
-  // How to read the signs
-  h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:10px 14px;background:var(--surf);margin-bottom:12px;font-size:11.5px;line-height:1.55;">
-    <div style="font-weight:700;color:var(--navy);margin-bottom:4px;">How to read the + and &minus;</div>
-    <div><span style="color:${_POS_COL};font-weight:700;">+</span> means they move together: more of the first gives more of the next, less gives less.</div>
-    <div><span style="color:${_NEG_COL};font-weight:700;">&minus;</span> means they move apart: more of the first gives less of the next.</div>
-    <div style="color:var(--txt-m);margin-top:4px;">Follow the signs round a circle. An even number of &minus; (including none) makes a <span style="color:${_R_COL};font-weight:700;">reinforcing</span> loop that feeds itself. An odd number makes a <span style="color:${_B_COL};font-weight:700;">balancing</span> loop that corrects itself.</div>
-  </div>`;
+  // How to read the signs, short
+  h+=`<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:11px;color:var(--txt-m);margin-bottom:12px;"><span><span style="color:${_POS_COL};font-weight:700;">+</span> move together</span><span><span style="color:${_NEG_COL};font-weight:700;">&minus;</span> move apart</span><span>Even number of &minus; round a circle: <span style="color:${_R_COL};font-weight:700;">reinforcing</span>. Odd: <span style="color:${_B_COL};font-weight:700;">balancing</span>.</span></div>`;
   if(!I.directedEdges){
     return h+`<div style="font-size:12px;color:var(--txt-m);">No arrows are set, so there is no way to tell what drives what. Give the connections arrows, and a + or &minus;, to see the loops.</div></div>`;
   }
   const loops=I.loops||[], cls=I.loopClass||[], steps=I.loopSteps||[], pl=I.polLinks||{pos:0,neg:0,none:0,unsigned:[]};
   const rC=cls.filter(c=>c.type==='R').length, bC=cls.filter(c=>c.type==='B').length, uC=cls.filter(c=>c.type==='unassigned').length;
-  const tile=(n,label,col,sub)=>`<div style="flex:1;min-width:120px;border:1px solid var(--bdr);border-left:4px solid ${col};border-radius:10px;padding:8px 12px;background:var(--surf);"><div style="font-size:22px;font-weight:700;color:${col};line-height:1.1;">${n}</div><div style="font-size:11px;font-weight:700;color:var(--navy);">${label}</div><div style="font-size:10.5px;color:var(--txt-m);">${sub}</div></div>`;
-  h+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">`
-    +tile(rC,'Reinforcing loops',_R_COL,'feed themselves')
-    +tile(bC,'Balancing loops',_B_COL,'correct themselves')
-    +(uC?tile(uC,'Not yet classifiable',_U_COL,'a link has no sign'):'')+`</div>`;
   // Plain findings
   const F=[];
   if(loops.length){
@@ -5161,19 +5685,28 @@ function _systemsReportHTML(I){
   if(top.length&&I.loopsFoundTotal>1) F.push(['LEVERAGE','#7C3AED',`${e(top[0][0].label)} sits in ${top[0][1]} of the ${I.loopsFoundTotal} loops. A change there ripples furthest.`]);
   if(I.limitsToGrowth&&I.limitsToGrowth.length){ const p=I.limitsToGrowth[0]; F.push(['LIMIT',_B_COL,`${e(p.sharedNode.label)} sits in a loop that snowballs and a loop that pushes back. Pushing harder on the snowballing side alone tightens the limit.`]); }
   if(pl.none>0) F.push(['MISSING',_U_COL,`${pl.none} link${pl.none===1?' has':'s have'} no + or &minus;${uC?`, which leaves ${uC} loop${uC===1?'':'s'} unclassified`:''}: ${pl.unsigned.slice(0,4).map(([a,b])=>`${e(a.label)} &rarr; ${e(b.label)}`).join(', ')}${pl.unsigned.length>4?`, and ${pl.unsigned.length-4} more`:''}.`]);
-  h+=F.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
   // Signs chart
   if(pl.pos+pl.neg+pl.none>0){
-    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
+    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;max-width:300px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
   }
   // Where the loops pass through
   if(top.length>1){
-    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin-bottom:12px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">In the most loops</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Change one of these and the most loops feel it</div>${_barRows(top.map(([n,c])=>({label:n.label,value:c,colour:'#7C3AED',tip:[n.label,`In ${c} of the ${I.loopsFoundTotal} loops found`,'Change this and every one of those loops feels it.']})))}</div>`;
+    h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin-bottom:12px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">In the most loops</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Change one of these and the most loops feel it</div>${_barRows(top.map(([n,c])=>({label:n.label,value:c,colour:'#7C3AED',tip:[n.label,`In ${c} of the ${I.loopsFoundTotal} loops found`,'Change this and every one of those loops feels it.']})),true)}</div>`;
   }
   // Each loop
   if(loops.length){
     _insightLoops=loops;
     const loopCodes=loopDisplayCodes(cls);
+    const ring=(L,i)=>{
+      const t=cls[i].type, col=t==='R'?_R_COL:t==='B'?_B_COL:_U_COL, name=t==='R'?'Reinforcing':t==='B'?'Balancing':'Not yet classifiable';
+      const more=I.loopVariants&&I.loopVariants[i]>1?` +${I.loopVariants[i]-1} similar`:'';
+      const short=t==='R'?'A change comes back bigger.':t==='B'?'A change comes back opposite, so it settles.':`${(steps[i]||[]).filter(x=>!x).length} link(s) still need a sign.`;
+      return `<div onclick="highlightLoopFromReport(${i})" title="Click to show this loop on the map" style="cursor:pointer;border:1px solid var(--bdr);border-top:4px solid ${col};border-radius:12px;padding:8px 10px 10px;background:var(--surf);break-inside:avoid;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${col};text-transform:uppercase;">${loopCodes[i]} &middot; ${name} &middot; ${L.length} steps${more}</div>
+        ${_loopRingSVG(L,steps[i]||[],t,loopCodes[i])}
+        <div style="font-size:11px;color:var(--txt-m);text-align:center;">${short}</div></div>`;
+    };
     const card=(L,i)=>{
       const t=cls[i].type, col=t==='R'?_R_COL:t==='B'?_B_COL:_U_COL, name=t==='R'?'Reinforcing':t==='B'?'Balancing':'Not yet classifiable';
       const more=I.loopVariants&&I.loopVariants[i]>1?` <span style="font-size:10.5px;color:var(--txt-m);">+${I.loopVariants[i]-1} similar</span>`:'';
@@ -5182,10 +5715,12 @@ function _systemsReportHTML(I){
         ${_loopTrailHTML(L,steps[i]||[],t)}
         <div style="font-size:11.5px;color:var(--txt-m);line-height:1.5;">${_loopSentence(L,steps[i]||[],t)}</div></div>`;
     };
-    const SHOW=5, idx=loops.map((_,i)=>i);
-    h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:14px 0 4px;">Each loop, in plain English</div><div style="font-size:11px;color:var(--txt-m);margin-bottom:4px;">&#9650; means up, &#9660; means down. Click a loop to see it on the map.</div>`;
-    h+=idx.slice(0,SHOW).map(i=>card(loops[i],i)).join('');
-    if(idx.length>SHOW) h+=`<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show the other ${idx.length-SHOW} loop${idx.length-SHOW===1?'':'s'}</summary>${idx.slice(SHOW).map(i=>card(loops[i],i)).join('')}</details>`;
+    const SHOW=6, idx=loops.map((_,i)=>i);
+    h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:14px 0 4px;">The loops</div><div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Each dot is a factor, each arrow a link. Click a loop to see it on the map.</div>`;
+    const grid=a=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;">${a}</div>`;
+    h+=grid(idx.slice(0,SHOW).map(i=>ring(loops[i],i)).join(''));
+    if(idx.length>SHOW) h+=`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show the other ${idx.length-SHOW} loop${idx.length-SHOW===1?'':'s'}</summary><div style="margin-top:8px;">${grid(idx.slice(SHOW).map(i=>ring(loops[i],i)).join(''))}</div></details>`;
+    h+=`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Read every loop in words</summary><div style="font-size:11px;color:var(--txt-m);margin:6px 0 2px;">&#9650; means up, &#9660; means down.</div>${idx.map(i=>card(loops[i],i)).join('')}</details>`;
     h+=`<div style="font-size:10.5px;color:var(--txt-m);margin-top:6px;">${I.loopsComplete?`Every loop of up to ${I.loopSearchDepth} steps was searched for.`:`The search stopped at ${I.loopSearchDepth||'fewer than 3'} steps because the map is dense, so longer loops are not listed.`}</div>`;
   }
   // Limits to growth
@@ -5194,7 +5729,7 @@ function _systemsReportHTML(I){
     const lim=p=>{ const r=loops[p.rIdx].map(n=>e(n.label)).join(' &rarr; '), b=loops[p.bIdx].map(n=>e(n.label)).join(' &rarr; ');
       return `<div class="report-row" style="display:block;border-left:4px solid ${_B_COL};padding:6px 10px;margin:6px 0;"><div style="font-size:12px;"><strong style="color:var(--navy);">${e(p.sharedNode.label)}</strong> is where a loop that snowballs meets a loop that pushes back.</div><div style="font-size:11px;color:var(--txt-m);margin-top:3px;"><span style="color:${_R_COL};font-weight:700;">Pushes it on:</span> ${r}</div><div style="font-size:11px;color:var(--txt-m);margin-top:2px;"><span style="color:${_B_COL};font-weight:700;">Pushes back:</span> ${b}</div><div style="font-size:11px;color:var(--txt-m);font-style:italic;margin-top:3px;">Easing what pushes back usually does more than pushing harder.</div></div>`; };
     // Several balancing loops can run through the same reinforcing loop at the same factor: show each such pairing once
-    const seenLim=new Set(), LT=I.limitsToGrowth.filter(p=>{ const k=p.rIdx+'|'+p.sharedNode.id; if(seenLim.has(k)) return false; seenLim.add(k); return true; });
+    const seenLim=new Set(), LT=I.limitsToGrowth.filter(p=>{ const k=String(p.sharedNode.id); if(seenLim.has(k)) return false; seenLim.add(k); return true; });
     h+=LT.slice(0,3).map(lim).join('');
     if(LT.length>3) h+=`<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:11px;color:var(--txt-m);">Show ${LT.length-3} more</summary>${LT.slice(3).map(lim).join('')}</details>`;
   }
@@ -5235,7 +5770,7 @@ function _reportChartsHTML(I,F){
     }
   }
   const byDeg=[...pool].sort((a,b)=>adj.get(b.id).size-adj.get(a.id).size||String(a.label).localeCompare(String(b.label))).slice(0,8);
-  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})))));
+  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
   const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff).slice(0,6);
   if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
   const bk=[['1',1,1,'#D97706'],['2',2,2,'#64748B'],['3',3,3,'#64748B'],['4–5',4,5,'#2563EB'],['6–9',6,9,'#2563EB'],['10+',10,1e9,'#2563EB']];
@@ -5247,7 +5782,7 @@ function _strengthDonutHTML(visEdges){
   const cnt={strong:0,moderate:0,weak:0};
   visEdges.forEach(e=>{ const k=e.strength==='strong'?'strong':(e.strength==='weak'?'weak':'moderate'); cnt[k]++; });
   const sty=id=>{ const s=(CONNECTION_STYLES||[]).find(x=>x.id===id); return s?s.colour:null; };
-  const items=[{label:'Strong',value:cnt.strong,colour:sty('strong')||'#1E40AF'},{label:'Moderate',value:cnt.moderate,colour:sty('moderate')||'#0EA5E9'},{label:'Weak',value:cnt.weak,colour:sty('weak')||'#888888'}];
+  const items=[{label:'Strong',value:cnt.strong,colour:'#1D4ED8'},{label:'Moderate',value:cnt.moderate,colour:'#0891B2'},{label:'Weak',value:cnt.weak,colour:'#F59E0B'}];
   if(!items.some(i=>i.value>0)) return '';
   return `<div class="report-section"><h4>How strong the connections are</h4>${_donutLegend(items,128)}</div>`;
 }
@@ -5463,6 +5998,39 @@ function updateConnectivityScore(){
   el.title=`Connectivity: ${edges.length} connections across ${total} nodes (${score} per node)`;
 }
 let LINKED_SHEET=null;        // {key,name,cols:[{header,role,fname}],at}
+function sheetUnlink(){
+  if(!LINKED_SHEET) return;
+  LINKED_SHEET=null; saveState(); markUnsaved(); renderSheetLink(true);
+  showStatus('Unlinked. The map keeps everything; the next refresh will ask for a spreadsheet again.');
+}
+let _sheetSig='';
+function renderSheetLink(force){
+  const el=document.getElementById('sheet-link-status'); if(!el) return;
+  const miss=nodes.filter(n=>n.missingSince&&n.type!=='centre');
+  const sig=(LINKED_SHEET?LINKED_SHEET.key+LINKED_SHEET.at:'none')+'|'+miss.map(n=>n.id).join(',');
+  if(!force&&sig===_sheetSig) return; _sheetSig=sig;
+  let h='';
+  if(LINKED_SHEET){
+    const when=new Date(LINKED_SHEET.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    h+=`Linked to ${LINKED_SHEET.url?'a Google Sheet':escHtml(LINKED_SHEET.name||'a spreadsheet')}. Last refreshed ${when}. <a href="#" onclick="event.preventDefault();sheetUnlink()" style="color:var(--ink-h);">Unlink</a>`;
+  } else h+='Nothing linked yet. Refresh asks for the spreadsheet and remembers how its columns match.';
+  if(miss.length){
+    h+=`<div style="margin-top:8px;font-weight:700;color:#B45309;">${miss.length} not in the spreadsheet</div>`+
+       miss.slice(0,12).map(n=>`<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid var(--bdr);"><span style="flex:1;color:var(--ink);cursor:pointer;" onclick="sheetShowMissing(${n.id})" title="Show on the map">${escHtml(n.label)}</span><button onclick="sheetDismissMissing(${n.id})" title="Remove the mark. The node stays." style="height:22px;padding:0 8px;font-size:10px;">Dismiss</button></div>`).join('')+
+       (miss.length>12?`<div style="padding-top:3px;">+${miss.length-12} more</div>`:'')+
+       `<button onclick="sheetShowMissing()" style="width:100%;height:26px;font-size:11px;margin-top:6px;">Show all on the map</button>`;
+  }
+  el.innerHTML=h;
+}
+function sheetShowMissing(id){
+  clearHighlight();
+  nodes.filter(n=>n.missingSince&&(id===undefined||n.id===id)).forEach(n=>highlightIds.add(n.id));
+  draw();
+}
+function sheetDismissMissing(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  n.missingSince=0; saveState(); markUnsaved(); draw(); renderSheetLink(true);
+}
 function edgeDateOf(e,a,b){
   if(e.date) return e.date;
   const da=(a&&a.date)||'', db=(b&&b.date)||'';
@@ -5558,6 +6126,61 @@ function timelinePlay(){
   },100);
 }
 let NODE_BREATHING=76;
+function _layoutR(n){
+  if(n.type==='centre') return 120;
+  const d=nodeDims(n), r=d.r||40;
+  if(!showNodeLabels||insideLabel(n)) return r+4;
+  ctx.save();
+  ctx.font=`400 ${d.FS}px -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif`;
+  let tw=ctx.measureText(n.label||'').width;
+  ctx.restore();
+  const maxW=r*3.5;
+  if(tw>maxW&&String(n.label||'').includes(' ')) tw=tw/2+12;   // the label wraps onto two lines
+  tw=Math.min(tw,maxW);
+  const below=r+5+(d.FS+2)*2;      // bottom of a two-line label
+  return Math.max(r, tw*0.48, below*0.72);
+}
+function _collR(n){
+  if(n.type==='centre') return 70;
+  if(_simpleNow) return _simpleR(n)*1.42+3;      // square: half-diagonal
+  const r=nodeDims(n).r||40;
+  return n.shape==='pill'?r*1.45:r;
+}
+function resolveOverlaps(opts){
+  if(typeof d3==='undefined'||nodes.length<2) return 0;
+  _degCache=null; _fieldStatCache={};
+  _simpleNow=SIMPLE_MODE==='on'||(SIMPLE_MODE==='auto'&&nodes.length>=SIMPLE_THRESHOLD);
+  const gap=_simpleNow?3:10;
+  const labelAware=opts&&opts.labelAware&&!_simpleNow;
+  const sn=nodes.map(n=>({id:n.id,x:n.x,y:n.y,r:labelAware?_layoutR(n)+NODE_BREATHING/2:_collR(n)+gap/2}));
+  const overlapping=()=>{ const q=d3.quadtree(sn,d=>d.x,d=>d.y); let hit=0; const maxR=Math.max(...sn.map(d=>d.r));
+    sn.forEach(a=>{ q.visit((nd,x0,y0,x1,y1)=>{ if(!nd.length){ let d=nd; do{ const b=d.data; if(b!==a&&b.id>a.id){ const dx=a.x-b.x,dy=a.y-b.y,rr=a.r+b.r; if(dx*dx+dy*dy<rr*rr*0.995) hit++; } }while(d=d.next); }
+      return x0>a.x+a.r+maxR||x1<a.x-a.r-maxR||y0>a.y+a.r+maxR||y1<a.y-a.r-maxR; }); });
+    return hit; };
+  if(!overlapping()) return 0;
+  const fs=d3.forceSimulation(sn).force('collide',d3.forceCollide(d=>d.r).strength(1).iterations(3)).velocityDecay(0.6).stop();
+  for(let i=0;i<200;i++){ fs.tick(); if(i%20===19&&!overlapping()) break; }
+  const byId=new Map(sn.map(d=>[d.id,d]));
+  let moved=0;
+  nodes.forEach(n=>{ const d=byId.get(n.id); if(!d) return; if(Math.abs(d.x-n.x)>0.5||Math.abs(d.y-n.y)>0.5) moved++; n.x=n.fx=d.x; n.y=n.fy=d.y; n.vx=0; n.vy=0; });
+  // keep loop circles following their nodes
+  loops.forEach(lp=>{ const ln=(lp.nodeIds||[]).map(id=>nodes.find(n=>n.id===id)).filter(Boolean); if(ln.length&&lp.cx!==undefined){ lp.cx=ln.reduce((a,n)=>a+n.x,0)/ln.length; lp.cy=ln.reduce((a,n)=>a+n.y,0)/ln.length; } });
+  if(!opts||!opts.silent){ draw(); }
+  return moved;
+}
+function offeredConnectionStyles(){ return CONNECTION_STYLES; }
+function populateConnectionFilterChips() {
+  const container = document.getElementById('conn-type-filter-chips');
+  if(!container) return;
+  
+  container.innerHTML = offeredConnectionStyles().map(style => 
+    `<span class="ms-chip" onclick="toggleMsChip(this,'conn-type-filter','${style.id}')">${escHtml(style.label)}</span>`
+  ).join('');
+}
+function populateAllDynamicFilters() {
+  populateConnectionFilterChips();
+  // Call other populate functions here if needed
+}
 function updateColourLegend(){ _updateColourLegend(); syncLegendVisibility(); }
 function _updateColourLegend(){
   const el=document.getElementById('colour-legend');
@@ -5603,6 +6226,10 @@ function _updateColourLegend(){
   });
 }
 function safeMapColour(value,fallback='#888888'){ return /^#[0-9a-f]{3,8}$/i.test(String(value))?value:fallback; }
+// IDs that go into onclick="..." handler arguments. escHtml leaves the single quote
+// alone, which is the string delimiter in those handlers, so ids are reduced to their
+// own charset instead of escaped.
+function safeIdAttr(v){ return String(v==null?'':v).replace(/[^-\w]/g,''); }
 function escHtml(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function videoBadgeGeom(n){
   const r=nodeDims(n).r||40;
@@ -5692,12 +6319,81 @@ function openReport(){
 function closeReport(){
   document.getElementById('report-modal-bg').classList.add('hidden');
 }
+function _filterReportList(inp){
+  const q=inp.value.trim().toLowerCase(), d=inp.closest('details'); if(!d) return;
+  d.querySelectorAll(':scope > .report-row').forEach(r=>{ r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none'; });
+}
+function _addListSearch(body){
+  body.querySelectorAll('details').forEach(d=>{
+    if(d.querySelector('.rep-find')||d.querySelectorAll(':scope > .report-row').length<=12) return;
+    const i=document.createElement('input'); i.type='text'; i.className='rep-find'; i.placeholder='Type a name to find it in this list'; i.setAttribute('oninput','_filterReportList(this)');
+    i.style.cssText='width:100%;box-sizing:border-box;margin:6px 0;padding:6px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);';
+    const sm=d.querySelector('summary'); if(sm) sm.after(i);
+  });
+}
 function renderReportTab(tab){
   const body=document.getElementById('report-body');
+  setTimeout(()=>_addListSearch(body),0);
   if(tab==='summary') body.innerHTML=buildSummaryReport();
-  else if(tab==='matrix') body.innerHTML=buildMatrixReport();
+  else if(tab==='matrix') body.innerHTML=buildConnectionsReport();
   else if(tab==='strength') body.innerHTML=buildStrengthReport();
   else if(tab==='changes') body.innerHTML=buildChangeReport();
+}
+const _STANCE_COL={champion:'#16A34A',skeptic:'#F59E0B',blocker:'#DC2626'};
+function _heroTop(kindLabel,title){ return `<div style="margin:0 0 4px;"><div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--txt-h);">${kindLabel} &middot; ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div><div style="font-size:22px;font-weight:700;color:var(--navy);margin:2px 0 8px;">${escHtml(title||'Map')}</div></div>`; }
+function _heroHead(col,html){ return `<div style="border-left:4px solid ${col};background:var(--surf-2,#f4f4f5);border-radius:0 12px 12px 0;padding:12px 16px;font-size:14px;line-height:1.55;margin-bottom:12px;">${html}</div>`; }
+function _heroTiles(list){ return `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">${list.map(([v,l,sub,c])=>`<div style="flex:1;min-width:112px;border-radius:12px;padding:12px 14px;background:${c}12;border-top:3px solid ${c};"><div style="font-size:24px;font-weight:700;line-height:1.1;color:${c};">${v}</div><div style="font-size:11.5px;font-weight:600;color:var(--navy);margin-top:3px;">${l}</div><div style="font-size:10.5px;color:var(--txt-m);">${sub||''}</div></div>`).join('')}</div>`; }
+function _heroMap(I,edgeList,leverId,note){ const m=_miniMapSVG(I,edgeList,leverId); return m?`<div style="border:1px solid var(--bdr);border-radius:12px;background:var(--surf);padding:6px 8px 4px;margin-bottom:12px;">${m}<div style="font-size:10.5px;color:var(--txt-m);padding:0 6px 4px;">${note}</div></div>`:''; }
+function _networkHeroHTML(I,vis,edgeList){
+  const e=escHtml, NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE, pool=I.pool||[], N=pool.length, L=edgeList.length;
+  const best=I.most&&I.most[0]&&I.total.get(I.most[0].id)>0?I.most[0]:null;
+  const bd=best?I.total.get(best.id):0;
+  const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff)[0];
+  let head=`${N} ${N===1?ns:np} joined by ${L} connection${L===1?'':'s'}. `;
+  if(best) head+=`<strong>${e(best.label)}</strong> is the best connected, with ${bd} link${bd===1?'':'s'}. `;
+  head+=I.compCount>1?`The map is in ${I.compCount} separate pieces; the biggest holds ${I.compBig}.`:'Everything is in one connected piece.';
+  let h=_heroTop(MAP_TYPE==='network'?'Network map report':'Map report',mapTitle)+_heroHead(C[0],head);
+  h+=_heroTiles([[N,cap1(np),L+' connections',C[0]],[best?e(_rTrunc(best.label,14)):'–','Best connected',best?bd+' links':'no links yet',C[3]],[I.compCount,I.compCount===1?'Connected piece':'Separate pieces',I.compCount>1?'biggest holds '+I.compBig:'all joined up',C[1]],[I.isolated,'With no links',I.isolated?'left out':'nobody left out',I.isolated?C[5]:C[1]],[I.density+'%','Of possible links',I.density<12?'loosely connected':I.density>30?'tightly knit':'a healthy spread',C[4]]]);
+  h+=_heroMap(I,edgeList,best&&best.id,`<span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: the best connected &middot; bigger dots are better connected`);
+  const act=[];
+  if(br&&br.cutOff>0) act.push([C[2],`Protect <strong>${e(br.node.label)}</strong>`,`${br.cutOff} ${br.cutOff===1?ns+' reaches':np+' reach'} the rest of the map only through them. A second route in would make the map safer.`]);
+  const tb=(I.topBetweenness||[])[0];
+  if(tb&&(!br||tb.id!==br.node.id)) act.push([C[3],`Go through <strong>${e(tb.label)}</strong> to reach people`,`They sit on more of the shortest routes between others than anyone else, so news and influence tend to pass through them.`]);
+  if(I.isolated>0) act.push([C[5],`Link in ${I.isolated} ${I.isolated===1?ns:np} with no connections`,`${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?' and more':''} are not part of the picture yet.`]);
+  if(I.compCount>1) act.push([C[1],`Join the ${I.compCount} separate pieces`,`One link between pieces would let things pass between them.`]);
+  if(!act.length) act.push([C[1],'Nothing urgent','The map is joined up and nothing hangs off a single link.']);
+  h+=`<div class="report-section"><h4>Where to look first</h4>${act.map(([c,t,x],i)=>_repCard(t,c,x)).join('')}</div>`;
+  return h;
+}
+function cap1(t){ return String(t).charAt(0).toUpperCase()+String(t).slice(1); }
+function _stakeholderHeroHTML(I,vis,edgeList){
+  const e=escHtml, C=_CHART_PALETTE, pool=I.pool||[], N=pool.length;
+  const G=I.stakeGrid||{scored:0,unscored:0,manage:[],satisfy:[],inform:[],monitor:[]};
+  const pn=I.powerNotOnSide||[], gl=I.gridlockRisks||[], ib=I.influenceBridges||[];
+  const champs=pool.filter(n=>n.stakeStance==='champion').length;
+  let head;
+  if(!G.scored) head=`${N} stakeholders on the map, but none has both power and interest set, so there is no way to say who matters most yet.`;
+  else head=`${N} stakeholders, ${G.scored} placed on the power and interest grid. ${G.manage.length?`<strong>${G.manage.length}</strong> need managing closely. `:''}${pn.length?`<strong>${pn.length}</strong> powerful ${pn.length===1?'person is':'people are'} not on side${pn.length?`: ${e(pn.slice(0,3).map(n=>n.label).join(', '))}`:''}.`:'Nobody with high power is against the work.'}`;
+  let h=_heroTop('Stakeholder map report',mapTitle)+_heroHead(pn.length?'#DC2626':'#16A34A',head);
+  h+=_heroTiles([[N,'Stakeholders',G.unscored?G.unscored+' not placed yet':'all placed',C[0]],[G.manage.length,'Manage closely','high power, high interest','#16A34A'],[G.satisfy.length,'Keep satisfied','high power, low interest','#F59E0B'],[G.inform.length,'Keep informed','low power, high interest',C[3]],[champs,'Champions','actively for it','#16A34A']]);
+  // the grid
+  const chip=n=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--surf);border:1px solid var(--bdr);font-size:11px;margin:2px 3px 2px 0;white-space:nowrap;"><span style="width:7px;height:7px;border-radius:50%;background:${_STANCE_COL[n.stakeStance]||'#94A3B8'};"></span>${e(_rTrunc(n.label,20))}</span>`;
+  const cell=(t,sub,col,list)=>`<div style="background:${col}10;border:1px solid ${col}55;border-radius:10px;padding:10px 12px;min-height:84px;"><div style="font-size:11.5px;font-weight:700;color:${col};">${t} <span style="font-weight:400;color:var(--txt-m);">&middot; ${list.length}</span></div><div style="font-size:10.5px;color:var(--txt-m);margin-bottom:4px;">${sub}</div>${list.slice(0,8).map(chip).join('')}${list.length>8?`<span style="font-size:11px;color:var(--txt-m);">+${list.length-8} more</span>`:''}</div>`;
+  h+=`<div class="report-section"><h4>Who matters, and how much</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${cell('Keep satisfied','High power, low interest','#F59E0B',G.satisfy)}${cell('Manage closely','High power, high interest','#16A34A',G.manage)}${cell('Monitor','Low power, low interest','#64748B',G.monitor)}${cell('Keep informed','Low power, high interest',C[3],G.inform)}</div><div style="font-size:10.5px;color:var(--txt-m);margin-top:6px;">Dot colour is where they stand: <span style="color:#16A34A;font-weight:700;">champion</span>, <span style="color:#F59E0B;font-weight:700;">sceptic</span>, <span style="color:#DC2626;font-weight:700;">blocker</span>, grey for not set. Power rises up, interest to the right.</div></div>`;
+  // what the map says
+  const say=[];
+  if(pn.length) say.push(['POWER, NOT ON SIDE','#DC2626',`${e(pn.slice(0,4).map(n=>n.label).join(', '))}${pn.length>4?` and ${pn.length-4} more`:''} ${pn.length===1?'has':'have'} high power and ${pn.length===1?'is':'are'} a sceptic or blocker. This is the biggest risk to the work. Talk to ${pn.length===1?'them':'them first'}.`]);
+  if(G.satisfy.length) say.push(['SILENT GIANTS','#F59E0B',`${e(G.satisfy.slice(0,4).map(n=>n.label).join(', '))} ${G.satisfy.length===1?'has':'have'} high power but little interest. Fine now, but a risk if surprised late. Keep them in the loop.`]);
+  if(G.inform.length) say.push(['CARE MOST, HEARD LEAST',C[3],`${e(G.inform.slice(0,4).map(n=>n.label).join(', '))}${G.inform.length>4?` and ${G.inform.length-4} more`:''} care a lot but have little say. Easy goodwill: keep them informed.`]);
+  gl.slice(0,3).forEach(p=>say.push(['GRIDLOCK RISK','#DC2626',`Friction between ${e(p.a.label)} and ${e(p.b.label)}, both with high power. It can stall progress.`]));
+  ib.slice(0,3).forEach(b=>say.push(['A WAY IN','#16A34A',`A trusted route to someone at risk: ${e(b.path.map(n=>n.label).join(' → '))}. ${b.steps} step${b.steps===1?'':'s'}, through alliance links only.`]));
+  if(I.alignmentHealth){ const A=I.alignmentHealth; say.push([A.pct>=60?'ALIGNED':'SPLIT',A.pct>=60?'#16A34A':'#F59E0B',`Among high-power stakeholders, ${A.pct}% of links are positive: ${A.positive} alliance${A.positive===1?'':'s'}, ${A.negative} friction point${A.negative===1?'':'s'}.`]); }
+  if(I.focus&&I.fCounts) say.push(['DISTANCE',C[0],`Around ${e(I.focus.label)}: ${I.fCounts.d1} directly linked, ${I.fCounts.d2} two steps away, ${I.fCounts.far+I.fCounts.un} further out or not connected.`]);
+  if(G.unscored) say.push(['NOT PLACED YET',C[7],`${G.unscored} stakeholder${G.unscored===1?' has':'s have'} no power or interest set, so ${G.unscored===1?'they do':'they do'} not appear on the grid.`]);
+  if(!say.length) say.push(['ALL CLEAR','#16A34A','Nothing stands out as a risk on this map.']);
+  h+=`<div class="report-section"><h4>What the map says</h4>${say.map(x=>_repCard(...x)).join('')}</div>`;
+  h+=_heroMap(I,edgeList,(pn[0]||G.manage[0]||{}).id,`<span style="color:#7C3AED;font-weight:700;">&#9679;</span> ringed: ${pn[0]?'the powerful person not on side':'the most important stakeholder'}`);
+  return h;
 }
 function buildSummaryReport(){
   const vis=getVisibleNodes();
@@ -5744,6 +6440,9 @@ function buildSummaryReport(){
   }
   {
     const _I=computeInsights(), _F=computeFindings(_I);
+    if(MAP_TYPE==='systems') html=_systemsHeroHTML(_I,vis,visEdges);
+    else if(MAP_TYPE==='stakeholder') html=_stakeholderHeroHTML(_I,vis,visEdges);
+    else if(MAP_TYPE!=='argument') html=_networkHeroHTML(_I,vis,visEdges);
     html+=_reportModeBar()+_selectionBannerHTML()+_askedReportHTML()+(MAP_TYPE==='systems'?_systemsReportHTML(_I):'')+_reportChartsHTML(_I,_F)+_findingsReportHTML(_F)+_groupGridHTML(_F)+_changeTableHTML(_F.series,_F.grp);
   }
 
@@ -5805,8 +6504,6 @@ function buildSummaryReport(){
   }
   if(MAP_TYPE==='general'||MAP_TYPE==='network'){
     const NI=computeInsights();
-    html+=`<div class="report-section"><h4>Network structure</h4>
-      <div class="report-row">${NI.density}% of possible connections exist. ${NI.compCount>1?NI.compCount+' separate clusters, the biggest holding '+NI.compBig+'.':'One connected piece.'}</div></div>`;
 
     if(NI.bridges.length){
       html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical nodes: all ${NI.bridges.length}, in full</summary>
@@ -5837,35 +6534,150 @@ function buildSummaryReport(){
     const AI=computeInsights();
     if(AI.arg) html+=`<div class="report-section"><h4>Argument</h4>`+insightSummaryLines(AI).map(t=>`<div class="report-row">${escHtml(t)}</div>`).join('')+`</div>`;
   }
-  if(MAP_TYPE==='stakeholder'){
-    const SI=computeInsights();
-    if(SI.focus){
-      html+=`<div class="report-section"><h4>Distance from ${escHtml(SI.focus.label)}</h4>
-        <div class="report-row">${SI.fCounts.d1} directly linked, ${SI.fCounts.d2} two steps away, ${SI.fCounts.far+SI.fCounts.un} further out or not connected.</div></div>`;
-    }
-    if(SI.silentGiants.length){
-      html+=`<div class="report-section"><h4>Silent giants</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">High power, low interest - a risk if surprised late in the project.</div>`+
-        SI.silentGiants.map(n=>`<div class="report-row">${escHtml(n.label)}</div>`).join('')+`</div>`;
-    }
-    if(SI.gridlockRisks.length){
-      html+=`<div class="report-section"><h4>Gridlock risks</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Friction between two high-power stakeholders - can stall progress.</div>`+
-        SI.gridlockRisks.map(p=>`<div class="report-row">${escHtml(p.a.label)} ↔ friction ↔ ${escHtml(p.b.label)}</div>`).join('')+`</div>`;
-    }
-    if(SI.influenceBridges.length){
-      html+=`<div class="report-section"><h4>Influence bridges</h4>
-        <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">A trusted route from a Champion to someone at risk, through alliance links only.</div>`+
-        SI.influenceBridges.map(b=>`<div class="report-row">${b.path.map(n=>escHtml(n.label)).join(' → ')} (${b.steps} step${b.steps===1?'':'s'})</div>`).join('')+`</div>`;
-    }
-    if(SI.alignmentHealth){
-      const A=SI.alignmentHealth;
-      html+=`<div class="report-section"><h4>Alignment health</h4>
-        <div class="report-row">Among high-power stakeholders: ${A.pct}% positive - ${A.positive} alliance${A.positive===1?'':'s'}, ${A.negative} friction point${A.negative===1?'':'s'}.</div></div>`;
-    }
-  }
   html+=_glossaryHTML('report');
   return html;
+}
+let _routeSel={a:null,b:null};
+function _routePick(which,q){
+  const out=document.getElementById('route-'+which+'-out'); if(!out) return;
+  _routeSel[which]=null;
+  document.getElementById('route-result').innerHTML='';
+  const vis=getVisibleNodes(), qq=String(q||'').trim().toLowerCase();
+  if(!qq){ out.innerHTML=''; return; }
+  const hits=vis.filter(n=>String(n.label).toLowerCase().includes(qq)).sort((a,b)=>(String(a.label).toLowerCase().startsWith(qq)?0:1)-(String(b.label).toLowerCase().startsWith(qq)?0:1)||String(a.label).localeCompare(String(b.label))).slice(0,6);
+  if(!hits.length){ out.innerHTML='<div style="font-size:11px;color:var(--txt-m);padding:4px 0;">No match.</div>'; return; }
+  out.innerHTML=hits.map(n=>`<button class="btn" style="font-size:11px;padding:2px 8px;margin:2px 4px 2px 0;" onclick="_routeChoose('${which}',${n.id})">${escHtml(n.label)}</button>`).join('');
+}
+function _routeChoose(which,id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  _routeSel[which]=id;
+  document.getElementById('route-'+which+'-in').value=n.label;
+  document.getElementById('route-'+which+'-out').innerHTML='';
+  if(_routeSel.a!==null&&_routeSel.b!==null) _routeFind();
+}
+function _routeFind(){
+  const res=document.getElementById('route-result'); if(!res) return;
+  const a=_routeSel.a,b=_routeSel.b;
+  if(a===null||b===null) return;
+  if(a===b){ res.innerHTML='<div style="font-size:12px;color:var(--txt-m);">Pick two different people.</div>'; return; }
+  const G=_insGraph(getVisibleNodes()), path=_shortestPath(G.adj,a,b);
+  if(!path){ res.innerHTML='<div style="font-size:12px;color:var(--txt-m);">No route between them: they are in separate, unconnected parts of the map.</div>'; return; }
+  const names=path.map(id=>{ const n=nodes.find(x=>x.id===id); return n?n.label:'?'; });
+  res.innerHTML=`<div style="font-size:12px;color:var(--ink);background:var(--surf-2);border-radius:var(--radius);padding:8px 10px;">${path.length-1} step${path.length-1===1?'':'s'}: ${escHtml(names.join(' → '))}</div><button class="btn" style="margin-top:6px;font-size:11px;padding:4px 10px;" onclick="_routeShow()">Show on the map</button>`;
+  _routeLast=path;
+}
+let _routeLast=null;
+function _routeShow(){
+  if(!_routeLast) return;
+  const pairs=new Set();
+  for(let i=0;i+1<_routeLast.length;i++) pairs.add(_pk(_routeLast[i],_routeLast[i+1]));
+  const f={key:'route:'+_routeLast.join('>'),label:_routeLast.map(id=>{ const n=nodes.find(x=>x.id===id); return n?n.label:'?'; }).join(' → '),ids:new Set(_routeLast),pairs};
+  _applyFocus(f);
+  closeReport();
+}
+function _connLookup(q){
+  const out=document.getElementById('conn-lookup-out'); if(!out) return;
+  const e=escHtml, vis=getVisibleNodes(), qq=String(q||'').trim().toLowerCase();
+  if(!qq){ out.innerHTML=''; return; }
+  const hits=vis.filter(n=>String(n.label).toLowerCase().includes(qq)).sort((a,b)=>(String(a.label).toLowerCase().startsWith(qq)?0:1)-(String(b.label).toLowerCase().startsWith(qq)?0:1)||String(a.label).localeCompare(String(b.label)));
+  if(!hits.length){ out.innerHTML='<div style="font-size:12px;color:var(--txt-m);padding:6px 0;">Nothing with that name.</div>'; return; }
+  const n=hits[0], ids=new Set(vis.map(x=>x.id)), nb=[];
+  getVisibleEdges().forEach(ed=>{
+    const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target;
+    const o=a===n.id?b:b===n.id?a:null; if(o===null||!ids.has(o)) return;
+    const on=vis.find(x=>x.id===o); if(on) nb.push({n:on,str:ed.strength||'moderate'});
+  });
+  const rank={strong:0,moderate:1,weak:2};
+  nb.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
+  const more=hits.slice(1,7).map(h=>`<button class="btn" style="font-size:11px;padding:2px 8px;margin:2px 4px 2px 0;" onclick="document.getElementById('conn-lookup-in').value=this.textContent;_connLookup(this.textContent)">${e(h.label)}</button>`).join('');
+  out.innerHTML=`<div style="font-size:13px;font-weight:700;color:var(--navy);margin:8px 0 4px;">${e(n.label)} <span style="font-weight:400;color:var(--txt-m);">· ${nb.length} connection${nb.length===1?'':'s'}</span></div>`+
+    (nb.length?nb.map(x=>`<div class="report-row"><span>${_rName(x.n.id,x.n.label)}</span><span class="report-stat">${x.str}</span></div>`).join(''):'<div style="font-size:12px;color:var(--txt-m);">Not connected to anything yet.</div>')+
+    (more?`<div style="font-size:11px;color:var(--txt-m);margin-top:8px;">Other matches: ${more}</div>`:'');
+}
+function _connLoss(adj,id,N){
+  // What is left if one item is taken out: how many lose their route to the biggest remaining piece
+  const seen=new Set([id]); let best=0, pieces=0;
+  adj.forEach((_,s)=>{ if(seen.has(s)) return; pieces++; let c=0; const st=[s]; seen.add(s);
+    while(st.length){ const u=st.pop(); c++; (adj.get(u)||[]).forEach(v=>{ if(!seen.has(v)){ seen.add(v); st.push(v); } }); }
+    if(c>best) best=c; });
+  return {cut:Math.max(0,N-1-best), pieces};
+}
+function _rName(id,label){ if(!nodes.some(n=>n.id===id)) return escHtml(label); return `<span class="rep-name" data-nid="${id}" title="Click to find on the map">${escHtml(label)}</span>`; }
+function buildConnectionsReport(noGrid){
+  const vis=getVisibleNodes();
+  if(vis.length===0) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">Nothing visible. Clear the filter to see everything.</div>`;
+  const e=escHtml, I=computeInsights(), F=computeFindings(I), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
+  const N=I.pool.length, L=I.edgesCount, avg=N?(2*L/N).toFixed(1):'0';
+  const sec=(t,sub,body)=>`<div class="report-section"><h4>${t}</h4>${sub?`<div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">${sub}</div>`:''}${body}</div>`;
+  let _ti=0;
+  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${tile(N,np+' on the map')}${tile(L,'connections')}${tile(avg,'links each, on average')}${tile(I.compCount,I.compCount===1?'connected piece':'separate pieces')}${tile(I.isolated,'with no links')}${tile(I.density+'%','of all possible links made')}</div>`;
+  // Key players, and what happens if each is lost
+  const top=[...I.pool].filter(n=>(I.deg.get(n.id)||0)>0).sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
+  const mx=Math.max(1,...top.map(n=>I.deg.get(n.id)||0));
+  const adjM=(F.G&&F.G.adj)||_insGraph(I.pool).adj;
+  const loss=new Map(top.map(n=>[n.id,_connLoss(adjM,n.id,N)]));
+  const pct=k=>L?Math.round(100*k/L):0;
+  const fx=h2=>'';
+  // What the map says
+  const says=[];
+  if(top.length){
+    const t3=top.slice(0,3), ids=new Set(t3.map(n=>n.id));
+    let touch=0; I.pool.forEach(()=>{}); (F.linkList||[]).forEach(([a,b])=>{ if(ids.has(a)||ids.has(b)) touch++; });
+    if(!F.linkList) touch=t3.reduce((x,n)=>x+(I.deg.get(n.id)||0),0);
+    says.push(['KEY PLAYERS',_CHART_PALETTE[0],`${e(top[0].label)} is the best connected, with ${I.deg.get(top[0].id)} links. ${t3.length>1?`${e(t3.map(n=>n.label).join(', '))} between them touch ${pct(touch)}% of every connection on the map.`:''}`]);
+    const worst=top.map(n=>[n,loss.get(n.id)]).sort((x,y)=>y[1].cut-x[1].cut)[0];
+    if(worst[1].cut>0) says.push(['FRAGILE',_CHART_PALETTE[2],`Take out ${e(worst[0].label)} and ${worst[1].cut} ${worst[1].cut===1?ns:np} lose their only route to the rest of the map. This is the one to protect.`]);
+    else says.push(['SOLID',_CHART_PALETTE[1],`Take out any one of the key players and everything else stays joined up. No single loss breaks the map apart.`]);
+  }
+  if(I.compCount>1) says.push(['SPLIT',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. Nothing passes between the pieces until something joins them.`]);
+  if(I.isolated>0) says.push(['LEFT OUT',_CHART_PALETTE[5],`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?` and ${I.isolated-4} more`:''}. They are not part of the picture yet.`]);
+  says.push([I.density<12?'LOOSE':I.density>30?'TIGHT':'BALANCED',_CHART_PALETTE[4],I.density<12?`Only ${I.density}% of possible links exist. It is loosely connected, so news and influence travel slowly and rely on a few routes.`:I.density>30?`${I.density}% of possible links exist. It is tightly knit, so things spread fast, but few ${np} stand out as special.`:`${I.density}% of possible links exist. A healthy spread: connected enough to share things, with room for key players to matter.`]);
+  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
+    const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
+    return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
+  // Bridges and gaps, each said in plain words
+  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`;
+  const gpl=F.grp?e(_groupPlural(F.grp.name)):'groups';
+  let br='';
+  const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
+  cut.forEach(b=>{ br+=card('HOLDS THE MAP TOGETHER',_CHART_PALETTE[2],`${_rName(b.node.id,b.node.label)} is the only link to ${b.cutOff} ${b.cutOff===1?ns:np}. If ${e(b.node.label)} goes, ${b.cutOff===1?'that one is':'those are'} cut off from the rest. Worth a second route in.`); });
+  if(F.grp&&F.grp.k>=2&&F.G){
+    const reach=[];
+    I.pool.forEach(n=>{ const gs=new Set(); (F.G.adj.get(n.id)||[]).forEach(o=>{ const on=F.G.nById.get(o); if(on){ const g=F.grp.of(on); if(g) gs.add(g); } }); const ng=F.grp.of(n); if(ng) gs.add(ng); if(gs.size>=3) reach.push({n,gs:[...gs]}); });
+    reach.sort((a,b)=>b.gs.length-a.gs.length||String(a.n.label).localeCompare(String(b.n.label)));
+    reach.slice(0,5).forEach((x,i)=>{ br+=card('LINKS DIFFERENT '+gpl.toUpperCase(),_CHART_PALETTE[3],`${_rName(x.n.id,x.n.label)} reaches ${x.gs.length} ${gpl}: ${e(x.gs.slice(0,5).join(', '))}${x.gs.length>5?' and more':''}. What passes between them tends to go through ${e(x.n.label)}, so ${e(x.n.label)} is a good person to ask, and a risk if they leave.`); });
+  }
+  if(!br&&I.topBetweenness&&I.topBetweenness.length) I.topBetweenness.slice(0,4).forEach(n=>{ br+=card('ON MANY ROUTES',_CHART_PALETTE[4],`${e(n.label)} sits on many of the shortest routes between others, so a lot passes through them.`); });
+  h+=sec('Bridges','Who connects things that would otherwise be apart.',br||card('NO WEAK POINTS',_CHART_PALETTE[1],`Nothing hangs off a single link. Every part of the map stays joined if any one ${ns} goes.`));
+  let gp='';
+  if(F.grp&&F.grp.k>=2&&F.linkList){
+    const vals=Object.keys(F.grp.counts), pair=new Set();
+    F.linkList.forEach(([a,b])=>{ const x=F.grp.of(F.G.nById.get(a)), y=F.grp.of(F.G.nById.get(b)); if(x!==y) pair.add(x<y?x+'|'+y:y+'|'+x); });
+    const none=[]; for(let i=0;i<vals.length;i++) for(let j=i+1;j<vals.length;j++){ const x=vals[i],y=vals[j]; if(!pair.has(x<y?x+'|'+y:y+'|'+x)) none.push([x,y]); }
+    none.slice(0,6).forEach(q=>{ gp+=card('NO LINK BETWEEN GROUPS',_CHART_PALETTE[5],`${e(q[0])} and ${e(q[1])} have no direct link. Anything between them has to go the long way round, or does not happen. A single introduction would change that.`); });
+    if(none.length>6) gp+=`<div style="font-size:11px;color:var(--txt-m);margin:4px 0 0 13px;">and ${none.length-6} more pairs with no link</div>`;
+  }
+  if(I.orphanNodes.length) gp+=card('LEFT OUT',_CHART_PALETTE[0],`${I.orphanNodes.length} ${I.orphanNodes.length===1?ns+' has':np+' have'} no links at all: ${I.orphanNodes.slice(0,15).map(n=>_rName(n.id,n.label)).join(', ')}${I.orphanNodes.length>15?` and ${I.orphanNodes.length-15} more`:''}. Linking ${I.orphanNodes.length===1?'it':'them'} to even one other brings ${I.orphanNodes.length===1?'it':'them'} into the picture.`);
+  if(I.compCount>1) gp+=card('SEPARATE PIECES',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. One link between pieces would join them up.`);
+  h+=sec('Gaps','What is missing or left out.',gp||card('NO GAPS',_CHART_PALETTE[1],'Everything is connected and nothing is left on its own.'));
+  // Look-up
+  h+=sec('Look someone up','Type a name to see everything linked to it.',`<input id="conn-lookup-in" type="text" placeholder="Start typing a name" oninput="_connLookup(this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:13px;background:var(--surf);color:var(--ink);"><div id="conn-lookup-out"></div>`);
+  // Shortest route between two people
+  h+=sec('Shortest route between two','Type both names to see the chain between them light up on the map.',`
+    <input id="route-a-in" type="text" placeholder="First name" autocomplete="off" oninput="_routePick('a',this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);margin-bottom:6px;">
+    <div id="route-a-out"></div>
+    <input id="route-b-in" type="text" placeholder="Second name" autocomplete="off" oninput="_routePick('b',this.value)" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--bdr);border-radius:var(--radius);font-family:inherit;font-size:12px;background:var(--surf);color:var(--ink);margin:6px 0;">
+    <div id="route-b-out"></div>
+    <div id="route-result" style="margin-top:8px;"></div>
+  `);
+
+  // Groups
+  if(F.grp&&F.grp.k>=2) h+=_groupGridHTML(F);
+  // Full grid, small maps only
+  if(!noGrid&&vis.length<=25) h+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);">Full grid, one by one</summary>${buildMatrixReport()}</details>`;
+  return h;
 }
 function buildMatrixReport(){
   const vis=getVisibleNodes();
@@ -5919,100 +6731,85 @@ function buildMatrixReport(){
   html+=`</tbody></table></div></div>`;
   return html;
 }
+function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`; }
+function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
+const _STR_COL={strong:'#1D4ED8',moderate:'#0891B2',weak:'#F59E0B'};
 function buildStrengthReport(){
   const vis=getVisibleNodes();
   const visEdges=getVisibleEdges();
-
-  const strong=visEdges.filter(e=>e.strength==='strong');
-  const weak=visEdges.filter(e=>e.strength==='weak');
-  const moderate=visEdges.filter(e=>!e.strength||e.strength==='moderate');
-
-  // Node connectivity scores
-  const score={};
-  vis.forEach(n=>{ score[n.id]=0; });
-  visEdges.forEach(e=>{
-    const s=typeof e.source==='object'?e.source.id:e.source;
-    const t=typeof e.target==='object'?e.target.id:e.target;
-    const w=e.strength==='strong'?3:e.strength==='weak'?1:2;
-    if(score[s]!==undefined) score[s]+=w;
-    if(score[t]!==undefined) score[t]+=w;
+  const e=escHtml, NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
+  const strong=visEdges.filter(x=>x.strength==='strong');
+  const weak=visEdges.filter(x=>x.strength==='weak');
+  const moderate=visEdges.filter(x=>!x.strength||x.strength==='moderate');
+  const L=visEdges.length, pc=k=>L?Math.round(100*k/L):0;
+  const score={}, cnt={};
+  vis.forEach(n=>{ score[n.id]=0; cnt[n.id]={strong:0,moderate:0,weak:0}; });
+  visEdges.forEach(x=>{
+    const s=typeof x.source==='object'?x.source.id:x.source, t=typeof x.target==='object'?x.target.id:x.target;
+    const k=x.strength==='strong'?'strong':x.strength==='weak'?'weak':'moderate', w=k==='strong'?3:k==='weak'?1:2;
+    [s,t].forEach(id=>{ if(score[id]!==undefined){ score[id]+=w; cnt[id][k]++; } });
   });
   const maxScore=Math.max(...Object.values(score),1);
-
   const isolated=vis.filter(n=>score[n.id]===0);
-  const hubs=vis.filter(n=>score[n.id]>0).sort((a,b)=>score[b.id]-score[a.id]).slice(0,8);
-
-  // Connectivity score for the whole map
+  const hubs=vis.filter(n=>score[n.id]>0).sort((a,b)=>score[b.id]-score[a.id]||String(a.label).localeCompare(String(b.label))).slice(0,8);
   const totalPossible=vis.length*(vis.length-1)/2;
-  const density=totalPossible>0?Math.round((visEdges.length/totalPossible)*100):0;
+  const density=totalPossible>0?Math.round((L/totalPossible)*100):0;
+  const lab=x=>{ const s=typeof x.source==='object'?x.source.id:x.source, t=typeof x.target==='object'?x.target.id:x.target; const na=nodes.find(n=>n.id===s), nb=nodes.find(n=>n.id===t); return `${na?na.label:'?'} ↔ ${nb?nb.label:'?'}`; };
+  const labLink=x=>{ const s=typeof x.source==='object'?x.source.id:x.source, t=typeof x.target==='object'?x.target.id:x.target; const na=nodes.find(n=>n.id===s), nb=nodes.find(n=>n.id===t); return `${na?_rName(na.id,na.label):'?'} ↔ ${nb?_rName(nb.id,nb.label):'?'}`; };
+  if(!L) return `<div style="color:var(--txt-m);padding:20px;text-align:center;">No connections to measure yet.</div>`;
 
-  const getEdgeLabel=(e)=>{
-    const s=typeof e.source==='object'?e.source.id:e.source;
-    const t=typeof e.target==='object'?e.target.id:e.target;
-    const na=nodes.find(n=>n.id===s);
-    const nb=nodes.find(n=>n.id===t);
-    return `${na?na.label:'?'} ↔ ${nb?nb.label:'?'}`;
-  };
+  let html=_repTiles([[pc(strong.length)+'%','strong links ('+strong.length+')',_STR_COL.strong],[pc(moderate.length)+'%','moderate ('+moderate.length+')',_STR_COL.moderate],[pc(weak.length)+'%','weak ('+weak.length+')',_STR_COL.weak],[density+'%','of possible links made',_CHART_PALETTE[3]],[isolated.length,'with no links',_CHART_PALETTE[5]]]);
 
-  let html=`<div class="report-section">
-    <h4>Network overview</h4>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-      <span class="report-stat">${density}% connected</span>
-      <span class="report-stat">${strong.length} strong link${strong.length!==1?'s':''}</span>
-      <span class="report-stat dim">${moderate.length} moderate</span>
-      <span class="report-stat dim">${weak.length} weak</span>
-      ${isolated.length>0?`<span class="report-stat warn">${isolated.length} isolated</span>`:''}
-    </div>
-  </div>`;
+  // What the map says
+  const says=[];
+  if(!strong.length&&!weak.length) says.push(['NOT SET YET',_STR_COL.moderate,`Every link is the same strength, so there is nothing to compare. Mark the links that are strong or weak and this page will show where the map really holds.`]);
+  else {
+    if(strong.length) says.push(['THE CORE',_STR_COL.strong,`${pc(strong.length)}% of links are strong. ${hubs.length?`${e(hubs[0].label)} is held the tightest: ${cnt[hubs[0].id].strong} strong link${cnt[hubs[0].id].strong===1?'':'s'} out of ${cnt[hubs[0].id].strong+cnt[hubs[0].id].moderate+cnt[hubs[0].id].weak}.`:''}`]);
+    else says.push(['NO STRONG LINKS',_STR_COL.weak,`Nothing is marked strong. If some of these relationships are solid, marking them shows where the map is anchored.`]);
+    const thin=vis.filter(n=>{ const c=cnt[n.id], t=c.strong+c.moderate+c.weak; return t>0&&c.weak===t; });
+    if(thin.length) says.push(['HANGING ON A THREAD',_STR_COL.weak,`${thin.length} ${thin.length===1?ns+' is':np+' are'} linked only by weak ties: ${thin.slice(0,6).map(n=>_rName(n.id,n.label)).join(', ')}${thin.length>6?` and ${thin.length-6} more`:''}. These are the easiest to lose.`]);
+    if(weak.length>strong.length*2&&weak.length>=3) says.push(['MOSTLY LIGHT TIES',_STR_COL.weak,`Weak links outnumber strong ones by ${strong.length?Math.round(weak.length/strong.length*10)/10+' to 1':'a lot'}. Relationships here are wide but shallow, so strengthening a few would change a lot.`]);
+    else if(strong.length>weak.length*2&&strong.length>=3) says.push(['DEEP TIES',_STR_COL.strong,`Strong links outnumber weak ones. Relationships here are close and well established.`]);
+  }
+  if(isolated.length) says.push(['LEFT OUT',_CHART_PALETTE[5],`${isolated.length} ${isolated.length===1?ns+' has':np+' have'} no links: ${isolated.slice(0,5).map(n=>_rName(n.id,n.label)).join(', ')}${isolated.length>5?` and ${isolated.length-5} more`:''}.`]);
+  html+=says.map(x=>_repCard(...x)).join('');
 
   html+=_strengthDonutHTML(visEdges);
   if(hubs.length){
-    html+=`<div class="report-section"><h4>Connectivity scores</h4>
-      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score = weighted connections (strong=3, moderate=2, weak=1)</div>`;
-    hubs.forEach(n=>{
-      const s=score[n.id];
-      const pct=Math.round((s/maxScore)*100);
-      const col=n.colour||'#888';
-      html+=`<div class="report-row" style="gap:8px;">
-        <div class="report-node-dot" style="background:${col};"></div>
-        <span style="flex:1;font-weight:500;">${escHtml(n.label)}</span>
-        <div style="width:100px;height:8px;background:var(--surf-2);border-radius:4px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;transition:width .3s;"></div>
-        </div>
-        <span style="font-size:11px;color:var(--txt-m);width:28px;text-align:right;">${s}</span>
-      </div>`;
+    html+=`<div class="report-section"><h4>Who is held tightest</h4>
+      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score adds up the links: strong 3, moderate 2, weak 1. The little bar shows the mix of strong, moderate and weak.</div>`;
+    hubs.forEach((n,i)=>{
+      const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
+      const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
+      html+=`<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:10px;font-size:12px;"><span style="flex:0 0 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</span><div style="flex:0 1 220px;min-width:60px;height:10px;background:var(--surf-3,#e5e7eb);border-radius:4px;overflow:hidden;"><div style="height:10px;width:${pct}%;background:${col};border-radius:4px;"></div></div><span style="font-weight:700;color:${col};">${sc}</span></div><div style="display:flex;height:5px;border-radius:3px;overflow:hidden;margin:3px 0 0 160px;max-width:220px;">${seg('strong')}${seg('moderate')}${seg('weak')}</div></div>`;
     });
     html+=`</div>`;
   }
-
   if(strong.length){
-    html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">The ${strong.length} strong connections, in full</summary>`;
-    strong.forEach(e=>{ html+=`<div class="report-row" style="color:var(--navy);font-weight:500;">■ ${getEdgeLabel(e)}</div>`; });
+    html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${_STR_COL.strong};margin-bottom:8px;">The ${strong.length} strong connections, in full</summary>`;
+    strong.forEach(x=>{ html+=`<div class="report-row" style="color:var(--navy);font-weight:500;"><span style="color:${_STR_COL.strong};">■</span>&nbsp;${labLink(x)}</div>`; });
     html+=`</details>`;
   }
-
   if(weak.length){
-    html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">The ${weak.length} weak connections, worth reviewing</summary>`;
-    weak.forEach(e=>{ html+=`<div class="report-row" style="color:var(--txt-m);">· ${getEdgeLabel(e)}</div>`; });
+    html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#B45309;margin-bottom:8px;">The ${weak.length} weak connections, worth reviewing</summary>`;
+    weak.forEach(x=>{ html+=`<div class="report-row" style="color:var(--txt-m);"><span style="color:${_STR_COL.weak};">·</span>&nbsp;${labLink(x)}</div>`; });
     html+=`</details>`;
   }
-
-  if(isolated.length){
-    html+=`<div class="report-section"><h4>⚠ Isolated nodes (no connections in current view)</h4>`;
-    isolated.forEach(n=>{
-      const col=n.colour||'#888';
-      html+=`<div class="report-row">
-        <div class="report-node-dot" style="background:${col};"></div>
-        <span style="flex:1;">${escHtml(n.label)}</span>
-        <span style="font-size:11px;color:var(--coral-t);">No connections</span>
-      </div>`;
-    });
-    html+=`</div>`;
-  }
-
   return html;
 }
-function buildChangeReport(){ return _changeFromDatesHTML()+_buildVersionChangeReport(); }
+function _changeSaysHTML(){
+  let F; try{ F=computeFindings(computeInsights()); }catch(x){ return ''; }
+  const S=F&&F.series; if(!S||S.length<2) return '';
+  const a=S[0], z=S[S.length-1], np=mapNounPack()[1], C=_CHART_PALETTE, say=[];
+  if(z.n!==a.n) say.push(['GROWTH',C[1],`The map grew from ${a.n} to ${z.n} ${np} (${z.n>a.n?'+':''}${z.n-a.n}), and connections from ${a.links} to ${z.links}.`]);
+  else if(z.links!==a.links) say.push(['LINKS',C[0],`Same ${np}, but connections went from ${a.links} to ${z.links}.`]);
+  if(a.n&&z.n&&a.links&&z.links){ const da=a.links/a.n, dz=z.links/z.n; if(Math.abs(dz-da)>=0.15) say.push([dz>da?'DENSER':'THINNER',dz>da?C[3]:C[2],dz>da?`Each one is now linked to more others on average (${da.toFixed(1)} to ${dz.toFixed(1)} links per ${mapNounPack()[0]}). The map is knitting together.`:`Links are spreading thinner: ${da.toFixed(1)} to ${dz.toFixed(1)} per ${mapNounPack()[0]}. Growth is outrunning connection.`]); }
+  if(z.iso!==a.iso) say.push([z.iso<a.iso?'FEWER LEFT OUT':'MORE LEFT OUT',z.iso<a.iso?C[1]:C[5],z.iso<a.iso?`Items with no link fell from ${a.iso} to ${z.iso}. More of the map is joined in.`:`Items with no link rose from ${a.iso} to ${z.iso}. Worth checking the newer ones are linked in.`]);
+  if(z.pieces!==a.pieces) say.push([z.pieces<a.pieces?'JOINING UP':'SPLITTING',z.pieces<a.pieces?C[1]:C[5],`Separate pieces went from ${a.pieces} to ${z.pieces}. ${z.pieces<a.pieces?'The map is becoming one connected whole.':'Parts of the map are drifting apart.'}`]);
+  if(F.grp&&a.measured&&z.measured){ const ca=Math.round(100*a.cross/a.measured), cz=Math.round(100*z.cross/z.measured), w=_groupWord(F.grp.name); if(Math.abs(cz-ca)>=5) say.push([cz>ca?'MIXING MORE':'MIXING LESS',C[4],`Links that cross between ${w}s went from ${ca}% to ${cz}%. ${cz>ca?'Different '+w+'s are talking to each other more.':'Links are staying inside each '+w+' more.'}`]); }
+  return say.length?`<div class="report-section"><h4>What changed, in words</h4>${say.map(x=>_repCard(...x)).join('')}</div>`:'';
+}
+function buildChangeReport(){ return _changeSaysHTML()+_changeFromDatesHTML()+_buildVersionChangeReport(); }
 function _buildVersionChangeReport(){
   if(namedVersions.length<2){
     return `<div style="padding:20px;color:var(--txt-m);">
@@ -6047,16 +6844,24 @@ function _buildVersionChangeReport(){
   const vname1=namedVersions[namedVersions.length-2].name;
   const vname2=namedVersions[namedVersions.length-1].name;
 
-  let html=`<div class="report-section">
-    <h4>Comparing "${escHtml(vname1)}" → "${escHtml(vname2)}"</h4>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-      <span class="report-stat">+${added.length} added</span>
-      <span class="report-stat warn">${removed.length} removed</span>
-      <span class="report-stat dim">${changed.length} changed</span>
-      <span class="report-stat">+${addedEdges.length} links added</span>
-      ${removedEdges.length?`<span class="report-stat warn">${removedEdges.length} links removed</span>`:''}
-    </div>
-  </div>`;
+  const e=escHtml, NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1];
+  const edEnds=ed=>[ed.from!==undefined?ed.from:(typeof ed.source==='object'?ed.source.id:ed.source), ed.to!==undefined?ed.to:(typeof ed.target==='object'?ed.target.id:ed.target)];
+  const degOf=(list)=>{ const m=new Map(); list.forEach(ed=>edEnds(ed).forEach(id=>m.set(id,(m.get(id)||0)+1))); return m; };
+  const d1=degOf(v1.edges||[]), d2=degOf(v2.edges||[]);
+  const gain=[...n2.values()].filter(n=>n.type!=='centre'&&n1.has(n.id)).map(n=>[n,(d2.get(n.id)||0)-(d1.get(n.id)||0)]);
+  const gainers=gain.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]), losers=gain.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]);
+  const C=_CHART_PALETTE, GREEN='#16A34A', RED='#DC2626';
+  const nameList=(arr,k)=>arr.slice(0,k).map(n=>_rName(n.id,n.label)).join(', ')+(arr.length>k?` and ${arr.length-k} more`:'');
+  let html=`<div class="report-section"><h4>Comparing "${e(vname1)}" → "${e(vname2)}"</h4>`+
+    _repTiles([['+'+added.length,'added',GREEN],[removed.length,'removed',RED],[changed.length,'changed',C[2]],['+'+addedEdges.length,'links added',C[0]],[removedEdges.length,'links removed',C[5]]])+`</div>`;
+  const says=[];
+  if(added.length) says.push(['NEW',GREEN,`${added.length} new ${added.length===1?ns:np} joined: ${nameList(added,6)}.`]);
+  if(removed.length) says.push(['GONE',RED,`${removed.length} ${removed.length===1?ns+' was':np+' were'} taken out: ${nameList(removed,6)}.`]);
+  if(gainers.length) says.push(['GAINING LINKS',C[0],`${_rName(gainers[0][0].id,gainers[0][0].label)} gained the most, ${gainers[0][1]} new link${gainers[0][1]===1?'':'s'}${gainers.length>1?`, then ${gainers.slice(1,4).map(x=>_rName(x[0].id,x[0].label)).join(', ')}`:''}. They are becoming more central.`]);
+  if(losers.length) says.push(['LOSING LINKS',C[2],`${_rName(losers[0][0].id,losers[0][0].label)} lost the most, ${-losers[0][1]} link${losers[0][1]===-1?'':'s'}${losers.length>1?`, then ${losers.slice(1,4).map(x=>_rName(x[0].id,x[0].label)).join(', ')}`:''}. They are drifting to the edge.`]);
+  const L1=(v1.edges||[]).length, L2=(v2.edges||[]).length;
+  if(L1&&L2!==L1) says.push([L2>L1?'MORE CONNECTED':'LESS CONNECTED',L2>L1?C[1]:C[5],`Links went from ${L1} to ${L2}, ${Math.abs(Math.round(100*(L2-L1)/L1))}% ${L2>L1?'more':'fewer'}.`]);
+  html+=says.map(x=>_repCard(...x)).join('');
 
   const nodeLabel=(id, snap)=>{
     const n=(snap.nodes||[]).find(x=>x.id===id);
@@ -6064,17 +6869,17 @@ function _buildVersionChangeReport(){
   };
 
   if(added.length){
-    html+=`<div class="report-section"><h4>Nodes added</h4>`;
-    added.forEach(n=>{ html+=`<div class="report-row report-pos"><span style="width:10px;height:10px;border-radius:50%;background:${n.colour||'#888'};display:inline-block;margin-right:8px;"></span>+ ${escHtml(n.label)}</div>`; });
+    html+=`<div class="report-section"><h4 style="color:#16A34A;">Added</h4>`;
+    added.forEach(n=>{ html+=`<div class="report-row report-pos"><span style="width:10px;height:10px;border-radius:50%;background:${n.colour||'#888'};display:inline-block;margin-right:8px;"></span>+ ${_rName(n.id,n.label)}</div>`; });
     html+=`</div>`;
   }
   if(removed.length){
-    html+=`<div class="report-section"><h4>Nodes removed</h4>`;
-    removed.forEach(n=>{ html+=`<div class="report-row" style="color:var(--coral-t);">− ${escHtml(n.label)}</div>`; });
+    html+=`<div class="report-section"><h4 style="color:#DC2626;">Removed</h4>`;
+    removed.forEach(n=>{ html+=`<div class="report-row" style="color:#DC2626;">− ${escHtml(n.label)}</div>`; });
     html+=`</div>`;
   }
   if(changed.length){
-    html+=`<div class="report-section"><h4>Nodes changed</h4>`;
+    html+=`<div class="report-section"><h4 style="color:#EA580C;">Changed</h4>`;
     changed.forEach(n=>{
       const old=n1.get(n.id);
       const diffs=[];
@@ -6082,14 +6887,14 @@ function _buildVersionChangeReport(){
       if(old.colour!==n.colour) diffs.push(`Colour changed`);
       if(old.notes!==n.notes) diffs.push(`Notes updated`);
       html+=`<div class="report-row" style="flex-direction:column;align-items:flex-start;">
-        <span style="font-weight:600;">${escHtml(n.label)}</span>
+        <span style="font-weight:600;">${_rName(n.id,n.label)}</span>
         <span style="font-size:11px;color:var(--txt-m);">${diffs.join(' · ')}</span>
       </div>`;
     });
     html+=`</div>`;
   }
   if(addedEdges.length||removedEdges.length){
-    html+=`<div class="report-section"><h4>Connection changes</h4>`;
+    html+=`<div class="report-section"><h4 style="color:#2563EB;">Connection changes</h4>`;
     addedEdges.forEach(e=>{ html+=`<div class="report-row report-pos">+ ${nodeLabel(e.from||e.source,v2)} ↔ ${nodeLabel(e.to||e.target,v2)}</div>`; });
     removedEdges.forEach(e=>{ html+=`<div class="report-row" style="color:var(--coral-t);">− ${nodeLabel(e.from||e.source,v1)} ↔ ${nodeLabel(e.to||e.target,v1)}</div>`; });
     html+=`</div>`;
@@ -6590,43 +7395,47 @@ function computeKnock(originId){
     if(a!=='forward'){ add(t,s,i,sign); directed++; }
   });
 
-  // Breadth-first by steps. effect: 1 up, -1 down, 0 unknown (an unsigned link
-  // somewhere on the way), 'mixed' when both directions reach the same factor.
-  // One step of a path: compose this link's sign onto what the path carried so
-  // far. 'mixed' and 0 (unknown) both survive everything downstream of them -
-  // nothing further along can un-muddy a path that is already unclear.
-  const compose=(carried,sign)=>
-    carried==='mixed' ? 'mixed' :
-    (carried===0||sign===0) ? 0 : carried*sign;
-  // Two paths arriving at the same factor.
-  const reconcile=(a,b)=>{
-    if(a===b) return a;
-    if(a==='mixed'||b==='mixed') return 'mixed';
-    if(a===0||b===0) return 0;        // one path's sign is unknown
-    return 'mixed';                   // one pushes up, the other pushes down
-  };
-  const step=new Map([[originId,0]]), edgeStep=new Map(), effect=new Map([[originId,1]]);
-  let frontier=[originId];
-  for(let k=1;k<=KNOCK_MAX_STEPS&&frontier.length;k++){
-    const next=[];
-    frontier.forEach(u=>{
-      const carried=effect.get(u);
+  // Every route out to KNOCK_MAX_STEPS, not only the shortest one. Each node carries the set of
+  // signs the routes reaching it deliver: 1 up, -1 down, 0 unknown (an unsigned link on the way).
+  // Following only the shortest route used to lose the disagreement - a factor could be shown as
+  // pushed both ways while everything downstream of it still claimed a single direction.
+  const compose=(carried,sign)=>(carried===0||sign===0)?0:carried*sign;
+  const step=new Map([[originId,0]]), edgeStep=new Map();
+  const seen=new Map();                       // node -> every sign any route delivers
+  let frontier=new Map([[originId,new Set([1])]]);
+  for(let k=1;k<=KNOCK_MAX_STEPS&&frontier.size;k++){
+    const next=new Map();
+    frontier.forEach((carried,u)=>{
       (out.get(u)||[]).forEach(({to,i,sign})=>{
         if(to===originId) return;
-        const here=compose(carried,sign);
-        if(!step.has(to)){ step.set(to,k); effect.set(to,here); next.push(to); }
-        else effect.set(to,reconcile(effect.get(to),here));
+        if(!step.has(to)) step.set(to,k);
         if(!edgeStep.has(i)) edgeStep.set(i,k);
+        let fresh=false;
+        const all=seen.get(to)||new Set();
+        carried.forEach(c=>{ const v=compose(c,sign); if(!all.has(v)){ all.add(v); fresh=true; } });
+        seen.set(to,all);
+        if(fresh){                            // only carry on where this route says something new
+          const n2=next.get(to)||new Set();
+          carried.forEach(c=>n2.add(compose(c,sign)));
+          next.set(to,n2);
+        }
       });
     });
     frontier=next;
   }
+  // Pushed both ways beats unknown: a factor its own routes disagree about is the finding, and a
+  // missing sign somewhere else does not soften it.
+  const effect=new Map([[originId,1]]);
+  seen.forEach((set,id)=>{
+    effect.set(id, (set.has(1)&&set.has(-1)) ? 'mixed' : set.has(0) ? 0 : (set.has(1)?1:-1));
+  });
+
   step.delete(originId); effect.delete(originId);
   const counts=[0,0,0,0,0,0];
   step.forEach(k=>{ if(k<counts.length) counts[k]++; });
   let up=0,down=0,mixed=0,unknown=0;
   effect.forEach(v=>{ if(v==='mixed') mixed++; else if(v===1) up++; else if(v===-1) down++; else unknown++; });
-  return {step,edgeStep,effect,counts,directed,totals:{up,down,mixed,unknown,all:step.size}};
+  return {step,edgeStep,effect,counts,directed,out,totals:{up,down,mixed,unknown,all:step.size}};
 }
 function ctxKnockOn(){
   const id=ctxMenuNodeId; closeNodeCtxMenu();
@@ -6639,41 +7448,237 @@ function ctxKnockOn(){
   r.step.forEach((k,nid)=>{ if(k===1) highlightIds.add(nid); else secondaryIds.add(nid); });
   r.edgeStep.forEach((k,i)=>{ if(k===1) highlightEdges.add(i); });
   KNOCK={origin:id,label:n.label,step:r.step,edgeStep:r.edgeStep,counts:r.counts,
-         effect:r.effect,totals:r.totals,directed:r.directed};
-  showKnockBanner();
+         effect:r.effect,totals:r.totals,directed:r.directed,out:r.out,open:null};
+  dockShow('ripple');
   draw();
 }
-function showKnockBanner(){
-  const el=document.getElementById('knock-banner');
-  if(!el||!KNOCK) return;
+function renderRipplePane(){
+  const el=document.getElementById('dock-pane-ripple'); if(!el) return;
+  if(!KNOCK){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No ripple running. Right-click an item and choose Ripple effects.</div>'; return; }
   const name=escHtml(KNOCK.label);
   const T=KNOCK.totals||{up:0,down:0,mixed:0,unknown:0,all:0};
-  const things=k=>k===1?'1 thing':k+' things';
-  let body, help='';
+  const head=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Ripple</div>`+
+    `<div style="font-size:13.5px;font-weight:800;color:var(--ink);margin-top:2px;">If ${name} goes up</div></div>`+
+    `<button type="button" onclick="cancelKnock()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr-m);border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">Cancel</button></div>`;
+
   if(!KNOCK.directed){
-    // The old version followed arrow-less links both ways and called the result
-    // a ripple. Saying nothing is the honest answer when nothing has a direction.
-    body=`<strong>Nothing to follow from ${name}.</strong> No connection on this map has an arrow, so there is no way to tell what affects what. Give the connections arrows first.`;
-  } else if(!T.all){
-    body=`<strong>${name}</strong> has no arrows leading out, so nothing downstream of it is recorded.`;
-  } else {
-    const bits=[];
-    if(T.up) bits.push(`${things(T.up)} ${T.up===1?'goes':'go'} up`);
-    if(T.down) bits.push(`${things(T.down)} ${T.down===1?'goes':'go'} down`);
-    if(T.mixed) bits.push(`${things(T.mixed)} ${T.mixed===1?'is':'are'} pushed both ways, because different routes disagree`);
-    if(T.unknown) bits.push(`${things(T.unknown)} ${T.unknown===1?'is':'are'} reached, but a link on the way has no + or &minus; sign, so the map cannot say which way`);
-    body=`<strong>If ${name} goes up:</strong> ${bits.join('; ')}.`;
-    help=`Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines are closer to ${name}.`;
+    el.innerHTML=head+`<div style="font-size:11.5px;color:var(--ink-m);line-height:1.5;">No connection on this map has an arrow, so there is no way to tell what affects what. Give the connections arrows first.</div>`;
+    return;
   }
-  el.title='A ripple follows the arrows out from one item to show what a change in it could reach, and which way. Nothing on the map is changed.';
-  el.innerHTML=`<div><div>${body}</div>`+(help?`<div style="color:var(--ink-h);font-size:11px;margin-top:2px;">${help}</div>`:'')+`</div><span style="color:var(--ink-h);margin-left:8px;white-space:nowrap;align-self:flex-start;">Esc clears</span>`;
-  el.style.display='flex';
+  if(!T.all){
+    el.innerHTML=head+`<div style="font-size:11.5px;color:var(--ink-m);line-height:1.5;"><strong>${name}</strong> has no arrows leading out, so nothing downstream of it is recorded.</div>`;
+    return;
+  }
+
+  // one bucket per direction, each sorted by how far out it sits
+  const groups={1:[],'-1':[],mixed:[],0:[]};
+  KNOCK.effect.forEach((v,id)=>{
+    const n=nodes.find(x=>x.id===id); if(!n) return;
+    (groups[v]||groups[0]).push({id,label:n.label||'Untitled',steps:KNOCK.step.get(id)||0,colour:n.colour||'#9AA8BC'});
+  });
+  Object.values(groups).forEach(g=>g.sort((a,b)=>a.steps-b.steps||String(a.label).localeCompare(String(b.label))));
+
+  const block=(title,tint,note,rows,extra)=>{
+    if(!rows.length) return '';
+    return `<div style="margin-bottom:14px;">`+
+      `<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:12px;font-weight:800;color:${tint};">${title}</span>`+
+      `<span style="font-size:11px;color:var(--ink-h);">${rows.length}</span></div>`+
+      `<div style="font-size:10.5px;color:var(--ink-h);line-height:1.35;margin:1px 0 5px;">${note}</div>`+
+      (extra||'')+
+      rows.map(r=>{
+        const open=KNOCK.open===r.id;
+        return `<div style="margin-bottom:3px;">`+
+        `<button type="button" onclick="rippleToggleRoute(${r.id})" title="Show the chain of links that gets here" style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:5px 7px;border:1px solid var(--bdr);border-radius:${open?'7px 7px 0 0':'7px'};background:var(--surf);color:var(--ink);font-family:inherit;font-size:11.5px;cursor:pointer;">`+
+        `<span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${escHtml(r.colour)};"></span>`+
+        `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(r.label)}</span>`+
+        `<span style="flex-shrink:0;font-size:10px;color:var(--ink-h);">${r.steps} step${r.steps===1?'':'s'}</span>`+
+        `<span style="flex-shrink:0;font-size:9px;color:var(--ink-h);">${open?'\u25BE':'\u25B8'}</span></button>`+
+        (open?rippleRouteHtml(r.id):'')+`</div>`;
+      }).join('')+
+      `</div>`;
+  };
+
+  el.innerHTML=head+
+    `<div style="font-size:11.5px;color:var(--ink-m);line-height:1.45;margin-bottom:10px;">Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines on the map are closer to ${name}.</div>`+
+    polarityHelpHtml()+
+    block('Goes up','#15803D','Pushed the same way as '+name+'. Every route that reaches these agrees.',groups[1],sameHelpHtml(name))+
+    block('Goes down','#B91C1C','Pushed the opposite way to '+name+'. Every route that reaches these agrees.',groups['-1'],oppHelpHtml(name))+
+    block('Pushed both ways','#B45309','Two or more routes reach these and they disagree: one pushes it up, another pushes it down.',groups.mixed,mixedHelpHtml())+
+    block('Direction unclear','#52525B','The push reaches these, but a link on the way has no + or &minus; sign, so the map cannot say which way.',groups[0],unclearHelpHtml())+
+    `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
+}
+function rippleRoutes(targetId){
+  if(!KNOCK||!KNOCK.out) return [];
+  const found=[], seen=[KNOCK.origin];
+  (function walk(u,path){
+    if(found.length>=40||path.length>=KNOCK_MAX_STEPS) return;
+    (KNOCK.out.get(u)||[]).forEach(({to,i,sign})=>{
+      if(seen.indexOf(to)>=0) return;                 // never revisit within one route
+      const step={to,sign};
+      if(to===targetId){ found.push(path.concat([step])); return; }
+      seen.push(to); walk(to,path.concat([step])); seen.pop();
+    });
+  })(KNOCK.origin,[]);
+  const net=r=>r.reduce((a,s)=>(a===0||s.sign===0)?0:a*s.sign,1);
+  found.sort((a,b)=>a.length-b.length);
+  // at most two routes per outcome, so a node pushed both ways shows one of each
+  const per={}, out=[];
+  found.forEach(r=>{
+    const k=String(net(r));
+    per[k]=(per[k]||0)+1;
+    if(per[k]<=2&&out.length<4) out.push({links:r,net:net(r)});
+  });
+  return out;
+}
+function rippleToggleRoute(id){
+  if(!KNOCK) return;
+  KNOCK.open=(KNOCK.open===id)?null:id;
+  renderRipplePane();
+}
+function rippleRouteHtml(id){
+  const routes=rippleRoutes(id);
+  const box=inner=>`<div style="border:1px solid var(--bdr);border-top:none;border-radius:0 0 7px 7px;background:var(--surf-2);padding:7px 8px;">${inner}</div>`;
+  if(!routes.length) return box(`<div style="font-size:10.5px;color:var(--ink-h);">This one is reached by a route longer than ${KNOCK_MAX_STEPS} steps, or only through a node already on the way.</div>`);
+  const mark=sg=>sg===1?`<span style="color:#16A34A;font-weight:800;">+</span>`
+    :sg===-1?`<span style="color:#DC2626;font-weight:800;">&minus;</span>`
+    :`<span style="color:#A1A1AA;font-weight:800;" title="This link has no sign yet">?</span>`;
+  const nm=nid=>{ const n=nodes.find(x=>x.id===nid); return escHtml(n?(n.label||'Untitled'):'Gone'); };
+  const verdict=net=>net===1?'<span style="color:#15803D;font-weight:700;">ends up going up</span>'
+    :net===-1?'<span style="color:#B91C1C;font-weight:700;">ends up going down</span>'
+    :'<span style="color:#52525B;font-weight:700;">direction unclear: a link has no sign</span>';
+  const body=routes.map((r,ri)=>{
+    const minuses=r.links.filter(l=>l.sign===-1).length;
+    const chain=`<span style="font-weight:700;">${nm(KNOCK.origin)}</span>`+
+      r.links.map(l=>` ${mark(l.sign)} <span>${nm(l.to)}</span>`).join('');
+    const count=r.net===0?'' : ` &middot; ${minuses} minus link${minuses===1?'':'s'}, ${minuses%2?'an odd':'an even'} number`;
+    return `<div style="${ri?'margin-top:7px;padding-top:7px;border-top:1px dashed var(--bdr);':''}">`+
+      `<div style="font-size:11px;line-height:1.6;color:var(--ink);">${chain}</div>`+
+      `<div style="font-size:10px;color:var(--ink-h);margin-top:3px;">${verdict(r.net)}${count}</div></div>`;
+  }).join('');
+  const more=routes.length>1?`<div style="font-size:10px;color:var(--ink-h);margin-bottom:5px;">${routes.length} routes reach this.</div>`:'';
+  const back=_knockLandedHere(id);
+  return box(more+body+`<button type="button" onclick="rippleGoTo(${id})" title="${back?'Put the map back where it was':'Move the map so this one is in the middle'}" style="margin-top:7px;height:24px;padding:0 9px;font-size:10.5px;cursor:pointer;border:1px solid ${back?'var(--ink-h)':'var(--bdr-m)'};border-radius:var(--radius);background:var(--surf);color:var(--ink-m);font-family:inherit;">${back?'Put the map back':'Centre on this'}</button>`);
+}
+function _knockLandedHere(id){
+  return !!(KNOCK&&KNOCK.centred===id&&KNOCK.landed
+    &&Math.abs(panX-KNOCK.landed.panX)<1&&Math.abs(panY-KNOCK.landed.panY)<1&&Math.abs(zoom-KNOCK.landed.zoom)<0.001);
+}
+let _sameHelpOpen=false, _oppHelpOpen=false;
+function toggleSameHelp(){ _sameHelpOpen=!_sameHelpOpen; renderRipplePane(); }
+function toggleOppHelp(){ _oppHelpOpen=!_oppHelpOpen; renderRipplePane(); }
+function _rippleHelpHead(label,open,fn){
+  return `<button type="button" onclick="${fn}()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin:2px 0 ${open?'6px':'7px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>${label}</span><span style="font-size:9px;">${open?'\u25BE':'\u25B8'}</span></button>`;
+}
+function _rippleBothHelp(name){
+  return `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Up and down are not good and bad. More sickness absence going up is not a good thing; it only means it rose.</div>`+
+    `<div style="margin-top:6px;">The steps count says how far round the map it is from ${escHtml(name)}, not how big the effect is. The map records which way a link pushes, never how hard, so a one-step item is not necessarily affected more than a four-step one.</div>`;
+}
+function sameHelpHtml(name){
+  const head=_rippleHelpHead('What &ldquo;goes up&rdquo; means',_sameHelpOpen,'toggleSameHelp');
+  if(!_sameHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>These move <strong>the same way</strong> as ${escHtml(name)}. So if ${escHtml(name)} rises, they rise. If it falls instead, they fall. The list reads &ldquo;goes up&rdquo; because that is the question asked, but the whole thing turns round if the change does.</div>`+
+    `<div style="margin-top:6px;">Every chain that gets here ends up pointing the same way, so there is nothing pulling against it. That can happen through a run of + links, or through an even number of &minus; links, because two of those cancel out.</div>`+
+    _rippleBothHelp(name)+`</div>`;
+}
+function oppHelpHtml(name){
+  const head=_rippleHelpHead('What &ldquo;goes down&rdquo; means',_oppHelpOpen,'toggleOppHelp');
+  if(!_oppHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>These move <strong>the opposite way</strong> to ${escHtml(name)}. So if ${escHtml(name)} rises, they fall. If it falls instead, they rise.</div>`+
+    `<div style="margin-top:6px;">A chain lands here when it turns the push round an odd number of times: one &minus; link, or three, or five. Open a row and count the &minus; marks in the chain, and an odd count is the reason it is in this group.</div>`+
+    _rippleBothHelp(name)+`</div>`;
+}
+let _unclHelpOpen=false;
+function toggleUnclearHelp(){ _unclHelpOpen=!_unclHelpOpen; renderRipplePane(); }
+function unclearHelpHtml(){
+  const head=`<button type="button" onclick="toggleUnclearHelp()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin:2px 0 ${_unclHelpOpen?'6px':'7px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>What &ldquo;direction unclear&rdquo; means</span><span style="font-size:9px;">${_unclHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
+  if(!_unclHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>The push does get this far. But somewhere along the chain sits a connection with no <span style="color:#16A34A;font-weight:800;">+</span> or <span style="color:#DC2626;font-weight:800;">&minus;</span> on it, and once the chain hits that gap it cannot be followed any further with confidence.</div>`+
+    `<div style="margin-top:6px;">This is a gap in the map, not a finding about the real world. It does not mean the two are unrelated, or that the effect is small. It means nobody has said yet which way that one link pushes.</div>`+
+    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Open a row to see the chain. The unsigned link shows as a <strong>?</strong>. Set its sign on the map and this item will move into goes up, goes down, or pushed both ways next time.</div>`+
+    `<div style="margin-top:6px;">A connection with no arrow is different again: the ripple never follows it, so anything only reachable that way does not appear in this list at all.</div></div>`;
+}
+let _mixHelpOpen=false;
+function toggleMixedHelp(){ _mixHelpOpen=!_mixHelpOpen; renderRipplePane(); }
+function mixedHelpHtml(){
+  const head=`<button type="button" onclick="toggleMixedHelp()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin:2px 0 ${_mixHelpOpen?'6px':'7px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>What &ldquo;pushed both ways&rdquo; means</span><span style="font-size:9px;">${_mixHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
+  if(!_mixHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>The push gets to this one by more than one chain, and the chains do not agree. One arrives saying it goes up, another arrives saying it goes down.</div>`+
+    `<div style="margin-top:6px;">Say staffing falls. Waiting times get longer, so care gets worse. But the team also starts turning away the hardest cases, so for those still seen, care gets better. Same change, two routes, opposite answers.</div>`+
+    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">These are the ones worth talking about. A change aimed here is fighting itself, so the real question is which route is stronger in practice &mdash; and the map cannot answer that. It records direction, never size.</div>`+
+    `<div style="margin-top:6px;">Open one to see both chains. If the two disagree because a + or &minus; sign is wrong, that is the quickest way to spot it.</div></div>`;
+}
+let _polHelpOpen=true;
+function togglePolarityHelp(){ _polHelpOpen=!_polHelpOpen; renderRipplePane(); }
+function polarityHelpHtml(){
+  if(MAP_TYPE!=='systems') return '';
+  const head=`<button type="button" onclick="togglePolarityHelp()" style="display:flex;width:100%;align-items:center;gap:6px;text-align:left;padding:0;margin-bottom:${_polHelpOpen?'6px':'12px'};border:none;background:none;color:var(--ink-m);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">`+
+    `<span>Polarity: what the + and &minus; signs mean</span><span style="font-size:9px;">${_polHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
+  if(!_polHelpOpen) return head;
+  return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:12px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
+    `<div>A <strong>positive</strong> link, marked <span style="color:#16A34A;font-weight:800;">+</span>, means the two move <strong>the same way</strong>. More rain, more puddles. Less rain, fewer puddles.</div>`+
+    `<div style="margin-top:5px;">A <strong>negative</strong> link, marked <span style="color:#DC2626;font-weight:800;">&minus;</span>, means they move <strong>opposite ways</strong>. More sun, fewer puddles. Less sun, more puddles.</div>`+
+    `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Positive and negative are not good and bad. More burnout causing more sickness is a positive link, because both rise together.</div>`+
+    `<div style="margin-top:5px;">Hover any connection on the map and it will say its sign in plain words.</div></div>`;
+}
+function _clearCentre(){
+  let cx=W/2, cy=H/2;
+  const cv=document.getElementById('bg'); if(!cv) return {cx,cy};
+  const cr=cv.getBoundingClientRect();
+  const col=document.querySelector('.zoom-btns'), bar=document.getElementById('map-info-bar');
+  if(col){ const r=col.getBoundingClientRect(); if(r.width) cx-=Math.max(0,cr.right-r.left)/2; }
+  if(bar){ const r=bar.getBoundingClientRect(); if(r.height) cy-=Math.max(0,cr.bottom-r.top)/2; }
+  return {cx,cy};
+}
+let _panAnim=null, _panDone=null;
+function _glideTo(px,py,pz,ms){
+  if(_panAnim) cancelAnimationFrame(_panAnim);
+  if(_panDone) clearTimeout(_panDone);
+  ms=ms||280;
+  const x0=panX, y0=panY, z0=zoom, t0=performance.now();
+  const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const land=()=>{ if(_panAnim){ cancelAnimationFrame(_panAnim); _panAnim=null; } _panDone=null; panX=px; panY=py; zoom=pz; draw(); };
+  // The move must happen even if frames never come (a hidden or throttled tab stops
+  // requestAnimationFrame), so a timer lands it either way.
+  _panDone=setTimeout(land,ms+120);
+  (function step(now){
+    const t=Math.min(1,(now-t0)/ms), k=ease(t);
+    panX=x0+(px-x0)*k; panY=y0+(py-y0)*k; zoom=z0+(pz-z0)*k;
+    draw();
+    if(t<1) _panAnim=requestAnimationFrame(step); else land();
+  })(t0);
+}
+function rippleGoTo(id){
+  const n=nodes.find(x=>x.id===id); if(!n||!KNOCK) return;
+  // If the map has been moved by hand since, "put the map back" would be a surprise.
+  if(KNOCK.centred===id&&KNOCK.wasView&&_knockLandedHere(id)){
+    const v=KNOCK.wasView; KNOCK.centred=null; KNOCK.wasView=null; KNOCK.landed=null;
+    _glideTo(v.panX,v.panY,v.zoom); renderRipplePane(); return;
+  }
+  if(!KNOCK.wasView||KNOCK.centred==null) KNOCK.wasView={panX,panY,zoom};
+  KNOCK.centred=id;
+  const c=_clearCentre(), tx=c.cx-n.x*zoom, ty=c.cy-n.y*zoom;
+  KNOCK.landed={panX:tx,panY:ty,zoom};
+  _glideTo(tx,ty,zoom);
+  renderRipplePane();
+}
+function cancelKnock(){
+  clearKnock();
+  highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+  if(typeof _dock!=='undefined'&&_dock.tab==='ripple'){ _dock.tab='glance'; _dockSave(); _dockApply(); }
+  draw();
 }
 function clearKnock(){
   if(!KNOCK) return;
   KNOCK=null;
-  const el=document.getElementById('knock-banner');
-  if(el) el.style.display='none';
+  const rt=document.getElementById('dock-tab-ripple'); if(rt) rt.style.display='none';
 }
 let _clusterByNode=new Map(), _clusterFlagged=new Set();
 function refreshClusterCache(){
@@ -6686,17 +7691,13 @@ function clusterForNode(id){ return _clusterByNode.get(id)||CLUSTERS.find(c=>c.c
 function clusterMemberFlagged(c,id){
   return id!==c.centerId&&_clusterFlagged.has(id);
 }
-function clusterBounds(c){
-  const ns=[c.centerId,...c.nodeIds].map(id=>nodes.find(n=>n.id===id)).filter(Boolean);
-  if(!ns.length) return null;
-  const xs=ns.map(n=>n.x), ys=ns.map(n=>n.y), pad=65;
-  const minX=Math.min(...xs)-pad,maxX=Math.max(...xs)+pad,minY=Math.min(...ys)-pad,maxY=Math.max(...ys)+pad;
-  return {cx:(minX+maxX)/2,cy:(minY+maxY)/2,rx:(maxX-minX)/2,ry:(maxY-minY)/2};
-}
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
+let ctxRegionId=null;
+function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
+  closeRegionCtxMenu();
   closeIconPicker();
 }
 const NODE_IMG_STORAGE_PREFIX='sb:';
@@ -6817,6 +7818,53 @@ function setTheme(theme){
   const tl=document.getElementById('theme-btn-label'); if(tl) tl.textContent=theme==='dark'?'Light mode':'Dark mode';
   draw();
 }
+function syncNodeScaleControl(){
+  const sl=document.getElementById('settings-node-scale'); if(sl) sl.value=NODE_SCALE;
+  const lbl=document.getElementById('settings-node-scale-val');
+  if(lbl) lbl.textContent=NODE_SCALE<0.8?'Small':NODE_SCALE<1.25?'Medium':NODE_SCALE<1.7?'Large':'Extra large';
+}
+function syncTitleScaleControl(){
+  const sl=document.getElementById('settings-title-scale'); if(sl) sl.value=TITLE_SCALE;
+  const lbl=document.getElementById('settings-title-scale-val');
+  if(lbl) lbl.textContent=TITLE_SCALE<0.9?'Small':TITLE_SCALE<1.25?'Medium':TITLE_SCALE<1.7?'Large':'Extra large';
+}
+function syncSizeByConnButtons(){
+  { const sm=document.getElementById('settings-simple-mode'); if(sm) sm.value=SIMPLE_MODE; }
+  { const mt=document.getElementById('settings-map-type'); if(mt) mt.value=MAP_TYPE; }
+  { const ec=document.getElementById('settings-edge-colour-strength'); if(ec) ec.checked=EDGE_COLOUR_BY_STRENGTH; }
+  syncEdgeLookControls();
+  syncLargeMapUI();
+  const ss=document.getElementById('settings-size-by'), cs=document.getElementById('settings-colour-by');
+  const opt=(v,t,sel)=>'<option value="'+escHtml(v)+'"'+(v===sel?' selected':'')+'>'+escHtml(t)+'</option>';
+  if(ss){
+    let h=opt('auto','Automatic: bigger = more connections',SIZE_BY)+opt('','Off (use each node\'s own size)',SIZE_BY)+opt('connections','Number of connections',SIZE_BY)+opt('betweenness','Go-between score (bottleneck)',SIZE_BY);
+    FIELD_DEFS.filter(f=>fieldIsNumeric(f.id)).forEach(f=>{ h+=opt('field:'+f.id,f.name,SIZE_BY); });
+    ss.innerHTML=h;
+  }
+  if(cs){
+    let h=opt('','Off (use each node\'s own colour)',COLOUR_BY)+opt('connections','Number of connections (heat scale)',COLOUR_BY)+opt('community','Community (groups the connections form)',COLOUR_BY);
+    FIELD_DEFS.forEach(f=>{ h+=opt('field:'+f.id,f.name+(fieldIsNumeric(f.id)?' (scale)':''),COLOUR_BY); });
+    cs.innerHTML=h;
+  }
+}
+function _afterSizeChange(){
+  _degCache=null; _fieldStatCache={};
+  _sizeSigEdges=SIZE_BY?edges.length:-1;
+  resolveOverlaps({silent:true});
+  if(typeof sim!=='undefined'&&sim){ refreshCollisionRadii(); if(forceOn) sim.alpha(0.6).restart(); }
+}
+function setSizeBy(val){
+  SIZE_BY=val||''; SIZE_BY_CONNECTIONS=!!SIZE_BY;
+  syncSizeByConnButtons(); _afterSizeChange();
+  saveState(); markUnsaved(); draw();
+}
+function setColourBy(val){
+  COLOUR_BY=val||'';
+  syncSizeByConnButtons(); _fieldStatCache={};
+  updateColourLegend();
+  if(COLOUR_BY){ const lp=document.getElementById('legend-panel-inner'); if(lp&&lp.style.display==='none'&&typeof toggleLegend==='function') toggleLegend(); }
+  saveState(); markUnsaved(); draw();
+}
 let _fieldStatCache={};
 function _num(v){ if(v===undefined||v===null) return NaN; const t=String(v).replace(/[£$€,%\s]/g,''); return t===''?NaN:Number(t); }
 function fieldStats(id){
@@ -6833,6 +7881,7 @@ function fieldStats(id){
   const st={min,max,count,numeric:numeric&&count>0,values:[...freq.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(e=>e[0])};
   _fieldStatCache[id]=st; return st;
 }
+function fieldIsNumeric(id){ return fieldStats(id).numeric; }
 function maxConnections(){ let m=0; nodes.forEach(n=>{ if(n.type!=='centre') m=Math.max(m,connectionCount(n)); }); return m; }
 // 0..1 position of a node on the current measure, or null when it has no value
 let _bwCache={sig:'',map:null,max:0};
@@ -6853,8 +7902,12 @@ function _measure(n,key){
   return null;
 }
 function sizeScale(n){
-  if(SIZE_BY==='connections') return connectionScale(n);
-  const t=_measure(n,SIZE_BY); return t===null?1:1+1.6*t;
+  // 'auto' means size by connections, but only while the map is small enough to read;
+  // past SIZE_AUTO_MAX nodes it falls back to uniform size.
+  const mode=(SIZE_BY==='auto')?(nodes.length<SIZE_AUTO_MAX?'connections':''):SIZE_BY;
+  if(!mode) return 1;
+  if(mode==='connections') return connectionScale(n);
+  const t=_measure(n,mode); return t===null?1:1+1.6*t;
 }
 const HEAT_STOPS=['#FDE7D3','#FDBE85','#F68D4E','#D9531E','#9A2F0C'];
 const CAT_PALETTE=['#7FB3E6','#F4A261','#8BD3A6','#F28B9B','#B39DDB','#F6D06F','#6CC5C0','#D4A373','#9AA8BC','#E78AC3'];
@@ -7048,8 +8101,33 @@ function showEdgeHoverPanel(index){
   highlightIds.add(aid); highlightIds.add(bid); highlightEdges.add(index);
   _animateHoverFocus();
   document.getElementById('hover-panel-title').textContent='Connection';
-  document.getElementById('hover-panel-content').innerHTML=`<div class="hp-row"><div class="hp-k">From</div><div class="hp-v">${escHtml(a.label)}</div></div><div class="hp-row"><div class="hp-k">To</div><div class="hp-v">${escHtml(b.label)}</div></div><div class="hp-row"><div class="hp-k">Strength</div><div class="hp-v">${escHtml(e.strength||'Moderate')}</div></div>${e.polarity?`<div class="hp-row"><div class="hp-k">Effect</div><div class="hp-v">${e.polarity==='negative'?'Negative (−)':'Positive (+)'}</div></div>`:''}`;
+  document.getElementById('hover-panel-content').innerHTML=
+    `<div class="hp-row"><div class="hp-k">From</div><div class="hp-v">${escHtml(a.label)}</div></div>`+
+    `<div class="hp-row"><div class="hp-k">To</div><div class="hp-v">${escHtml(b.label)}</div></div>`+
+    `<div class="hp-row"><div class="hp-k">Strength</div><div class="hp-v">${escHtml(e.strength||'Moderate')}</div></div>`+
+    polarityInWords(e,a,b);
   document.getElementById('hover-panel').classList.add('visible');
+}
+function polarityInWords(e,a,b){
+  if(MAP_TYPE!=='systems'&&MAP_TYPE!=='stakeholder') return '';
+  const row=(k,v)=>`<div class="hp-row"><div class="hp-k">${k}</div><div class="hp-v">${v}</div></div>`;
+  const plain=t=>`<div style="font-size:11px;color:var(--ink-h);line-height:1.45;margin-top:2px;">${t}</div>`;
+  if(MAP_TYPE==='stakeholder'){
+    if(!e.polarity) return row('Alignment','Not set yet.');
+    return e.polarity==='negative'
+      ? row('Alignment', `Friction (&minus;)`+plain(`${escHtml(a.label)} and ${escHtml(b.label)} pull against each other: competing goals or distrust.`))
+      : row('Alignment', `Alliance (+)`+plain(`${escHtml(a.label)} and ${escHtml(b.label)} pull together: trust and shared goals.`));
+  }
+  const dir=(typeof arrowOf==='function')?arrowOf(e):(e.arrow||'none');
+  if(dir==='none') return row('Polarity','Cannot apply'+plain('This connection has no arrow, so the map cannot say which one affects the other.'));
+  if(!e.polarity) return row('Polarity','Not set'+plain('No + or &minus; on this one yet, so the ripple cannot say which way it pushes.'));
+  const same=e.polarity!=='negative';
+  const sentence=(from,to)=>same
+    ? `When ${escHtml(from)} goes up, ${escHtml(to)} goes up too. When it falls, ${escHtml(to)} falls.`
+    : `When ${escHtml(from)} goes up, ${escHtml(to)} goes down. When it falls, ${escHtml(to)} goes up.`;
+  const term=same?'Positive (+)':'Negative (&minus;)';
+  if(dir==='both') return row('Polarity', term+plain(sentence(a.label,b.label)+' It works the same way round.'));
+  return row('Polarity', term+plain(dir==='backward'?sentence(b.label,a.label):sentence(a.label,b.label)));
 }
 function toggleHoverDock(force){
   const hp=document.getElementById('hover-panel'), area=document.getElementById('canvas-area');
@@ -7269,7 +8347,7 @@ function renderHoverPanel(n){
     c.addEventListener('wheel',function(e){
       e.preventDefault();
       var step=Math.min(40,Math.abs(e.deltaY));
-      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0018),oldZoom=zoom;
+      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0013),oldZoom=zoom;
       zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*factor));
       panX=e.offsetX-(e.offsetX-panX)*(zoom/oldZoom);
       panY=e.offsetY-(e.offsetY-panY)*(zoom/oldZoom);
@@ -7316,6 +8394,20 @@ function renderHoverPanel(n){
     c.addEventListener('pointerup',stopPan);
     c.addEventListener('pointercancel',stopPan);
     c.addEventListener('pointerleave',function(e){ stopPan(e); });
+
+    // Double-click to zoom into that spot; double-click again (anywhere) to zoom back out.
+    var dblZoomSaved=null;
+    c.addEventListener('dblclick',function(e){
+      if(dblZoomSaved){
+        var v=dblZoomSaved; dblZoomSaved=null;
+        _glideTo(v.panX,v.panY,v.zoom);
+        return;
+      }
+      dblZoomSaved={panX:panX,panY:panY,zoom:zoom};
+      var targetZoom=Math.min(MAX_ZOOM,zoom*2.4);
+      var wx=(e.offsetX-panX)/zoom, wy=(e.offsetY-panY)/zoom;
+      _glideTo(e.offsetX-wx*targetZoom, e.offsetY-wy*targetZoom, targetZoom);
+    });
   }
 
   function wirePresentationDivider(){
@@ -7368,6 +8460,15 @@ function renderHoverPanel(n){
 
   wireViewerCanvas();
   wirePresentationDivider();
+
+  // The canvas backing store starts at the browser default (300x150) until
+  // something sizes it. The real app does this with a top-level resize()
+  // call plus a window resize listener; both are top-level statements, so
+  // the generator drops them like all the others. Without this, every shared
+  // link opens with the map squeezed into a tiny canvas and zoomed to near
+  // nothing.
+  try{ resize(); }catch(e){}
+  window.addEventListener('resize',function(){ try{ resize(); draw(); }catch(e){} });
 
   try{ document.getElementById('viewer-title').textContent = (typeof mapTitle!=='undefined' && mapTitle) ? mapTitle : 'Puddle map'; }catch(e){}
 
