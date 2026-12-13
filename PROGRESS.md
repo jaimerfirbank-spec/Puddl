@@ -3,6 +3,7 @@
 Last updated: 13 Dec 2026. Keep this short. Update it at the end of a working session ("save progress").
 
 ## Recently done
+- 13 Dec: CLAUDE.md (the developer reference doc) rewritten — it pointed developers to specific line numbers in the code, which went stale fast as the file grew. Now points to names instead, checked against the real code.
 - 13 Dec: flow's on/off state now saves with the map, same as its speed already did. A shared map link opens showing flow exactly as it was left — on or off — instead of always opening with it off.
 - 13 Dec: `claude/flow-animation` (160+ commits: flow animation, node/title/flow sliders, hand-drawn shaded areas, big-hub fan layout, clusters, the Ripple panel with route tracing, plain-words polarity, Saved Views improvements, one-page item profiles, click-to-find-on-map, shortest route between two people, the report rewrite) tested live in the browser against TESTING.md — 64/65 checks passed, 3 real bugs found and fixed (shared links opening squeezed into a corner, a Ripple button not clearing when it should, a grammar/miscount in the summary headline) — then merged to main. Branch tidy-up: deleted all ~74 stale claude/ and codex/ branches bar four tied to open PRs. Closed those four PRs (#43 VCFS wording, #16 Puddle Lens, #13 photo-to-map, #12 map saving) as stale/unwanted — all untouched for 3-4 weeks, the last two already flagged as unfinished drafts — and deleted their branches too. Only `main` remains.
 - 9 Dec (later): printing fixed so bar and box colours survive (the browser drops backgrounds unless told to keep them); print no longer has the Actions table, notes lines or the full grid. New PowerPoint button in the report: one slide per finding (title, figures, map picture, key points, key players chart, what to watch, strength chart, plus the stakeholder grid or the feedback loops where they apply), editable in PowerPoint. The Spreadsheet file also opens straight in Google Sheets (upload or drag it into Drive); there is no direct "send to Google Sheets" button because that needs a Google sign-in, not built.
@@ -125,7 +126,6 @@ In the Connections tab: type two names, pick each from the matching suggestions,
 Agreed in principle: timeline chart of growth, biggest movers over the whole period, compare any two saved versions, strongest and weakest groups.
 
 ## Still outstanding
-- CLAUDE.md on main is the older version; the name-based rewrite still needs re-doing against #82's structure.
 - Photo-to-map and Puddle Lens: both parked indefinitely, no open PR now (was #13/#16, closed 13 Dec as stale). Pick back up only if this becomes a priority again.
 - Sliders that could still replace dropdowns or number boxes: Focus depth, the connections from/to filter, how many names show on a busy map, and one "detail" slider for the three large-map dropdowns. Ripple distance was considered and left as it is.
 
