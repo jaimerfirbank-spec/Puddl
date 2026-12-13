@@ -480,6 +480,20 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 }
 .modal input[type=text]{width:100%;margin-bottom:4px;}
 
+/* ── Map Editor panel: compact sections (kept small on purpose — too much text,
+   too many sizes, before) ─────────────────────────────────────────────────── */
+.me-sec{margin-bottom:16px;}
+.me-h{margin:0 0 4px 0;font-size:13px;font-weight:600;color:var(--ink);}
+.me-p{margin:0 0 8px 0;font-size:11px;color:var(--txt-m);line-height:1.4;}
+.me-sub{font-size:11px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
+.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
+.me-select{width:100%;max-width:320px;height:30px;font-size:11px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
+.me-slider-label{display:block;font-size:11px;color:var(--ink);margin-bottom:8px;}
+.me-val{color:var(--txt-m);}
+.me-range{width:100%;max-width:320px;}
+.me-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;}
+.me-check input{width:auto;margin:0;accent-color:var(--ink);}
+
 /* ── Modal footer ─────────────────────────────────────────────────────────── */
 .modal-btns{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;}
 .modal-btns button{padding:0 18px;font-size:12px;}
@@ -2696,50 +2710,48 @@ function selectConnColour(col){
     <div id="customize-scroll" style="flex:1;overflow-y:auto;padding:24px;">
       <!-- Nodes Tab -->
       <div id="customize-content-nodes">
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Titles</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Show each node's title inside the shape or below it, and set how big every title is. A node given its own title size in the Add/Edit box keeps it, scaled by this.</p>
-          <div style="display:flex;gap:8px;">
-            <button id="btn-label-below" onclick="setNodeLabelPosition('below')" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Below</button>
-            <button id="btn-label-inside" onclick="setNodeLabelPosition('inside')" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Inside</button>
+        <div class="me-sec">
+          <h4 class="me-h">Titles</h4>
+          <p class="me-p">Inside the shape, or below it.</p>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-label-below" class="me-seg" onclick="setNodeLabelPosition('below')">Below</button>
+            <button id="btn-label-inside" class="me-seg" onclick="setNodeLabelPosition('inside')">Inside</button>
           </div>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-top:12px;">Title size <span id="settings-title-scale-val" style="color:var(--txt-m);">Medium</span> <input type="range" id="settings-title-scale" min="0.6" max="2.2" step="0.1" value="1" oninput="setTitleScale(this.value)" style="width:100%;max-width:340px;"></label>
-          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-label-overflow" onchange="setNodeLabelOverflow(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Allow inside text to extend beyond the node boundary</label>
+          <label class="me-slider-label">Size <span id="settings-title-scale-val" class="me-val">Medium</span> <input type="range" id="settings-title-scale" min="0.6" max="2.2" step="0.1" value="1" oninput="setTitleScale(this.value)" class="me-range"></label>
+          <label class="me-check"><input type="checkbox" id="settings-label-overflow" onchange="setNodeLabelOverflow(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Let inside text spill past the edge</label>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Node size</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">How big every node on this map is. A node given its own size in the Add/Edit box, or grown by its number of connections, keeps that difference and is scaled along with the rest.</p>
-          <label style="display:block;font-size:12px;color:var(--ink);">Size <span id="settings-node-scale-val" style="color:var(--txt-m);">Medium</span> <input type="range" id="settings-node-scale" min="0.5" max="2.2" step="0.1" value="1" oninput="setNodeScale(this.value)" style="width:100%;max-width:340px;"></label>
+        <div class="me-sec">
+          <h4 class="me-h">Node size</h4>
+          <label class="me-slider-label">Size <span id="settings-node-scale-val" class="me-val">Medium</span> <input type="range" id="settings-node-scale" min="0.5" max="2.2" step="0.1" value="1" oninput="setNodeScale(this.value)" class="me-range"></label>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Node shape</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Choose the shape for nodes already on this map and for new nodes. Text only removes the visible node while keeping its connections.</p>
-          <select id="settings-default-node-shape" onchange="setDefaultNodeShape(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
+        <div class="me-sec">
+          <h4 class="me-h">Node shape</h4>
+          <select id="settings-default-node-shape" onchange="setDefaultNodeShape(this.value)" class="me-select">
             <option value="circle">Circle</option><option value="square">Square</option><option value="rectangle">Wide rectangle</option><option value="diamond">Diamond</option><option value="triangle">Triangle</option><option value="hexagon">Hexagon</option><option value="pill">Pill</option><option value="star">Star</option><option value="none">Text only (no visible node)</option>
           </select>
         </div>
-        <div id="settings-mergemarks" style="margin-bottom:24px;display:none;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Merge marks</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">The small badge on a node whose spellings were merged on import. Hide it for presentations. The record of what was merged stays in Insights.</p>
-          <div style="display:flex;gap:8px;">
-            <button id="btn-mergemarks-show" onclick="setShowMergeMarks(true)" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Show</button>
-            <button id="btn-mergemarks-hide" onclick="setShowMergeMarks(false)" style="padding:7px 16px;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);">Hide</button>
+        <div id="settings-mergemarks" class="me-sec" style="display:none;">
+          <h4 class="me-h">Merge marks</h4>
+          <p class="me-p">Badge on a merged node. Hide for presentations.</p>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-mergemarks-show" class="me-seg" onclick="setShowMergeMarks(true)">Show</button>
+            <button id="btn-mergemarks-hide" class="me-seg" onclick="setShowMergeMarks(false)">Hide</button>
           </div>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Size nodes by</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Nodes start at the size you picked and grow with the value, so the biggest stand out. Fields only appear here if they hold numbers.</p>
-          <select id="settings-size-by" onchange="setSizeBy(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);"></select>
+        <div class="me-sec">
+          <h4 class="me-h">Size nodes by</h4>
+          <p class="me-p">Grows the biggest values. Only fields with numbers show here.</p>
+          <select id="settings-size-by" onchange="setSizeBy(this.value)" class="me-select"></select>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Colour nodes by</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Number fields and connections use a pale to dark scale. Text fields give each value its own colour. The Legend fills in automatically. Turn it off to get each node's own colour back.</p>
-          <select id="settings-colour-by" onchange="setColourBy(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);"></select>
+        <div class="me-sec">
+          <h4 class="me-h">Colour nodes by</h4>
+          <p class="me-p">Off gives each node its own colour back.</p>
+          <select id="settings-colour-by" onchange="setColourBy(this.value)" class="me-select"></select>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Map type</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Sets the words Puddle uses and which insights show. A network map is people and groups (also called a social or asset map), a systems map is factors that affect each other, a stakeholder map is everyone around one project.</p>
-          <select id="settings-map-type" onchange="setMapType(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
+        <div class="me-sec">
+          <h4 class="me-h">Map type</h4>
+          <p class="me-p">Sets the words Puddle uses and which insights show.</p>
+          <select id="settings-map-type" onchange="setMapType(this.value)" class="me-select">
             <option value="general">General map</option>
             <option value="network">Network map (social, asset)</option>
             <option value="systems">Systems map (causal loop)</option>
@@ -2749,10 +2761,9 @@ function selectConnColour(col){
             <option value="argument" style="display:none;">Argument map</option>
           </select>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">What each item is</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">The word Puddle uses for the things on your map, in Insights and in reports.</p>
-          <select id="settings-map-noun" onchange="setMapNoun(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
+        <div class="me-sec">
+          <h4 class="me-h">What each item is called</h4>
+          <select id="settings-map-noun" onchange="setMapNoun(this.value)" class="me-select">
             <option value="">The default for this map type</option>
             <option value="person">People</option>
             <option value="organisation">Organisations</option>
@@ -2767,41 +2778,41 @@ function selectConnColour(col){
             <option value="item">Items</option>
           </select>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Large map display</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Maps with 300 nodes or more get darker nodes, smaller nodes and thinner connections so they stay readable. Simple drawing uses small squares and straight lines from 600 nodes, so very large maps stay smooth.</p>
-          <div style="font-size:12px;font-weight:600;color:var(--ink);margin:12px 0 4px 0;">Node contrast</div>
-          <select id="settings-node-contrast" onchange="setNodeContrast(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
-            <option value="auto">Automatic (dark from 300 nodes)</option>
-            <option value="always">Always dark</option>
-            <option value="never">Never, keep each node's colour</option>
-          </select>
-          <div style="font-size:12px;font-weight:600;color:var(--ink);margin:12px 0 4px 0;">Node size</div>
-          <select id="settings-node-size" onchange="setNodeSizeMode(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
-            <option value="auto">Automatic (smaller from 300 nodes)</option>
-            <option value="always">Always smaller</option>
-            <option value="never">Never, normal size</option>
-          </select>
-          <label style="display:flex;align-items:center;gap:8px;margin:12px 0 0 0;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-node-ring" onchange="setNodeRing(this.checked)"> Coloured ring on dark nodes</label>
-          <div style="font-size:12px;font-weight:600;color:var(--ink);margin:12px 0 4px 0;">Simple drawing</div>
-          <select id="settings-simple-mode" onchange="setSimpleMode(this.value)" style="width:100%;max-width:340px;height:34px;font-size:12px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);">
-            <option value="auto">Automatic (simple from 600 nodes)</option>
-            <option value="on">Always simple</option>
-            <option value="off">Always detailed</option>
-          </select>
-        </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Map fields</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Extra boxes every node on this map has, like Area or Type. They show in the Add/Edit node box and the info panel. Importing a spreadsheet can add them too.</p>
-          <div id="settings-fields-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+        <div class="me-sec">
+          <h4 class="me-h">Large maps</h4>
+          <p class="me-p">From 300 nodes, keeps the map readable automatically.</p>
+          <div class="me-sub">Contrast</div>
           <div style="display:flex;gap:6px;">
-            <input type="text" id="settings-field-new" placeholder="New field name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();settingsAddField();}" style="flex:1;padding:6px 8px;border:1px solid var(--bdr);border-radius:4px;font-size:12px;background:var(--surf);color:var(--ink);">
-            <button onclick="settingsAddField()" style="padding:6px 12px;font-size:12px;">+ Add field</button>
+            <button id="btn-contrast-auto" class="me-seg" onclick="setNodeContrast('auto')">Automatic</button>
+            <button id="btn-contrast-always" class="me-seg" onclick="setNodeContrast('always')">Always dark</button>
+            <button id="btn-contrast-never" class="me-seg" onclick="setNodeContrast('never')">Off</button>
+          </div>
+          <div class="me-sub">Size</div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-nodesize-auto" class="me-seg" onclick="setNodeSizeMode('auto')">Automatic</button>
+            <button id="btn-nodesize-always" class="me-seg" onclick="setNodeSizeMode('always')">Always smaller</button>
+            <button id="btn-nodesize-never" class="me-seg" onclick="setNodeSizeMode('never')">Off</button>
+          </div>
+          <label class="me-check" style="margin-top:8px;"><input type="checkbox" id="settings-node-ring" onchange="setNodeRing(this.checked)"> Coloured ring on dark nodes</label>
+          <div class="me-sub">Drawing</div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-simple-auto" class="me-seg" onclick="setSimpleMode('auto')">Automatic</button>
+            <button id="btn-simple-on" class="me-seg" onclick="setSimpleMode('on')">Always simple</button>
+            <button id="btn-simple-off" class="me-seg" onclick="setSimpleMode('off')">Always detailed</button>
           </div>
         </div>
-        <div style="margin-bottom:24px;display:none;" id="settings-node-categories">
-          <h4 style="margin:0 0 12px 0;font-size:14px;font-weight:600;color:var(--ink);">Node Categories</h4>
-          <p style="margin:0 0 16px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Add, remove, or customize node categories. Changes apply immediately to all existing nodes.</p>
+        <div class="me-sec">
+          <h4 class="me-h">Map fields</h4>
+          <p class="me-p">Extra boxes every node has, like Area or Type.</p>
+          <div id="settings-fields-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="settings-field-new" placeholder="New field name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();settingsAddField();}" style="flex:1;padding:6px 8px;border:1px solid var(--bdr);border-radius:4px;font-size:11px;background:var(--surf);color:var(--ink);">
+            <button onclick="settingsAddField()" style="padding:6px 12px;font-size:11px;">+ Add field</button>
+          </div>
+        </div>
+        <div class="me-sec" style="display:none;" id="settings-node-categories">
+          <h4 class="me-h">Node Categories</h4>
+          <p class="me-p">Add, remove, or edit categories. Applies immediately.</p>
 
           <div id="categories-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
             <!-- Categories will be rendered here -->
@@ -2812,74 +2823,72 @@ function selectConnColour(col){
 
       </div>
       
-      <!-- Connections Tab -->
+      <!-- Map Tab -->
       <div id="customize-content-map" style="display:none;">
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Appearance</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Switch between light and dark. This is remembered on this computer.</p>
-          <button id="btn-theme" onclick="toggleDarkMode()" title="Toggle dark mode" style="height:34px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;">
-      <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-      <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <div class="me-sec">
+          <h4 class="me-h">Appearance</h4>
+          <button id="btn-theme" onclick="toggleDarkMode()" title="Toggle dark mode" style="height:30px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;">
+      <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <svg id="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
     <span id="theme-btn-label">Dark mode</span></button>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Spacing</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">How much room auto-arrange leaves between items. Dense maps read better with more. It takes effect the next time you press Auto-arrange.</p>
-          <label style="display:block;font-size:12px;color:var(--ink);">Spread out <span id="settings-node-spacing-val" style="color:var(--txt-m);">76</span> <input type="range" id="settings-node-spacing" min="50" max="150" step="2" oninput="setNodeSpacing(this.value)" style="width:100%;"></label>
-          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);margin-top:8px;cursor:pointer;"><input type="checkbox" id="settings-label-thin" checked onchange="setLabelThin(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Thin out names on a busy map. The biggest keep theirs; the rest appear as you zoom in.</label>
+        <div class="me-sec">
+          <h4 class="me-h">Spacing</h4>
+          <p class="me-p">Room auto-arrange leaves between items. Applies next time you auto-arrange.</p>
+          <label class="me-slider-label">Spread out <span id="settings-node-spacing-val" class="me-val">76</span> <input type="range" id="settings-node-spacing" min="50" max="150" step="2" oninput="setNodeSpacing(this.value)" class="me-range" style="max-width:none;"></label>
+          <label class="me-check" style="margin-top:8px;"><input type="checkbox" id="settings-label-thin" checked onchange="setLabelThin(this.checked)" style="width:auto;margin:0;accent-color:var(--ink);"> Thin out names on a busy map</label>
         </div>
-        <div style="margin-bottom:24px;">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Background image</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Put a picture behind the map, like a street map or a logo. JPG or PNG.</p>
-          <div style="display:flex;gap:8px;">
-            <button onclick="uploadBgImage()" style="padding:7px 16px;font-size:12px;font-weight:600;">Upload image</button>
-            <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;padding:7px 16px;font-size:12px;">Remove image</button>
+        <div class="me-sec">
+          <h4 class="me-h">Background image</h4>
+          <p class="me-p">A picture behind the map, like a street map or logo.</p>
+          <div style="display:flex;gap:6px;">
+            <button onclick="uploadBgImage()" style="padding:6px 14px;font-size:11px;font-weight:600;">Upload image</button>
+            <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;padding:6px 14px;font-size:11px;">Remove image</button>
           </div>
         </div>
-        <div style="margin-bottom:24px;padding-top:18px;border-top:1px solid var(--bdr);">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--ink);">Spreadsheet template</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Download the correct columns for this map type, with three example rows showing how connections work.</p>
-          <button onclick="downloadImportTemplate()" style="padding:7px 16px;font-size:12px;font-weight:600;">Download spreadsheet template</button>
+        <div class="me-sec" style="padding-top:16px;border-top:1px solid var(--bdr);">
+          <h4 class="me-h">Spreadsheet template</h4>
+          <p class="me-p">The right columns for this map type, with worked examples.</p>
+          <button onclick="downloadImportTemplate()" style="padding:6px 14px;font-size:11px;font-weight:600;">Download spreadsheet template</button>
         </div>
-        <div style="margin-bottom:8px;padding-top:18px;border-top:1px solid var(--bdr);">
-          <h4 style="margin:0 0 8px 0;font-size:14px;font-weight:600;color:var(--coral-t);">Reset map</h4>
-          <p style="margin:0 0 12px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Clear every node and connection and start again. You will be asked to confirm.</p>
-          <button onclick="saveAndCloseCustomizePanel();openResetModal()" style="padding:7px 16px;font-size:12px;font-weight:600;color:var(--coral-t);border-color:var(--coral-t);">Reset map…</button>
+        <div style="margin-bottom:8px;padding-top:16px;border-top:1px solid var(--bdr);">
+          <h4 class="me-h" style="color:var(--coral-t);">Reset map</h4>
+          <p class="me-p">Clear every node and connection and start again. Asks first.</p>
+          <button onclick="saveAndCloseCustomizePanel();openResetModal()" style="padding:6px 14px;font-size:11px;font-weight:600;color:var(--coral-t);border-color:var(--coral-t);">Reset map…</button>
         </div>
       </div>
       <div id="customize-content-connections" style="display:none;">
-        <div style="margin-bottom:28px;">
-          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Connection colours</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">On: every connection draws in its strength's colour, the same colours as the key on big maps. Off: connections keep their own colours.</p>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-colour-strength" onchange="setEdgeColourByStrength(this.checked)"> Colour connections by strength</label>
+        <div class="me-sec">
+          <h4 class="me-h">Connection colours</h4>
+          <label class="me-check"><input type="checkbox" id="settings-edge-colour-strength" onchange="setEdgeColourByStrength(this.checked)"> Colour by strength, not their own colour</label>
         </div>
-        <div style="margin-bottom:28px;">
-          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">Strength colours</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Click a colour to change it. Choosing one switches on "Colour connections by strength", so every connection follows it.</p>
+        <div class="me-sec">
+          <h4 class="me-h">Strength colours</h4>
+          <p class="me-p">Click a colour to change it. Switches colour-by-strength on.</p>
           <div id="connection-styles-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <button onclick="resetStrengthColours()" style="margin-top:10px;padding:6px 12px;font-size:11px;">Reset to the original colours and thickness</button>
+          <button onclick="resetStrengthColours()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset colours and thickness</button>
         </div>
-        <div style="margin-bottom:28px;">
-          <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:600;color:var(--ink);">How the lines look</h4>
-          <p style="margin:0 0 10px 0;font-size:12px;color:var(--txt-m);line-height:1.4;">Longer lines sweep more when they curve. Fainter lines let the items stand out. Lit-up lines are always full strength. Flow speed sets how fast the arrows travel on a systems map, once you switch flow on from the toolbar.</p>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Curve <input type="range" id="settings-edge-curve" min="0" max="0.4" step="0.02" oninput="setEdgeLook()" style="width:100%;"></label>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Line opacity <input type="range" id="settings-edge-opacity" min="0.25" max="1" step="0.05" oninput="setEdgeLook()" style="width:100%;"></label>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Arrow size <input type="range" id="settings-arrow-size" min="0.4" max="3" step="0.1" oninput="setEdgeLook()" style="width:100%;"></label>
-          <label style="display:block;font-size:12px;color:var(--ink);margin-bottom:10px;">Flow speed <span id="settings-flow-speed-val" style="color:var(--txt-m);">3</span> <input type="range" id="settings-flow-speed" min="1" max="5" step="1" value="3" oninput="setFlowSpeed(this.value)" style="width:100%;"></label>
-          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);cursor:pointer;"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line from one end's colour to the other</label>
+        <div class="me-sec">
+          <h4 class="me-h">How the lines look</h4>
+          <label class="me-slider-label">Curve <input type="range" id="settings-edge-curve" min="0" max="0.4" step="0.02" oninput="setEdgeLook()" class="me-range" style="max-width:none;"></label>
+          <label class="me-slider-label">Line opacity <input type="range" id="settings-edge-opacity" min="0.25" max="1" step="0.05" oninput="setEdgeLook()" class="me-range" style="max-width:none;"></label>
+          <label class="me-slider-label">Arrow size <input type="range" id="settings-arrow-size" min="0.4" max="3" step="0.1" oninput="setEdgeLook()" class="me-range" style="max-width:none;"></label>
+          <label class="me-slider-label">Flow speed <span id="settings-flow-speed-val" class="me-val">3</span> <input type="range" id="settings-flow-speed" min="1" max="5" step="1" value="3" oninput="setFlowSpeed(this.value)" class="me-range" style="max-width:none;"></label>
+          <p class="me-p" style="margin-top:-2px;">Flow speed needs flow switched on from the toolbar.</p>
+          <label class="me-check"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line end to end</label>
           <button onclick="resetEdgeLook()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset the line look</button>
         </div>
       </div>
     </div>
-    
+
     <!-- Footer -->
-    <div style="padding:16px 24px;border-top:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+    <div style="padding:14px 24px;border-top:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
       <div style="font-size:11px;color:var(--txt-h);">
         Changes are saved automatically
       </div>
       <div style="display:flex;gap:8px;">
-        <button onclick="resetCustomizations()" style="padding:8px 16px;border:1px solid var(--bdr-m);background:var(--surf);color:var(--ink-m);border-radius:var(--radius);font-size:12px;cursor:pointer;">Reset to Defaults</button>
-        <button onclick="saveAndCloseCustomizePanel()" style="padding:8px 16px;background:var(--accent-2);color:white;border:none;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;">Done</button>
+        <button onclick="resetCustomizations()" style="padding:7px 14px;border:1px solid var(--bdr-m);background:var(--surf);color:var(--ink-m);border-radius:var(--radius);font-size:11px;cursor:pointer;">Reset to Defaults</button>
+        <button onclick="saveAndCloseCustomizePanel()" style="padding:7px 14px;background:var(--accent-2);color:white;border:none;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;">Done</button>
       </div>
     </div>
   </div>
@@ -4165,14 +4174,23 @@ function setNodeRing(on){
   NODE_RING=!!on;
   syncLargeMapUI(); saveState(); markUnsaved(); draw();
 }
+// Highlights the active button in a row of segmented choice buttons (idPrefix+value), the
+// look already used for Below/Inside, Show/Hide, etc. Keeps those rows compact instead of
+// a dropdown per setting.
+function _syncSeg(idPrefix,values,active){
+  values.forEach(v=>{
+    const b=document.getElementById(idPrefix+v); if(!b) return;
+    b.style.background=v===active?'var(--ink)':''; b.style.color=v===active?'var(--surf)':'';
+  });
+}
 function syncLargeMapUI(){
   const rg=document.getElementById('settings-node-ring'); if(rg) rg.checked=NODE_RING;
-  const c=document.getElementById('settings-node-contrast'); if(c) c.value=NODE_CONTRAST;
-  const z=document.getElementById('settings-node-size'); if(z) z.value=NODE_SIZE_MODE;
+  _syncSeg('btn-contrast-',['auto','always','never'],NODE_CONTRAST);
+  _syncSeg('btn-nodesize-',['auto','always','never'],NODE_SIZE_MODE);
 }
 function setSimpleMode(v){
   SIMPLE_MODE=['auto','on','off'].includes(v)?v:'auto';
-  const sel=document.getElementById('settings-simple-mode'); if(sel) sel.value=SIMPLE_MODE;
+  _syncSeg('btn-simple-',['auto','on','off'],SIMPLE_MODE);
   saveState(); markUnsaved(); draw();
 }
 
@@ -17891,7 +17909,7 @@ function syncNodeStyleButtons(){
 }
 
 function syncSizeByConnButtons(){
-  { const sm=document.getElementById('settings-simple-mode'); if(sm) sm.value=SIMPLE_MODE; }
+  _syncSeg('btn-simple-',['auto','on','off'],SIMPLE_MODE);
   { const mt=document.getElementById('settings-map-type'); if(mt) mt.value=MAP_TYPE; }
   { const ec=document.getElementById('settings-edge-colour-strength'); if(ec) ec.checked=EDGE_COLOUR_BY_STRENGTH; }
   syncEdgeLookControls();

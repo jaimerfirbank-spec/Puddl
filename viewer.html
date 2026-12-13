@@ -481,6 +481,20 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 }
 .modal input[type=text]{width:100%;margin-bottom:4px;}
 
+/* ── Map Editor panel: compact sections (kept small on purpose — too much text,
+   too many sizes, before) ─────────────────────────────────────────────────── */
+.me-sec{margin-bottom:16px;}
+.me-h{margin:0 0 4px 0;font-size:13px;font-weight:600;color:var(--ink);}
+.me-p{margin:0 0 8px 0;font-size:11px;color:var(--txt-m);line-height:1.4;}
+.me-sub{font-size:11px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
+.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
+.me-select{width:100%;max-width:320px;height:30px;font-size:11px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
+.me-slider-label{display:block;font-size:11px;color:var(--ink);margin-bottom:8px;}
+.me-val{color:var(--txt-m);}
+.me-range{width:100%;max-width:320px;}
+.me-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;}
+.me-check input{width:auto;margin:0;accent-color:var(--ink);}
+
 /* ── Modal footer ─────────────────────────────────────────────────────────── */
 .modal-btns{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;}
 .modal-btns button{padding:0 18px;font-size:12px;}
@@ -2414,10 +2428,16 @@ function syncEdgeLookControls(){
   if(c) c.value=EDGE_CURVE; if(o) o.value=EDGE_OPACITY; if(sp) sp.value=NODE_BREATHING; if(sv) sv.textContent=NODE_BREATHING;
   { const ar=document.getElementById('settings-arrow-size'), gr=document.getElementById('settings-edge-gradient'); if(ar) ar.value=ARROW_SIZE; if(gr) gr.checked=EDGE_GRADIENT; }
 }
+function _syncSeg(idPrefix,values,active){
+  values.forEach(v=>{
+    const b=document.getElementById(idPrefix+v); if(!b) return;
+    b.style.background=v===active?'var(--ink)':''; b.style.color=v===active?'var(--surf)':'';
+  });
+}
 function syncLargeMapUI(){
   const rg=document.getElementById('settings-node-ring'); if(rg) rg.checked=NODE_RING;
-  const c=document.getElementById('settings-node-contrast'); if(c) c.value=NODE_CONTRAST;
-  const z=document.getElementById('settings-node-size'); if(z) z.value=NODE_SIZE_MODE;
+  _syncSeg('btn-contrast-',['auto','always','never'],NODE_CONTRAST);
+  _syncSeg('btn-nodesize-',['auto','always','never'],NODE_SIZE_MODE);
 }
 function draw(){
   refreshClusterCache();
@@ -7840,7 +7860,7 @@ function syncTitleScaleControl(){
   if(lbl) lbl.textContent=TITLE_SCALE<0.9?'Small':TITLE_SCALE<1.25?'Medium':TITLE_SCALE<1.7?'Large':'Extra large';
 }
 function syncSizeByConnButtons(){
-  { const sm=document.getElementById('settings-simple-mode'); if(sm) sm.value=SIMPLE_MODE; }
+  _syncSeg('btn-simple-',['auto','on','off'],SIMPLE_MODE);
   { const mt=document.getElementById('settings-map-type'); if(mt) mt.value=MAP_TYPE; }
   { const ec=document.getElementById('settings-edge-colour-strength'); if(ec) ec.checked=EDGE_COLOUR_BY_STRENGTH; }
   syncEdgeLookControls();
