@@ -261,21 +261,7 @@
       <div id="customize-content-map" style="display:none;">
 
         <div class="cz-group">
-          <h4 class="cz-group-title">This map</h4>
-
-          <div class="cz-row">
-            <label for="settings-map-type">Map type</label>
-            <span class="cz-help">Sets the words Puddle uses and which insights appear.</span>
-            <select id="settings-map-type" onchange="setMapType(this.value)">
-              <option value="general">General map</option>
-              <option value="network">Network map (social, asset)</option>
-              <option value="systems">Systems map (causal loop)</option>
-              <option value="stakeholder">Stakeholder map (one project)</option>
-              <!-- Removed from new-map choices for now (may return later); kept as an option,
-                   just hidden, so an existing argument map still shows correctly selected here. -->
-              <option value="argument" style="display:none;">Argument map</option>
-            </select>
-          </div>
+          <h4 class="cz-group-title">Wording</h4>
 
           <div class="cz-row">
             <label for="settings-map-noun">Item name</label>
@@ -350,6 +336,29 @@
               <button onclick="uploadBgImage()">Upload image</button>
               <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;">Remove image</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Demoted from the top of this tab. Map type is a repair, not a view
+             toggle: switching it changes which inputs you are offered from here
+             on, it does not re-read the map through a different lens. Sits next
+             to the resets, where people look when something needs correcting,
+             but outside the coral danger group because nothing is destroyed. -->
+        <div class="cz-group">
+          <h4 class="cz-group-title">Corrections</h4>
+
+          <div class="cz-row">
+            <label for="settings-map-type">Change map type</label>
+            <span class="cz-help">Only if you started the wrong kind of map. Nothing is deleted, but some connection details only show on systems and stakeholder maps.</span>
+            <select id="settings-map-type" onchange="setMapType(this.value)">
+              <option value="general">General map</option>
+              <option value="network">Network map (social, asset)</option>
+              <option value="systems">Systems map (causal loop)</option>
+              <option value="stakeholder">Stakeholder map (one project)</option>
+              <!-- Removed from new-map choices for now (may return later); kept as an option,
+                   just hidden, so an existing argument map still shows correctly selected here. -->
+              <option value="argument" style="display:none;">Argument map</option>
+            </select>
           </div>
         </div>
 
