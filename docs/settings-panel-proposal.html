@@ -1,0 +1,418 @@
+<!--
+  PROPOSAL ONLY — not wired into the app.
+  Two blocks below:
+    BLOCK 1 — CSS, to be inserted after the ".modal-btns" rule (~line 457 of index.html)
+    BLOCK 2 — markup, replacing index.html lines 2436–2616 (the "Customize Panel" div)
+  Every id, onclick, name and option value is carried over unchanged.
+-->
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     BLOCK 1 — CSS
+     Insert in the <style> block, after the "Modal footer" rules (~line 457).
+     Every rule is scoped to #customize-modal-bg so it beats the generic
+     .modal label / button / [data-theme="dark"] button rules without !important.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<style>
+/* ── Settings panel ───────────────────────────────────────────────────────── */
+#customize-modal-bg .modal{
+  padding:0;                        /* chrome bars run edge to edge */
+  width:min(680px,95vw);
+  max-height:90vh;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* Chrome — header, tab strip, footer. Grey, same as the other screens. */
+#customize-modal-bg .cz-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 18px;
+  background:var(--surf-2);
+  border-bottom:1px solid var(--bdr);
+  flex-shrink:0;
+}
+#customize-modal-bg .cz-head h3{
+  margin:0;font-size:15px;font-weight:600;
+  color:var(--ink);letter-spacing:-0.02em;
+}
+#customize-modal-bg .cz-x{
+  width:28px;height:28px;padding:0;flex-shrink:0;
+  border:none;background:none;color:var(--ink-h);
+  font-size:19px;line-height:1;border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:center;
+}
+#customize-modal-bg .cz-x:hover:not(:disabled){background:var(--surf-3);color:var(--ink);}
+
+#customize-modal-bg .cz-tabs{
+  display:flex;gap:2px;padding:0 10px;
+  background:var(--surf-2);
+  border-bottom:1px solid var(--bdr);
+  flex-shrink:0;
+}
+#customize-modal-bg .cz-tab{
+  height:38px;padding:0 14px;
+  border:none;border-bottom:2px solid transparent;border-radius:0;
+  background:none;color:var(--ink-h);
+  font-size:12px;font-weight:500;
+}
+#customize-modal-bg .cz-tab:hover:not(:disabled){background:none;color:var(--ink-m);}
+#customize-modal-bg .cz-tab[aria-selected="true"]{
+  color:var(--ink);font-weight:600;border-bottom-color:var(--ink);
+}
+
+#customize-modal-bg .cz-body{
+  flex:1;overflow-y:auto;
+  padding:2px 18px 18px;
+  background:var(--surf);
+}
+
+#customize-modal-bg .cz-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 18px;
+  background:var(--surf-2);
+  border-top:1px solid var(--bdr);
+  flex-shrink:0;
+}
+#customize-modal-bg .cz-foot-note{font-size:11px;color:var(--ink-h);}
+
+/* Groups — related settings under one quiet heading, separated by a rule. */
+#customize-modal-bg .cz-group{border-top:1px solid var(--bdr);padding:16px 0 2px;}
+#customize-modal-bg .cz-group:first-child{border-top:none;}
+#customize-modal-bg .cz-group-title{
+  margin:0 0 12px;
+  font-size:11px;font-weight:600;
+  text-transform:uppercase;letter-spacing:0.07em;
+  color:var(--ink-h);
+}
+
+/* One setting — label, at most one line of help, control. */
+#customize-modal-bg .cz-row{margin:0 0 14px;}
+#customize-modal-bg .cz-row:last-child{margin-bottom:0;}
+#customize-modal-bg .cz-label,
+#customize-modal-bg .cz-row > label{
+  display:block;margin:0 0 2px;
+  font-size:13px;font-weight:600;color:var(--ink);
+  letter-spacing:-0.01em;text-transform:none;
+}
+#customize-modal-bg .cz-help{
+  display:block;margin:0 0 8px;
+  font-size:11.5px;color:var(--ink-h);line-height:1.35;
+}
+#customize-modal-bg .cz-row select,
+#customize-modal-bg .cz-row input[type=text]{
+  width:100%;max-width:320px;height:32px;
+  padding:0 9px;font-size:12px;
+  border:1px solid var(--bdr-m);border-radius:var(--radius);
+  background:var(--surf);color:var(--ink);
+}
+[data-theme="dark"] #customize-modal-bg .cz-row select,
+[data-theme="dark"] #customize-modal-bg .cz-row input[type=text]{background:var(--surf-2);}
+#customize-modal-bg .cz-row select:focus-visible,
+#customize-modal-bg .cz-row input[type=text]:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}
+
+/* Segmented pairs. The existing JS sets background/color inline on the active
+   button, so this styles the resting state only — no JS change needed. */
+#customize-modal-bg .cz-seg{display:flex;gap:6px;}
+#customize-modal-bg .cz-seg button{
+  height:30px;padding:0 14px;
+  font-size:12px;font-weight:600;
+  border:1px solid var(--bdr-m);border-radius:var(--radius);
+  background:var(--surf);color:var(--ink-m);
+}
+
+#customize-modal-bg .cz-check{
+  display:flex;align-items:center;gap:8px;margin:0;
+  font-size:12px;font-weight:500;color:var(--ink);
+  cursor:pointer;text-transform:none;letter-spacing:normal;
+}
+#customize-modal-bg .cz-check input{accent-color:var(--ink);width:14px;height:14px;margin:0;}
+
+#customize-modal-bg .cz-actions{display:flex;gap:8px;flex-wrap:wrap;}
+#customize-modal-bg .cz-sub{display:flex;gap:6px;max-width:320px;}
+#customize-modal-bg .cz-sub input[type=text]{flex:1;}
+
+#customize-modal-bg .cz-group.cz-danger .cz-group-title{color:var(--coral-t);}
+#customize-modal-bg .cz-danger-btn{
+  color:var(--coral-t);border-color:var(--coral-t);
+  background:var(--surf);font-weight:600;
+}
+#customize-modal-bg .cz-danger-btn:hover:not(:disabled){background:var(--coral-l);}
+[data-theme="dark"] #customize-modal-bg .cz-danger-btn:hover:not(:disabled){background:rgba(255,140,140,0.12);}
+</style>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     BLOCK 2 — markup, replacing index.html lines 2436–2616
+     ═══════════════════════════════════════════════════════════════════════ -->
+
+<!-- Settings panel -->
+<div class="modal-bg hidden" id="customize-modal-bg">
+  <div class="modal">
+
+    <div class="cz-head">
+      <h3>Map settings</h3>
+      <button class="cz-x" onclick="closeCustomizePanel()" title="Close" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="cz-tabs" role="tablist">
+      <button id="customize-tab-nodes"       class="cz-tab" role="tab" aria-selected="true"  onclick="switchCustomizeTab('nodes')">Nodes</button>
+      <button id="customize-tab-connections" class="cz-tab" role="tab" aria-selected="false" onclick="switchCustomizeTab('connections')">Connections</button>
+      <button id="customize-tab-map"         class="cz-tab" role="tab" aria-selected="false" onclick="switchCustomizeTab('map')">Map</button>
+    </div>
+
+    <div class="cz-body">
+
+      <!-- ── Nodes tab ────────────────────────────────────────────────────── -->
+      <div id="customize-content-nodes">
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Appearance</h4>
+
+          <div class="cz-row">
+            <span class="cz-label">Name position</span>
+            <span class="cz-help">Inside the shape, or below it.</span>
+            <div class="cz-seg">
+              <button id="btn-label-below"  onclick="setNodeLabelPosition('below')">Below</button>
+              <button id="btn-label-inside" onclick="setNodeLabelPosition('inside')">Inside</button>
+            </div>
+          </div>
+
+          <div class="cz-row">
+            <span class="cz-label">Merge marks</span>
+            <span class="cz-help">Badge on nodes whose spellings were merged. The record stays in Insights.</span>
+            <div class="cz-seg">
+              <button id="btn-mergemarks-show" onclick="setShowMergeMarks(true)">Show</button>
+              <button id="btn-mergemarks-hide" onclick="setShowMergeMarks(false)">Hide</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Style by data</h4>
+
+          <div class="cz-row">
+            <label for="settings-size-by">Size by</label>
+            <span class="cz-help">Nodes grow with the value. Number fields only.</span>
+            <select id="settings-size-by" onchange="setSizeBy(this.value)"></select>
+          </div>
+
+          <div class="cz-row">
+            <label for="settings-colour-by">Colour by</label>
+            <span class="cz-help">Numbers use a pale-to-dark scale, text gives each value its own colour.</span>
+            <select id="settings-colour-by" onchange="setColourBy(this.value)"></select>
+          </div>
+        </div>
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Fields</h4>
+
+          <div class="cz-row">
+            <label for="settings-field-new">Map fields</label>
+            <span class="cz-help">Extra boxes on every node, like Area or Type.</span>
+            <div id="settings-fields-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+            <div class="cz-sub">
+              <input type="text" id="settings-field-new" placeholder="New field name" autocomplete="off"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();settingsAddField();}">
+              <button onclick="settingsAddField()">Add</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Permanently hidden today: nothing in the app ever un-hides this. -->
+        <div class="cz-group" id="settings-node-categories" style="display:none;">
+          <h4 class="cz-group-title">Categories</h4>
+          <div class="cz-row">
+            <span class="cz-help">Changes apply to every node already using them.</span>
+            <div id="categories-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+            <div class="cz-actions">
+              <button onclick="addNewCategory()">Add category</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Connections tab ──────────────────────────────────────────────── -->
+      <div id="customize-content-connections" style="display:none;">
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Colour</h4>
+
+          <div class="cz-row">
+            <label class="cz-check" for="settings-edge-colour-strength">
+              <input type="checkbox" id="settings-edge-colour-strength" onchange="setEdgeColourByStrength(this.checked)">
+              Colour connections by strength
+            </label>
+            <span class="cz-help" style="margin:6px 0 0;">Off, every connection keeps its own colour.</span>
+          </div>
+
+          <div class="cz-row">
+            <span class="cz-label">Strength colours</span>
+            <span class="cz-help">Click a colour to change it. Choosing one switches the setting above on.</span>
+            <div id="connection-styles-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="cz-actions" style="margin-top:10px;">
+              <button onclick="resetStrengthColours()">Reset colours</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Map tab ──────────────────────────────────────────────────────── -->
+      <div id="customize-content-map" style="display:none;">
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">This map</h4>
+
+          <div class="cz-row">
+            <label for="settings-map-type">Map type</label>
+            <span class="cz-help">Sets the words Puddle uses and which insights appear.</span>
+            <select id="settings-map-type" onchange="setMapType(this.value)">
+              <option value="general">General map</option>
+              <option value="network">Network map (social, asset)</option>
+              <option value="systems">Systems map (causal loop)</option>
+              <option value="stakeholder">Stakeholder map (one project)</option>
+              <!-- Removed from new-map choices for now (may return later); kept as an option,
+                   just hidden, so an existing argument map still shows correctly selected here. -->
+              <option value="argument" style="display:none;">Argument map</option>
+            </select>
+          </div>
+
+          <div class="cz-row">
+            <label for="settings-map-noun">Item name</label>
+            <span class="cz-help">The word for the things on your map, in Insights and reports.</span>
+            <select id="settings-map-noun" onchange="setMapNoun(this.value)">
+              <option value="">The default for this map type</option>
+              <option value="person">People</option>
+              <option value="organisation">Organisations</option>
+              <option value="service">Services</option>
+              <option value="item">Items</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Large maps</h4>
+
+          <div class="cz-row">
+            <label for="settings-node-contrast">Node contrast</label>
+            <select id="settings-node-contrast" onchange="setNodeContrast(this.value)">
+              <option value="auto">Automatic (dark from 300 nodes)</option>
+              <option value="always">Always dark</option>
+              <option value="never">Never, keep each node's colour</option>
+            </select>
+          </div>
+
+          <div class="cz-row">
+            <label for="settings-node-size">Node size</label>
+            <select id="settings-node-size" onchange="setNodeSizeMode(this.value)">
+              <option value="auto">Automatic (smaller from 300 nodes)</option>
+              <option value="always">Always smaller</option>
+              <option value="never">Never, normal size</option>
+            </select>
+          </div>
+
+          <div class="cz-row">
+            <label class="cz-check" for="settings-node-ring">
+              <input type="checkbox" id="settings-node-ring" onchange="setNodeRing(this.checked)">
+              Coloured ring on dark nodes
+            </label>
+          </div>
+
+          <div class="cz-row">
+            <label for="settings-simple-mode">Drawing detail</label>
+            <select id="settings-simple-mode" onchange="setSimpleMode(this.value)">
+              <option value="auto">Automatic (simple from 600 nodes)</option>
+              <option value="on">Always simple</option>
+              <option value="off">Always detailed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cz-group">
+          <h4 class="cz-group-title">Canvas</h4>
+
+          <div class="cz-row">
+            <span class="cz-label">Theme</span>
+            <span class="cz-help">Light or dark. Remembered on this computer.</span>
+            <div class="cz-actions">
+              <button id="btn-theme" onclick="toggleDarkMode()" title="Toggle dark mode">
+                <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <span id="theme-btn-label">Dark mode</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cz-row">
+            <span class="cz-label">Background image</span>
+            <span class="cz-help">A picture behind the map. JPG or PNG.</span>
+            <div class="cz-actions">
+              <button onclick="uploadBgImage()">Upload image</button>
+              <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;">Remove image</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cz-group cz-danger">
+          <h4 class="cz-group-title">Start again</h4>
+
+          <div class="cz-row">
+            <span class="cz-label">Reset map</span>
+            <span class="cz-help">Clears every node and connection. You will be asked to confirm.</span>
+            <div class="cz-actions">
+              <button class="cz-danger-btn" onclick="saveAndCloseCustomizePanel();openResetModal()">Reset map…</button>
+            </div>
+          </div>
+
+          <div class="cz-row">
+            <span class="cz-label">Reset settings</span>
+            <span class="cz-help">Puts categories, areas, sizing, colouring and connection colours back to default.</span>
+            <div class="cz-actions">
+              <button class="cz-danger-btn" onclick="resetCustomizations()">Reset settings…</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="cz-foot">
+      <span class="cz-foot-note">Changes save as you go</span>
+      <button class="teal" onclick="saveAndCloseCustomizePanel()">Done</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     BLOCK 3 — the one JS change needed (index.html ~line 14369)
+     switchCustomizeTab currently paints the active tab with inline styles,
+     including the blue --accent-2 underline. Inline styles beat the CSS above,
+     so the tab strip cannot be restyled without this. Behaviour is identical:
+     same three tabs, same show/hide, same render calls.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<script>
+function switchCustomizeTab(tab){
+  // Active tab is now marked with aria-selected; the CSS does the rest.
+  document.querySelectorAll('[id^="customize-tab-"]').forEach(btn => {
+    btn.setAttribute('aria-selected', btn.id === 'customize-tab-' + tab ? 'true' : 'false');
+  });
+
+  // Show/hide content — unchanged
+  document.getElementById('customize-content-nodes').style.display       = tab === 'nodes' ? 'block' : 'none';
+  document.getElementById('customize-content-connections').style.display = tab === 'connections' ? 'block' : 'none';
+  document.getElementById('customize-content-map').style.display         = tab === 'map' ? 'block' : 'none';
+
+  if (tab === 'map') { const rb=document.getElementById('btn-settings-remove-bg'); if(rb) rb.style.display=bgImg?'':'none'; return; }
+  if (tab === 'nodes') {
+    renderSettingsFields();
+    renderCategoriesList();
+  } else {
+    initLoopStyleDraft();
+    initConnDraft();
+    renderConnectionStylesList();
+  }
+}
+</script>
