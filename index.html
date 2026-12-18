@@ -378,22 +378,58 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   letter-spacing:-0.01em;
 }
 
-/* ── Zoom buttons ─────────────────────────────────────────────────────────── */
-.zoom-btns{position:absolute;bottom:56px;right:14px;display:flex;flex-direction:column;gap:4px;z-index:10;}
+/* ── Zoom buttons — glass dock ────────────────────────────────────────────── */
+.zoom-btns{
+  position:absolute;bottom:56px;right:14px;z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 7px;border-radius:26px;
+  background:rgba(255,255,255,0.16);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);
+  backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid rgba(255,255,255,0.38);
+  box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3);
+}
+[data-theme="dark"] .zoom-btns{
+  background:rgba(28,30,36,0.42);
+  border-color:rgba(255,255,255,0.1);
+  box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06);
+}
 .zoom-btns button{
   width:40px;height:40px;padding:0;font-size:21px;font-weight:700;
   display:flex;align-items:center;justify-content:center;
-  border-radius:var(--radius);
-  background:var(--surf);
-  box-shadow:var(--shadow-md);
-  border-color:var(--bdr);color:var(--ink-m);
+  border-radius:50%;
+  background:transparent;
+  box-shadow:none;
+  border:none;color:var(--ink-m);
+  transition:transform .18s cubic-bezier(.34,1.5,.5,1),color .15s;
+  transform:scale(1) translateX(0);
 }
 .zoom-btns button svg{
   flex-shrink:0;
 }
 .zoom-btns button:hover:not(:disabled){
-  background:var(--ink);color:var(--on-ink);border-color:var(--ink);
+  background:transparent;color:var(--ink);border-color:transparent;
 }
+/* ── Dock hover label ─────────────────────────────────────────────────────── */
+.dock-label{
+  position:absolute;right:calc(100% + 10px);top:0;
+  transform:translateY(-50%) translateX(6px);
+  padding:6px 11px;border-radius:9px;
+  background:rgba(255,255,255,0.75);
+  -webkit-backdrop-filter:blur(16px) saturate(170%);
+  backdrop-filter:blur(16px) saturate(170%);
+  border:1px solid rgba(255,255,255,0.5);
+  box-shadow:0 4px 16px rgba(0,0,0,0.16);
+  color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;
+  font-family:'DM Sans',sans-serif;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s ease,transform .15s ease;
+  z-index:11;
+}
+[data-theme="dark"] .dock-label{
+  background:rgba(40,42,48,0.85);border-color:rgba(255,255,255,0.12);color:var(--ink);
+}
+.dock-label.show{opacity:1;transform:translateY(-50%) translateX(0);}
 
 /* ── Search toggle (top-left, like legend) ───────────────────────────────── */
 #search-toggle-wrap{
@@ -18547,6 +18583,62 @@ document.addEventListener('click', e => {
   if (_backdropDownOn !== e.target) return;
   try { MODAL_BACKDROP_CLOSERS[id](); } catch (err) {}
 });
+
+// ── Glass dock: hover magnify + delayed label ───────────────────────────────
+(function initDockRail(){
+  const rail=document.querySelector('.zoom-btns');
+  if(!rail) return;
+  const btns=Array.from(rail.querySelectorAll('button'));
+  const label=document.createElement('div');
+  label.className='dock-label';
+  rail.appendChild(label);
+  let labelTimer=null, activeBtn=null;
+
+  function resetScales(){ btns.forEach(b=>{ b.style.transform='scale(1) translateX(0)'; }); }
+
+  rail.addEventListener('mousemove',e=>{
+    btns.forEach(b=>{
+      const r=b.getBoundingClientRect();
+      const cy=r.top+r.height/2;
+      const dist=Math.abs(e.clientY-cy);
+      const falloff=Math.max(0,1-dist/70);
+      const scale=1+0.32*falloff;
+      const shift=-6*falloff;
+      b.style.transform='scale('+scale.toFixed(3)+') translateX('+shift.toFixed(2)+'px)';
+    });
+  });
+  rail.addEventListener('mouseleave',()=>{
+    resetScales();
+    clearTimeout(labelTimer);
+    label.classList.remove('show');
+    activeBtn=null;
+  });
+
+  btns.forEach(b=>{
+    b.addEventListener('mouseenter',()=>{
+      activeBtn=b;
+      const text=b.getAttribute('title')||b.getAttribute('aria-label')||'';
+      b._puddlTitle=text;
+      if(text) b.removeAttribute('title'); // suppress the native tooltip; we show our own
+      clearTimeout(labelTimer);
+      label.classList.remove('show');
+      labelTimer=setTimeout(()=>{
+        if(activeBtn!==b||!text) return;
+        const railRect=rail.getBoundingClientRect();
+        const r=b.getBoundingClientRect();
+        label.textContent=text;
+        label.style.top=(r.top-railRect.top+r.height/2)+'px';
+        label.classList.add('show');
+      },750);
+    });
+    b.addEventListener('mouseleave',()=>{
+      if(activeBtn===b) activeBtn=null;
+      clearTimeout(labelTimer);
+      label.classList.remove('show');
+      if(b._puddlTitle){ b.setAttribute('title',b._puddlTitle); b._puddlTitle=null; }
+    });
+  });
+})();
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
