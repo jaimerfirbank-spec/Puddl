@@ -2122,6 +2122,7 @@ function snap(includeVersions=true){
     nodes:nodes.map(n=>({id:n.id,type:n.type,catId:n.catId||null,area:n.area||null,label:n.label,colour:n.colour,colourLabel:n.colourLabel,shape:n.shape||'circle',nodeSize:n.nodeSize||'medium',titleSize:n.titleSize||'medium',iconId:n.iconId||null,nodeImg:n.nodeImg||null,x:n.x,y:n.y,pinned:n.pinned,notes:n.notes||'',grants:n.grants||[],contacts:n.contacts||[],groupSize:n.groupSize||'',groupStatus:n.groupStatus||'',trainingCompleted:n.trainingCompleted||'',mainAreaOfDelivery:n.mainAreaOfDelivery||'',protectedCharacteristics:n.protectedCharacteristics||[],operationalTimetable:n.operationalTimetable||'',tags:n.tags||[],lastUpdated:n.lastUpdated||null,history:n.history||[],useWDLogo:n.useWDLogo||false,merged:n.merged||false,mergedFrom:n.mergedFrom||[],fromSheet:n.fromSheet||false,sheetKey:n.sheetKey||'',missingSince:n.missingSince||0,outline:n.outline||false,customFields:n.customFields||{},videoUrl:n.videoUrl||'',date:n.date||'',argPart:n.argPart||null,stakeRole:n.stakeRole||'',stakePower:n.stakePower||'',stakeInterest:n.stakeInterest||'',stakeStance:n.stakeStance||''})),
     edges:edges.map(e=>({from:typeof e.source==='object'?e.source.id:e.source,to:typeof e.target==='object'?e.target.id:e.target,strength:e.strength||'moderate',note:e.note||'',colour:e.colour||'',twoWay:e.twoWay||false,arrow:e.arrow||null,date:e.date||'',polarity:e.polarity||null,hasDelay:e.hasDelay||false,dotted:e.dotted||false})),
     bgImageData:document.getElementById('bg-image-data')?.textContent||'',
+    bgColour:BG_COLOUR,
     namedVersions:includeVersions?namedVersions:[],
     colourLegendMap,
     categories:CATEGORIES,
@@ -2235,6 +2236,7 @@ function restoreSnap(s,keepVersions){
   _retireConnStyles();
   if(!keepVersions) namedVersions=Array.isArray(d.namedVersions)?d.namedVersions:[];
   restoreBackground(d.bgImageData||'');
+  BG_COLOUR=/^#[0-9a-f]{6}$/i.test(d.bgColour||'')?d.bgColour:''; syncBgColourUI();
   presentationStops=d.presentationStops||[];
   presSavedId=d.presSavedId||null;
   savedPresentations=Array.isArray(d.savedPresentations)?d.savedPresentations:[];
@@ -2340,6 +2342,8 @@ function wrapLabel(c,text,maxW,maxLines){
   return lines;
 }
 let _lblBoxCache=new Map(), _bgColNow='#ffffff';
+const BG_COLOURS=[['White',''],['Cream','#fbf6ea'],['Sage','#eef4ea'],['Sky','#eaf2fa'],['Blush','#faeeee'],['Lavender','#f1edf8'],['Stone','#ebebe8']];
+let BG_COLOUR='';   // '' = plain white; only used in light mode so dark mode stays readable
 function labelBelowBox(n,sc){
   sc=sc||1;
   const _c=_lblBoxCache.get(n.id); if(_c&&_c.nx===n.x&&_c.ny===n.y&&_c.sc===sc) return _c;
@@ -2502,7 +2506,8 @@ function draw(){
     if(forceOn) sim.alpha(Math.max(sim.alpha(),0.3)).restart();
   }
   const _dark=document.documentElement.getAttribute('data-theme')==='dark';
-  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+  const _lightBg=BG_COLOUR||'#ffffff';
+  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):_lightBg;
   const dpr=window.devicePixelRatio||1;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
@@ -2512,7 +2517,7 @@ function draw(){
     ctx.drawImage(bgImg,(W-bw)/2,(H-bh)/2,bw,bh);
     if(_dark){ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,0,W,H);}
   } else {
-    ctx.fillStyle=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+    ctx.fillStyle=_bgColNow;
     ctx.fillRect(0,0,W,H);
   }
 
@@ -7932,6 +7937,11 @@ function updateBgMenuItems(){
   const hasBg=!!bgImg;
   const rem=document.getElementById('btn-settings-remove-bg');
   if(rem) rem.style.display=hasBg?'':'none';
+}
+function setBgColour(c){ BG_COLOUR=c||''; syncBgColourUI(); saveState(); markUnsaved(); draw(); }
+function syncBgColourUI(){
+  const box=document.getElementById('bg-colour-swatches'); if(!box) return;
+  box.innerHTML=BG_COLOURS.map(([name,c])=>`<button onclick="setBgColour('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c||'#ffffff'};border:1px solid var(--bdr-m);${c===BG_COLOUR?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('');
 }
 function setTheme(theme){
   document.documentElement.setAttribute('data-theme',theme);
