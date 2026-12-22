@@ -89,7 +89,8 @@
   --shadow-lg:0 12px 32px rgba(0,0,0,0.5),0 4px 12px rgba(0,0,0,0.4);
   --shadow-xl:0 24px 48px rgba(0,0,0,0.6),0 8px 20px rgba(0,0,0,0.4);
 }
-[data-theme="dark"] #main-header{background:var(--surf)!important;border-bottom-color:var(--bdr)!important;}
+#main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);}
+[data-theme="dark"] #main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;border-bottom-color:var(--bdr)!important;}
 [data-theme="dark"] #main-header *{color:var(--ink)!important;}
 [data-theme="dark"] #main-header #btn-pres-mode{color:var(--on-ink)!important;}
 [data-theme="dark"] #main-header .h-sub{color:var(--ink-h)!important;}
@@ -147,7 +148,9 @@ header{flex-shrink:0;}
 
 /* ── Toolbar ──────────────────────────────────────────────────────────────── */
 .toolbar{
-  background:var(--surf);
+  background:color-mix(in srgb,var(--surf) 45%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  backdrop-filter:blur(14px) saturate(150%);
   border-bottom:1px solid var(--bdr);
   padding:6px 12px;
   display:flex;align-items:center;flex-shrink:0;
@@ -379,22 +382,58 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   letter-spacing:-0.01em;
 }
 
-/* ── Zoom buttons ─────────────────────────────────────────────────────────── */
-.zoom-btns{position:absolute;bottom:56px;right:14px;display:flex;flex-direction:column;gap:4px;z-index:10;}
+/* ── Zoom buttons — glass dock ────────────────────────────────────────────── */
+.zoom-btns{
+  position:absolute;bottom:56px;right:14px;z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 7px;border-radius:26px;
+  background:rgba(255,255,255,0.02);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.45);
+  box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3);
+}
+[data-theme="dark"] .zoom-btns{
+  background:rgba(255,255,255,0.02);
+  border-color:rgba(255,255,255,0.14);
+  box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06);
+}
 .zoom-btns button{
   width:40px;height:40px;padding:0;font-size:21px;font-weight:700;
   display:flex;align-items:center;justify-content:center;
-  border-radius:var(--radius);
-  background:var(--surf);
-  box-shadow:var(--shadow-md);
-  border-color:var(--bdr);color:var(--ink-m);
+  border-radius:50%;
+  background:transparent;
+  box-shadow:none;
+  border:none;color:var(--ink-m);
+  transition:transform .18s cubic-bezier(.34,1.5,.5,1),color .15s;
+  transform:scale(1) translateX(0);
 }
 .zoom-btns button svg{
   flex-shrink:0;
 }
 .zoom-btns button:hover:not(:disabled){
-  background:var(--ink);color:var(--on-ink);border-color:var(--ink);
+  background:transparent;color:var(--ink);border-color:transparent;
 }
+/* ── Dock hover label ─────────────────────────────────────────────────────── */
+.dock-label{
+  position:absolute;right:calc(100% + 10px);top:0;
+  transform:translateY(-50%) translateX(6px);
+  padding:6px 11px;border-radius:9px;
+  background:rgba(255,255,255,0.75);
+  -webkit-backdrop-filter:blur(16px) saturate(170%);
+  backdrop-filter:blur(16px) saturate(170%);
+  border:1px solid rgba(255,255,255,0.5);
+  box-shadow:0 4px 16px rgba(0,0,0,0.16);
+  color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;
+  font-family:'DM Sans',sans-serif;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s ease,transform .15s ease;
+  z-index:11;
+}
+[data-theme="dark"] .dock-label{
+  background:rgba(40,42,48,0.85);border-color:rgba(255,255,255,0.12);color:var(--ink);
+}
+.dock-label.show{opacity:1;transform:translateY(-50%) translateX(0);}
 
 /* ── Search toggle (top-left, like legend) ───────────────────────────────── */
 #search-toggle-wrap{
@@ -1223,7 +1262,8 @@ body.share-mode #present-exit{display:none !important;}
   <div id="hover-panel">
     <div id="hover-panel-header">
       <div id="hover-panel-title">Node</div>
-      
+      <button class="hp-hdr-btn" id="hp-ripple-btn" onclick="knockOnNode(hoverPanelNodeId)" title="See what goes up or down if this changes" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Ripple</button>
+      <button class="hp-hdr-btn" id="hp-focus-btn" onclick="focusOnNode(hoverPanelNodeId)" title="Show just this one and what is connected to it" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Focus</button>
       <button class="hp-hdr-btn" id="hp-dock-btn" onclick="toggleHoverDock()" title="Dock this panel to the side">⤢</button>
       <button class="hp-hdr-btn" id="hp-close-btn" onclick="toggleHoverDock(false)" title="Close">✕</button>
     </div>
@@ -1250,7 +1290,7 @@ body.share-mode #present-exit{display:none !important;}
     <div id="saved-views-box" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
-      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
+      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="ITEM_SCOPE_ID=null;applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
       <div id="search-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);box-shadow:var(--shadow-md);z-index:100;max-height:180px;overflow-y:auto;margin-top:2px;"></div>
     </div>
     <!-- Category and Area filters removed: nodes carry their own colour, shape and notes. -->
@@ -1346,10 +1386,16 @@ body.share-mode #present-exit{display:none !important;}
     </button>
     <button onclick="toggleNodeLabels()" id="btn-labels-toggle" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
     
+    
+    
     <button onclick="toggleFullscreen()" id="btn-fullscreen" title="Full screen" style="width:40px;height:40px;padding:0;">
       <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg id="icon-fs-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+  </div>
+  <div id="dock-find" style="display:none;position:absolute;right:74px;bottom:56px;z-index:12;width:240px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:8px;font-family:'DM Sans',sans-serif;">
+    <input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;">
+    <div id="dock-find-list" style="margin-top:6px;max-height:220px;overflow-y:auto;"></div>
   </div>
   <!-- View mode banner removed per design brief -->
 
@@ -1609,8 +1655,8 @@ function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
 // Dark ink for a node's body on large maps. Returns null when the node keeps its own colour.
 // The ring one step out from whatever is lit up (hover, a clicked insight, a filter's neighbours):
-// a single muted gold, so it can never be mistaken for the bright first ring in its own colours.
-const OUTER_RING_COL='#C9B27C';
+// a single muted grey, so it can never be mistaken for the bright first ring in its own colours.
+const OUTER_RING_COL='#A3A9B5';
 function isOuterRing(n){ return secondaryIds.size>0&&secondaryIds.has(n.id)&&!highlightIds.has(n.id); }
 function nodeInk(n){
   if(isOuterRing(n)) return null;
@@ -2080,6 +2126,7 @@ function snap(includeVersions=true){
     nodes:nodes.map(n=>({id:n.id,type:n.type,catId:n.catId||null,area:n.area||null,label:n.label,colour:n.colour,colourLabel:n.colourLabel,shape:n.shape||'circle',nodeSize:n.nodeSize||'medium',titleSize:n.titleSize||'medium',iconId:n.iconId||null,nodeImg:n.nodeImg||null,x:n.x,y:n.y,pinned:n.pinned,notes:n.notes||'',grants:n.grants||[],contacts:n.contacts||[],groupSize:n.groupSize||'',groupStatus:n.groupStatus||'',trainingCompleted:n.trainingCompleted||'',mainAreaOfDelivery:n.mainAreaOfDelivery||'',protectedCharacteristics:n.protectedCharacteristics||[],operationalTimetable:n.operationalTimetable||'',tags:n.tags||[],lastUpdated:n.lastUpdated||null,history:n.history||[],useWDLogo:n.useWDLogo||false,merged:n.merged||false,mergedFrom:n.mergedFrom||[],fromSheet:n.fromSheet||false,sheetKey:n.sheetKey||'',missingSince:n.missingSince||0,outline:n.outline||false,customFields:n.customFields||{},videoUrl:n.videoUrl||'',date:n.date||'',argPart:n.argPart||null,stakeRole:n.stakeRole||'',stakePower:n.stakePower||'',stakeInterest:n.stakeInterest||'',stakeStance:n.stakeStance||''})),
     edges:edges.map(e=>({from:typeof e.source==='object'?e.source.id:e.source,to:typeof e.target==='object'?e.target.id:e.target,strength:e.strength||'moderate',note:e.note||'',colour:e.colour||'',twoWay:e.twoWay||false,arrow:e.arrow||null,date:e.date||'',polarity:e.polarity||null,hasDelay:e.hasDelay||false,dotted:e.dotted||false})),
     bgImageData:document.getElementById('bg-image-data')?.textContent||'',
+    bgColour:BG_COLOUR,
     namedVersions:includeVersions?namedVersions:[],
     colourLegendMap,
     categories:CATEGORIES,
@@ -2193,6 +2240,7 @@ function restoreSnap(s,keepVersions){
   _retireConnStyles();
   if(!keepVersions) namedVersions=Array.isArray(d.namedVersions)?d.namedVersions:[];
   restoreBackground(d.bgImageData||'');
+  BG_COLOUR=/^#[0-9a-f]{6}$/i.test(d.bgColour||'')?d.bgColour:''; syncBgColourUI();
   presentationStops=d.presentationStops||[];
   presSavedId=d.presSavedId||null;
   savedPresentations=Array.isArray(d.savedPresentations)?d.savedPresentations:[];
@@ -2298,6 +2346,8 @@ function wrapLabel(c,text,maxW,maxLines){
   return lines;
 }
 let _lblBoxCache=new Map(), _bgColNow='#ffffff';
+const BG_COLOURS=[['White',''],['Cream','#fbf6ea'],['Sage','#eef4ea'],['Sky','#eaf2fa'],['Blush','#faeeee'],['Lavender','#f1edf8'],['Stone','#ebebe8']];
+let BG_COLOUR='';   // '' = plain white; only used in light mode so dark mode stays readable
 function labelBelowBox(n,sc){
   sc=sc||1;
   const _c=_lblBoxCache.get(n.id); if(_c&&_c.nx===n.x&&_c.ny===n.y&&_c.sc===sc) return _c;
@@ -2460,7 +2510,8 @@ function draw(){
     if(forceOn) sim.alpha(Math.max(sim.alpha(),0.3)).restart();
   }
   const _dark=document.documentElement.getAttribute('data-theme')==='dark';
-  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+  const _lightBg=BG_COLOUR||'#ffffff';
+  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):_lightBg;
   const dpr=window.devicePixelRatio||1;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
@@ -2470,7 +2521,7 @@ function draw(){
     ctx.drawImage(bgImg,(W-bw)/2,(H-bh)/2,bw,bh);
     if(_dark){ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,0,W,H);}
   } else {
-    ctx.fillStyle=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+    ctx.fillStyle=_bgColNow;
     ctx.fillRect(0,0,W,H);
   }
 
@@ -3400,6 +3451,15 @@ function fitAll(){
   zoom=Math.max(minZoomAllowed(),Math.min(2,Math.min(W/b.cw,H/b.ch)));
   panX=W/2-(b.minX+b.maxX)/2*zoom;panY=H/2-(b.minY+b.maxY)/2*zoom;draw();
 }
+function focusOnNode(id,depth){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  const d=Math.max(1,Math.min(6,depth||(FOCUS_VIEW&&FOCUS_VIEW.id===id?FOCUS_VIEW.depth:1)));
+  // Only one of the two top bars at a time: starting Focus ends a ripple
+  if(KNOCK){ clearKnock(); highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear(); }
+  FOCUS_VIEW={id,depth:d,shown:0};
+  _focusRecompute(); _focusFit(); _focusViewBar();
+  if(typeof hideHoverPanel==='function') hideHoverPanel(true);
+}
 function _focusRecompute(){
   _focusHidden.clear();
   if(!FOCUS_VIEW) return;
@@ -3508,7 +3568,7 @@ function _applyFiltersCore(){
   const anyNodeFilter=q||cats.length||areas.length||members.length||tags.length||hasRange;
   nodes.forEach(n=>{
     if(n.type==='centre') return;
-    const matchQ=!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
+    const matchQ=ITEM_SCOPE_ID!==null?n.id===ITEM_SCOPE_ID:!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
     const matchCat=!cats.length||(n.colourLabel&&cats.includes(n.colourLabel));
     const matchArea=!areas.length||areas.includes(n.area);
     const matchMember=!members.length||(n.owners&&n.owners.some(o=>members.includes(o)));
@@ -3721,7 +3781,9 @@ function renderSavedViews(){
   }
   box.innerHTML=h;
 }
-const DOCK_TABS=['glance','ask','filter','report','ripple'];
+const DOCK_TABS=['glance','ask','filter','report','ripple','item'];
+let ITEM_SCOPE_ID=null; // set when right-click Report/Ripple narrows the filters to one item; any edit to the search box clears it
+let ITEM_ID=null;   // the item whose report is open in the side panel (null = none)
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
@@ -3759,12 +3821,15 @@ function _dockBadge(){
   c.textContent=n?` (${n})`:'';
 }
 function _dockApply(){
+  if(_dock.tab==='item'&&(ITEM_ID===null||!nodes.some(x=>x.id===ITEM_ID))){ ITEM_ID=null; _dock.tab='glance'; }
   _dockBuild();
   const $=id=>document.getElementById(id);
   const open=_dock.open&&!_dock.suspended;
   $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
   DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
   const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  const it=$('dock-tab-item'); if(it) it.style.display=ITEM_ID!==null?'':'none';
+  if(open&&_dock.tab==='item') renderItemPane();
   if(open&&_dock.tab==='ripple') renderRipplePane();
   const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
   const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
@@ -5920,6 +5985,7 @@ function applyFilters(){
   refreshInsightsIfOpen();
 }
 function clearSearch(){
+  ITEM_SCOPE_ID=null;
   document.getElementById('search-input').value='';
   // Clear all multi-select chips
   ['cat-filter','area-filter','conn-type-filter','member-filter','tag-filter'].forEach(id=>{
@@ -7524,9 +7590,13 @@ function computeKnock(originId){
 }
 function ctxKnockOn(){
   const id=ctxMenuNodeId; closeNodeCtxMenu();
+  knockOnNode(id);
+}
+function knockOnNode(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   // Only one of the two top bars at a time: starting a ripple ends Focus (the view stays where it is)
   if(FOCUS_VIEW){ FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar(); }
+  scopeToItem(id);
   const r=computeKnock(id);
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(id);
@@ -7779,6 +7849,81 @@ function clusterMemberFlagged(c,id){
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
 let ctxRegionId=null;
 function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
+function scopeToItem(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_SCOPE_ID=id;
+  const inp=document.getElementById('search-input'); if(inp) inp.value=n.label||'';
+  applyFilters();
+  // the item plus whoever it connects to directly
+  edges.forEach((e,i)=>{
+    const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
+    if(a===id||b===id){ highlightIds.add(a); highlightIds.add(b); highlightEdges.add(i); }
+  });
+  updateFilterCount(highlightIds.size,true);
+  if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  draw();
+}
+function renderItemPane(){
+  const el=document.getElementById('dock-pane-item'); if(!el) return;
+  const n=nodes.find(x=>x.id===ITEM_ID);
+  if(!n){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No item chosen. Right-click an item and choose Report on this.</div>'; return; }
+  el.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:4px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Item</div>`+
+    `<div style="font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;">${escHtml(n.label||'Report')}</div></div>`+
+    `<button type="button" onclick="closeItemReport()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;">Close</button></div>`+
+    `<div style="display:flex;align-items:center;gap:12px;margin:2px 0 4px;"><button type="button" onclick="knockOnNode(${n.id})" style="height:26px;padding:0 12px;font-size:11.5px;font-weight:600;">Ripple effects</button>`+
+    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button></div>`+
+    buildNodeProfileHTML(n.id);
+}
+function closeItemReport(){ ITEM_ID=null; dockShow('glance'); }
+function openNodeProfilePage(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  document.getElementById('profile-title').textContent=n.label||'Report';
+  document.getElementById('profile-body').innerHTML=buildNodeProfileHTML(id);
+  document.getElementById('profile-modal-bg').classList.remove('hidden');
+}
+function closeProfileModal(){ document.getElementById('profile-modal-bg').classList.add('hidden'); }
+// A connection in the report: slide the map to it and open its report, panel stays open
+function _profileGoto(id){
+  const modalOpen=!document.getElementById('profile-modal-bg').classList.contains('hidden');
+  if(modalOpen){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); return; }
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  scopeToItem(id); ITEM_ID=id; _dockApply();
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
+}
+function buildNodeProfileHTML(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return '<div style="color:var(--txt-m);">Not found.</div>';
+  const e=escHtml, I=computeInsights(), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE;
+  const inPool=I.pool.some(p=>p.id===id);
+  // links from the whole map, not just the current filter, so a profile is never short because of an active filter
+  const links=[];
+  edges.forEach(ed=>{
+    const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target;
+    if(a===id||b===id){ const oid=a===id?b:a, on=nodes.find(x=>x.id===oid); if(on&&on.id!==id) links.push({n:on,str:ed.strength||'moderate',note:ed.note||''}); }
+  });
+  const rank={strong:0,moderate:1,weak:2};
+  links.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
+  const adj=_insGraph(nodes.filter(x=>x.type!=='centre')).adj;
+  const loss=adj.has(id)?_connLoss(adj,id,nodes.filter(x=>x.type!=='centre').length):{cut:0};
+  const tile=(v,l,c)=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:8px 10px;"><div style="font-size:18px;font-weight:700;color:${c};">${v}</div><div style="font-size:10.5px;color:var(--txt-m);">${l}</div></div>`;
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;">`+tile(links.length,'connections',C[0])+tile(loss.cut,loss.cut===1?'cut off if removed':'cut off if removed',C[loss.cut?2:1])+(n.colourLabel?tile(e(_rTrunc(n.colourLabel,12)),'group',C[3]):'')+`</div>`;
+  const detail=[n.pJobTitle,n.pCompany,n.pSector,n.area].filter(Boolean).join(' · ');
+  if(detail) h+=`<div style="font-size:12px;color:var(--txt-m);margin-bottom:8px;">${e(detail)}</div>`;
+  if(!inPool) h+=`<div style="font-size:11px;color:var(--txt-m);background:var(--surf-2);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px;">Hidden by the current filter. These figures are for the whole map.</div>`;
+  // what it means
+  const says=[];
+  if(loss.cut>0) says.push(['HOLDS THE MAP TOGETHER',C[2],`Take ${e(n.label)} out and ${loss.cut} ${loss.cut===1?ns:np} lose their only route to the rest of the map.`]);
+  else if(links.length) says.push(['NOT A SINGLE POINT OF FAILURE',C[1],`Everything else stays joined up if ${e(n.label)} is removed.`]);
+  if(!links.length) says.push(['NOT CONNECTED',C[5],`${e(n.label)} has no links yet.`]);
+  const strongN=links.filter(l=>l.str==='strong').length;
+  if(strongN) says.push(['STRONGEST TIES',C[0],`${strongN} of ${e(n.label)}'s links ${strongN===1?'is':'are'} marked strong: ${e(links.filter(l=>l.str==='strong').slice(0,4).map(l=>l.n.label).join(', '))}${strongN>4?' and more':''}.`]);
+  if(says.length) h+=says.map(x=>_repCard(...x)).join('');
+  if(n.notes) h+=`<div style="font-size:12px;color:var(--ink);background:var(--surf-2);border-radius:var(--radius);padding:8px 10px;margin:8px 0;white-space:pre-wrap;">${e(n.notes)}</div>`;
+  h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:10px 0 4px;">Connections (${links.length})</div>`;
+  if(links.length) h+=links.map(l=>`<div class="report-row" style="cursor:pointer;" onclick="_profileGoto(${l.n.id})" title="Click to find on the map"><span>${e(l.n.label)}</span><span class="report-stat">${e(l.str)}</span></div>`).join('');
+  else h+=`<div style="font-size:12px;color:var(--txt-m);">None yet.</div>`;
+  return h;
+}
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
@@ -7890,6 +8035,11 @@ function updateBgMenuItems(){
   const hasBg=!!bgImg;
   const rem=document.getElementById('btn-settings-remove-bg');
   if(rem) rem.style.display=hasBg?'':'none';
+}
+function setBgColour(c){ BG_COLOUR=c||''; syncBgColourUI(); saveState(); markUnsaved(); draw(); }
+function syncBgColourUI(){
+  const box=document.getElementById('bg-colour-swatches'); if(!box) return;
+  box.innerHTML=BG_COLOURS.map(([name,c])=>`<button onclick="setBgColour('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c||'#ffffff'};border:1px solid var(--bdr-m);${c===BG_COLOUR?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('');
 }
 function setTheme(theme){
   document.documentElement.setAttribute('data-theme',theme);
@@ -8120,7 +8270,7 @@ function showHoverPanel(id){
   hoverPanelNodeId=id;
   hoverEdgeIndex=null;
   sidePanelNodeId=id;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display=''; }
 
   // Hover highlight: available during ordinary editing as well as view mode. After the
   // deliberate pause, keep the node and its immediate connections bright and fade the next ring.
@@ -8160,7 +8310,7 @@ function scheduleHoverPanel(id){
     const next=hoverCandidateId;
     hoverCandidateId=null;
     if(next) showHoverPanel(Number(next.slice(5)));
-  },2000);
+  },700);
 }
 function scheduleEdgeHoverPanel(index){
   const key='edge:'+index;
@@ -8181,7 +8331,7 @@ function showEdgeHoverPanel(index){
   const a=nodes.find(n=>n.id===aid), b=nodes.find(n=>n.id===bid);
   if(!a||!b) return;
   hoverPanelNodeId=null; hoverEdgeIndex=index;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display='none'; }
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(aid); highlightIds.add(bid); highlightEdges.add(index);
   _animateHoverFocus();
@@ -8495,6 +8645,62 @@ function renderHoverPanel(n){
     });
   }
 
+  function wireDockRail(){
+    var rail=document.querySelector('.zoom-btns');
+    if(!rail||rail.dataset.viewerWired) return;
+    rail.dataset.viewerWired='1';
+    var btns=Array.prototype.slice.call(rail.querySelectorAll('button'));
+    var label=document.createElement('div');
+    label.className='dock-label';
+    rail.appendChild(label);
+    var labelTimer=null, activeBtn=null;
+
+    function resetScales(){ btns.forEach(function(b){ b.style.transform='scale(1) translateX(0)'; }); }
+
+    rail.addEventListener('mousemove',function(e){
+      btns.forEach(function(b){
+        var r=b.getBoundingClientRect();
+        var cy=r.top+r.height/2;
+        var dist=Math.abs(e.clientY-cy);
+        var falloff=Math.max(0,1-dist/70);
+        var scale=1+0.32*falloff;
+        var shift=-6*falloff;
+        b.style.transform='scale('+scale.toFixed(3)+') translateX('+shift.toFixed(2)+'px)';
+      });
+    });
+    rail.addEventListener('mouseleave',function(){
+      resetScales();
+      clearTimeout(labelTimer);
+      label.classList.remove('show');
+      activeBtn=null;
+    });
+
+    btns.forEach(function(b){
+      b.addEventListener('mouseenter',function(){
+        activeBtn=b;
+        var text=b.getAttribute('title')||b.getAttribute('aria-label')||'';
+        b._puddlTitle=text;
+        if(text) b.removeAttribute('title'); // suppress the native tooltip; we show our own
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        labelTimer=setTimeout(function(){
+          if(activeBtn!==b||!text) return;
+          var railRect=rail.getBoundingClientRect();
+          var r=b.getBoundingClientRect();
+          label.textContent=text;
+          label.style.top=(r.top-railRect.top+r.height/2)+'px';
+          label.classList.add('show');
+        },750);
+      });
+      b.addEventListener('mouseleave',function(){
+        if(activeBtn===b) activeBtn=null;
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        if(b._puddlTitle){ b.setAttribute('title',b._puddlTitle); b._puddlTitle=null; }
+      });
+    });
+  }
+
   function wirePresentationDivider(){
     var divider=document.getElementById('present-divider');
     var left=document.getElementById('present-left');
@@ -8545,6 +8751,7 @@ function renderHoverPanel(n){
 
   wireViewerCanvas();
   wirePresentationDivider();
+  wireDockRail();
 
   // The canvas backing store starts at the browser default (300x150) until
   // something sizes it. The real app does this with a top-level resize()

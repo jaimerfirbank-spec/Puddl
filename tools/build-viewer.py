@@ -379,6 +379,62 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
     });
   }
 
+  function wireDockRail(){
+    var rail=document.querySelector('.zoom-btns');
+    if(!rail||rail.dataset.viewerWired) return;
+    rail.dataset.viewerWired='1';
+    var btns=Array.prototype.slice.call(rail.querySelectorAll('button'));
+    var label=document.createElement('div');
+    label.className='dock-label';
+    rail.appendChild(label);
+    var labelTimer=null, activeBtn=null;
+
+    function resetScales(){ btns.forEach(function(b){ b.style.transform='scale(1) translateX(0)'; }); }
+
+    rail.addEventListener('mousemove',function(e){
+      btns.forEach(function(b){
+        var r=b.getBoundingClientRect();
+        var cy=r.top+r.height/2;
+        var dist=Math.abs(e.clientY-cy);
+        var falloff=Math.max(0,1-dist/70);
+        var scale=1+0.32*falloff;
+        var shift=-6*falloff;
+        b.style.transform='scale('+scale.toFixed(3)+') translateX('+shift.toFixed(2)+'px)';
+      });
+    });
+    rail.addEventListener('mouseleave',function(){
+      resetScales();
+      clearTimeout(labelTimer);
+      label.classList.remove('show');
+      activeBtn=null;
+    });
+
+    btns.forEach(function(b){
+      b.addEventListener('mouseenter',function(){
+        activeBtn=b;
+        var text=b.getAttribute('title')||b.getAttribute('aria-label')||'';
+        b._puddlTitle=text;
+        if(text) b.removeAttribute('title'); // suppress the native tooltip; we show our own
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        labelTimer=setTimeout(function(){
+          if(activeBtn!==b||!text) return;
+          var railRect=rail.getBoundingClientRect();
+          var r=b.getBoundingClientRect();
+          label.textContent=text;
+          label.style.top=(r.top-railRect.top+r.height/2)+'px';
+          label.classList.add('show');
+        },750);
+      });
+      b.addEventListener('mouseleave',function(){
+        if(activeBtn===b) activeBtn=null;
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        if(b._puddlTitle){ b.setAttribute('title',b._puddlTitle); b._puddlTitle=null; }
+      });
+    });
+  }
+
   function wirePresentationDivider(){
     var divider=document.getElementById('present-divider');
     var left=document.getElementById('present-left');
@@ -429,6 +485,7 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
 
   wireViewerCanvas();
   wirePresentationDivider();
+  wireDockRail();
 
   // The canvas backing store starts at the browser default (300x150) until
   // something sizes it. The real app does this with a top-level resize()
