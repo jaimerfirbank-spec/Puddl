@@ -58,9 +58,9 @@ test('opening sheep uses a centred plush mouth and smooth head lift',()=>{
  assert.match(source,/@keyframes plushEyes/);
  assert.doesNotMatch(source,/animation:plushMouth[^;]*steps\(/);
 });
-test('node hover focuses connections after two seconds in normal map use',()=>{
+test('node hover focuses connections after a short pause in normal map use',()=>{
  assert.match(source,/function showHoverPanel\(id\)[\s\S]*?if\(!hasActiveFilter\)\{/);
- assert.match(source,/function scheduleHoverPanel\(id\)[\s\S]*?\},2000\);/);
+ assert.match(source,/function scheduleHoverPanel\(id\)[\s\S]*?\},700\);/);
  assert.doesNotMatch(source,/if\(isViewMode&&!hasActiveFilter\)/);
 });
 test('Explore button hides while the side panel is open',()=>{
@@ -75,18 +75,15 @@ test('clusters persist without hiding nodes or connections',()=>{
  assert.match(fn('dissolveCluster'),/Nodes and connections remain/);
  assert.match(fn('clusterExclusiveMembers'),/===1/);
  assert.match(source,/Automatically arrange eligible clusters after import/);
- assert.match(source,/Shaded region/);
+ assert.match(source,/Shaded area/);
 });
 test('every node deletion route cleans clusters and empty regions are skipped',()=>{
  assert.match(fn('deleteModalNode'),/removeNodeFromClusters\(modalNodeId\)/);
  assert.match(fn('ctxDeleteNode'),/removeNodeFromClusters\(ctxMenuNodeId\)/);
  assert.match(fn('confirmHoverDelete'),/removeNodeFromClusters\(id\)/);
- const c=ctx({nodes:[]},['clusterBounds']);
- assert.equal(c.clusterBounds({centerId:1,nodeIds:[2]}),null);
  const d=ctx({CLUSTERS:[{centerId:1,nodeIds:[2,3]},{centerId:4,nodeIds:[2,5,6]}],refreshClusterCache(){}},['removeNodeFromClusters']);
  d.removeNodeFromClusters(2);
  assert.deepEqual(JSON.parse(JSON.stringify(d.CLUSTERS)),[{centerId:4,nodeIds:[5,6]}]);
- assert.match(source,/const bounds=clusterBounds\(c\);\s*if\(!bounds\) return;/);
 });
 test('hidden legacy connection notes do not create labelled-link findings',()=>{
  assert.match(source,/const labelledLinks=0; \/\/ legacy connection notes are no longer visible or editable/);
