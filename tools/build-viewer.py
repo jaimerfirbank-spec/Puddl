@@ -316,7 +316,7 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
     c.addEventListener('wheel',function(e){
       e.preventDefault();
       var step=Math.min(40,Math.abs(e.deltaY));
-      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0018),oldZoom=zoom;
+      var factor=Math.exp((e.deltaY<0?1:-1)*step*0.0013),oldZoom=zoom;
       zoom=Math.max(minZoomAllowed(),Math.min(MAX_ZOOM,zoom*factor));
       panX=e.offsetX-(e.offsetX-panX)*(zoom/oldZoom);
       panY=e.offsetY-(e.offsetY-panY)*(zoom/oldZoom);
@@ -363,6 +363,20 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
     c.addEventListener('pointerup',stopPan);
     c.addEventListener('pointercancel',stopPan);
     c.addEventListener('pointerleave',function(e){ stopPan(e); });
+
+    // Double-click to zoom into that spot; double-click again (anywhere) to zoom back out.
+    var dblZoomSaved=null;
+    c.addEventListener('dblclick',function(e){
+      if(dblZoomSaved){
+        var v=dblZoomSaved; dblZoomSaved=null;
+        _glideTo(v.panX,v.panY,v.zoom);
+        return;
+      }
+      dblZoomSaved={panX:panX,panY:panY,zoom:zoom};
+      var targetZoom=Math.min(MAX_ZOOM,zoom*2.4);
+      var wx=(e.offsetX-panX)/zoom, wy=(e.offsetY-panY)/zoom;
+      _glideTo(e.offsetX-wx*targetZoom, e.offsetY-wy*targetZoom, targetZoom);
+    });
   }
 
   function wireDockRail(){
@@ -472,6 +486,15 @@ VIEWER_SHELL = r'''<!DOCTYPE html>
   wireViewerCanvas();
   wirePresentationDivider();
   wireDockRail();
+
+  // The canvas backing store starts at the browser default (300x150) until
+  // something sizes it. The real app does this with a top-level resize()
+  // call plus a window resize listener; both are top-level statements, so
+  // the generator drops them like all the others. Without this, every shared
+  // link opens with the map squeezed into a tiny canvas and zoomed to near
+  // nothing.
+  try{ resize(); }catch(e){}
+  window.addEventListener('resize',function(){ try{ resize(); draw(); }catch(e){} });
 
   try{ document.getElementById('viewer-title').textContent = (typeof mapTitle!=='undefined' && mapTitle) ? mapTitle : 'Puddle map'; }catch(e){}
 
