@@ -89,7 +89,8 @@
   --shadow-lg:0 12px 32px rgba(0,0,0,0.5),0 4px 12px rgba(0,0,0,0.4);
   --shadow-xl:0 24px 48px rgba(0,0,0,0.6),0 8px 20px rgba(0,0,0,0.4);
 }
-[data-theme="dark"] #main-header{background:var(--surf)!important;border-bottom-color:var(--bdr)!important;}
+#main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);}
+[data-theme="dark"] #main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;border-bottom-color:var(--bdr)!important;}
 [data-theme="dark"] #main-header *{color:var(--ink)!important;}
 [data-theme="dark"] #main-header #btn-pres-mode{color:var(--on-ink)!important;}
 [data-theme="dark"] #main-header .h-sub{color:var(--ink-h)!important;}
@@ -147,7 +148,9 @@ header{flex-shrink:0;}
 
 /* ── Toolbar ──────────────────────────────────────────────────────────────── */
 .toolbar{
-  background:var(--surf);
+  background:color-mix(in srgb,var(--surf) 45%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  backdrop-filter:blur(14px) saturate(150%);
   border-bottom:1px solid var(--bdr);
   padding:6px 12px;
   display:flex;align-items:center;flex-shrink:0;
@@ -384,15 +387,15 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   position:absolute;bottom:56px;right:14px;z-index:10;
   display:flex;flex-direction:column;align-items:center;gap:2px;
   padding:10px 7px;border-radius:26px;
-  background:rgba(255,255,255,0.16);
-  -webkit-backdrop-filter:blur(20px) saturate(170%);
-  backdrop-filter:blur(20px) saturate(170%);
-  border:1px solid rgba(255,255,255,0.38);
+  background:rgba(255,255,255,0.02);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.45);
   box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3);
 }
 [data-theme="dark"] .zoom-btns{
-  background:rgba(28,30,36,0.42);
-  border-color:rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.02);
+  border-color:rgba(255,255,255,0.14);
   box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06);
 }
 .zoom-btns button{
@@ -1259,6 +1262,7 @@ body.share-mode #present-exit{display:none !important;}
   <div id="hover-panel">
     <div id="hover-panel-header">
       <div id="hover-panel-title">Node</div>
+      <button class="hp-hdr-btn" id="hp-ripple-btn" onclick="knockOnNode(hoverPanelNodeId)" title="See what goes up or down if this changes" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Ripple</button>
       <button class="hp-hdr-btn" id="hp-focus-btn" onclick="focusOnNode(hoverPanelNodeId)" title="Show just this one and what is connected to it" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Focus</button>
       <button class="hp-hdr-btn" id="hp-dock-btn" onclick="toggleHoverDock()" title="Dock this panel to the side">⤢</button>
       <button class="hp-hdr-btn" id="hp-close-btn" onclick="toggleHoverDock(false)" title="Close">✕</button>
@@ -7586,6 +7590,9 @@ function computeKnock(originId){
 }
 function ctxKnockOn(){
   const id=ctxMenuNodeId; closeNodeCtxMenu();
+  knockOnNode(id);
+}
+function knockOnNode(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   // Only one of the two top bars at a time: starting a ripple ends Focus (the view stays where it is)
   if(FOCUS_VIEW){ FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar(); }
@@ -7864,7 +7871,8 @@ function renderItemPane(){
     `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Item</div>`+
     `<div style="font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;">${escHtml(n.label||'Report')}</div></div>`+
     `<button type="button" onclick="closeItemReport()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;">Close</button></div>`+
-    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button>`+
+    `<div style="display:flex;align-items:center;gap:12px;margin:2px 0 4px;"><button type="button" onclick="knockOnNode(${n.id})" style="height:26px;padding:0 12px;font-size:11.5px;font-weight:600;">Ripple effects</button>`+
+    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button></div>`+
     buildNodeProfileHTML(n.id);
 }
 function closeItemReport(){ ITEM_ID=null; dockShow('glance'); }
@@ -8262,7 +8270,7 @@ function showHoverPanel(id){
   hoverPanelNodeId=id;
   hoverEdgeIndex=null;
   sidePanelNodeId=id;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display=''; }
 
   // Hover highlight: available during ordinary editing as well as view mode. After the
   // deliberate pause, keep the node and its immediate connections bright and fade the next ring.
@@ -8323,7 +8331,7 @@ function showEdgeHoverPanel(index){
   const a=nodes.find(n=>n.id===aid), b=nodes.find(n=>n.id===bid);
   if(!a||!b) return;
   hoverPanelNodeId=null; hoverEdgeIndex=index;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display='none'; }
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(aid); highlightIds.add(bid); highlightEdges.add(index);
   _animateHoverFocus();
