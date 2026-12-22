@@ -3160,8 +3160,8 @@ function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
 // Dark ink for a node's body on large maps. Returns null when the node keeps its own colour.
 // The ring one step out from whatever is lit up (hover, a clicked insight, a filter's neighbours):
-// a single muted gold, so it can never be mistaken for the bright first ring in its own colours.
-const OUTER_RING_COL='#C9B27C';
+// a single muted grey, so it can never be mistaken for the bright first ring in its own colours.
+const OUTER_RING_COL='#A3A9B5';
 function isOuterRing(n){ return secondaryIds.size>0&&secondaryIds.has(n.id)&&!highlightIds.has(n.id); }
 function nodeInk(n){
   if(isOuterRing(n)) return null;
@@ -18936,7 +18936,7 @@ function scheduleHoverPanel(id){
     const next=hoverCandidateId;
     hoverCandidateId=null;
     if(next) showHoverPanel(Number(next.slice(5)));
-  },2000);
+  },700);
 }
 
 function scheduleEdgeHoverPanel(index){
