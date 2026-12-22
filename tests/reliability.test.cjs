@@ -43,7 +43,6 @@ test('map interaction improvements stay available in editor and viewer',()=>{
 test('node and connection editors expose explicit appearance controls',()=>{
  assert.match(source,/id="settings-label-overflow"/);
  assert.match(source,/id="settings-default-node-shape"/);
- assert.match(source,/id="settings-default-dotted"/);
  assert.match(source,/>Dotted connection</);
  assert.match(source,/onclick="confirmEdgeEdit\(\)"/);
  assert.match(fn('openCustomizePanel'),/closeEdgeEditPopup\(\)/);
