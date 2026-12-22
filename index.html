@@ -1495,7 +1495,7 @@ body.share-mode #present-exit{display:none !important;}
     <div id="saved-views-box" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
-      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
+      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="ITEM_SCOPE_ID=null;applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
       <div id="search-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);box-shadow:var(--shadow-md);z-index:100;max-height:180px;overflow-y:auto;margin-top:2px;"></div>
     </div>
     <!-- Category and Area filters removed: nodes carry their own colour, shape and notes. -->
@@ -5458,7 +5458,7 @@ function _applyFiltersCore(){
   const anyNodeFilter=q||cats.length||areas.length||members.length||tags.length||hasRange;
   nodes.forEach(n=>{
     if(n.type==='centre') return;
-    const matchQ=!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
+    const matchQ=ITEM_SCOPE_ID!==null?n.id===ITEM_SCOPE_ID:!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
     const matchCat=!cats.length||(n.colourLabel&&cats.includes(n.colourLabel));
     const matchArea=!areas.length||areas.includes(n.area);
     const matchMember=!members.length||(n.owners&&n.owners.some(o=>members.includes(o)));
@@ -5703,6 +5703,7 @@ function renderSavedViews(){
 // One panel, four tabs. The old Search & filter pop-up, At a glance, the Ask box and the report picks
 // all live in it. Nothing is rebuilt: the existing pieces are moved in, so their ids and code still work.
 const DOCK_TABS=['glance','ask','filter','report','ripple','item'];
+let ITEM_SCOPE_ID=null; // set when right-click Report/Ripple narrows the filters to one item; any edit to the search box clears it
 let ITEM_ID=null;   // the item whose report is open in the side panel (null = none)
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
@@ -8805,6 +8806,7 @@ function applyFilters(){
   refreshInsightsIfOpen();
 }
 function clearSearch(){
+  ITEM_SCOPE_ID=null;
   document.getElementById('search-input').value='';
   // Clear all multi-select chips
   ['cat-filter','area-filter','conn-type-filter','member-filter','tag-filter'].forEach(id=>{
@@ -16062,6 +16064,7 @@ function ctxKnockOn(){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   // Only one of the two top bars at a time: starting a ripple ends Focus (the view stays where it is)
   if(FOCUS_VIEW){ FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar(); }
+  scopeToItem(id);
   const r=computeKnock(id);
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(id);
@@ -16514,8 +16517,24 @@ function ctxOpenProfile(){
   openNodeProfile(id);
 }
 // "Report on this" opens in the side panel's Item tab, so the map stays in view
+// Right-click Report/Ripple: At a glance and Filter narrow to this item and what it touches
+function scopeToItem(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_SCOPE_ID=id;
+  const inp=document.getElementById('search-input'); if(inp) inp.value=n.label||'';
+  applyFilters();
+  // the item plus whoever it connects to directly
+  edges.forEach((e,i)=>{
+    const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
+    if(a===id||b===id){ highlightIds.add(a); highlightIds.add(b); highlightEdges.add(i); }
+  });
+  updateFilterCount(highlightIds.size,true);
+  if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  draw();
+}
 function openNodeProfile(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
+  scopeToItem(id);
   ITEM_ID=id; dockShow('item');
 }
 function renderItemPane(){
@@ -16542,7 +16561,7 @@ function _profileGoto(id){
   const modalOpen=!document.getElementById('profile-modal-bg').classList.contains('hidden');
   if(modalOpen){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); return; }
   const n=nodes.find(x=>x.id===id); if(!n) return;
-  ITEM_ID=id; _dockApply();
+  scopeToItem(id); ITEM_ID=id; _dockApply();
   panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
 }
 function buildNodeProfileHTML(id){
