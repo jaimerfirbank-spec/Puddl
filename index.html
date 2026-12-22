@@ -1838,6 +1838,7 @@ body.share-mode #present-exit{display:none !important;}
     <button role="tab" id="dock-tab-filter" onclick="dockShow('filter')">Filter</button>
     <button role="tab" id="dock-tab-report" onclick="dockShow('report')">Report<span id="dock-report-count"></span></button>
     <button role="tab" id="dock-tab-ripple" onclick="dockShow('ripple')" style="display:none;">Ripple</button>
+    <button role="tab" id="dock-tab-item" onclick="dockShow('item')" style="display:none;">Item</button>
   </div>
   <div class="dock-tools">
     <button id="dock-popout" onclick="dockPopOutAsk()" title="Move Ask into a box you can drag around">Pop out</button>
@@ -1851,6 +1852,7 @@ body.share-mode #present-exit{display:none !important;}
     </div>
     <div class="dock-pane" id="dock-pane-filter"></div>
     <div class="dock-pane" id="dock-pane-ripple"></div>
+    <div class="dock-pane" id="dock-pane-item"></div>
     <div class="dock-pane" id="dock-pane-report">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:6px;">Report</div>
       <div id="dock-report-empty">No questions chosen yet. Ask a question, then choose to add it to the report. The report will then show just those.<br><button onclick="askOpenReport(false)" style="margin-top:8px;height:30px;padding:0 12px;font-size:11.5px;">View full report</button></div>
@@ -5700,7 +5702,8 @@ function renderSavedViews(){
 // ── Side panel (docked left of the map) ──────────────────────────────────────
 // One panel, four tabs. The old Search & filter pop-up, At a glance, the Ask box and the report picks
 // all live in it. Nothing is rebuilt: the existing pieces are moved in, so their ids and code still work.
-const DOCK_TABS=['glance','ask','filter','report','ripple'];
+const DOCK_TABS=['glance','ask','filter','report','ripple','item'];
+let ITEM_ID=null;   // the item whose report is open in the side panel (null = none)
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
@@ -5738,12 +5741,15 @@ function _dockBadge(){
   c.textContent=n?` (${n})`:'';
 }
 function _dockApply(){
+  if(_dock.tab==='item'&&(ITEM_ID===null||!nodes.some(x=>x.id===ITEM_ID))){ ITEM_ID=null; _dock.tab='glance'; }
   _dockBuild();
   const $=id=>document.getElementById(id);
   const open=_dock.open&&!_dock.suspended;
   $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
   DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
   const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  const it=$('dock-tab-item'); if(it) it.style.display=ITEM_ID!==null?'':'none';
+  if(open&&_dock.tab==='item') renderItemPane();
   if(open&&_dock.tab==='ripple') renderRipplePane();
   const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
   const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
@@ -16507,14 +16513,38 @@ function ctxOpenProfile(){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   openNodeProfile(id);
 }
+// "Report on this" opens in the side panel's Item tab, so the map stays in view
 function openNodeProfile(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_ID=id; dockShow('item');
+}
+function renderItemPane(){
+  const el=document.getElementById('dock-pane-item'); if(!el) return;
+  const n=nodes.find(x=>x.id===ITEM_ID);
+  if(!n){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No item chosen. Right-click an item and choose Report on this.</div>'; return; }
+  el.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:4px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Item</div>`+
+    `<div style="font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;">${escHtml(n.label||'Report')}</div></div>`+
+    `<button type="button" onclick="closeItemReport()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;">Close</button></div>`+
+    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button>`+
+    buildNodeProfileHTML(n.id);
+}
+function closeItemReport(){ ITEM_ID=null; dockShow('glance'); }
+function openNodeProfilePage(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   document.getElementById('profile-title').textContent=n.label||'Report';
   document.getElementById('profile-body').innerHTML=buildNodeProfileHTML(id);
   document.getElementById('profile-modal-bg').classList.remove('hidden');
 }
 function closeProfileModal(){ document.getElementById('profile-modal-bg').classList.add('hidden'); }
-function _profileGoto(id){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); }
+// A connection in the report: slide the map to it and open its report, panel stays open
+function _profileGoto(id){
+  const modalOpen=!document.getElementById('profile-modal-bg').classList.contains('hidden');
+  if(modalOpen){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); return; }
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_ID=id; _dockApply();
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
+}
 function buildNodeProfileHTML(id){
   const n=nodes.find(x=>x.id===id); if(!n) return '<div style="color:var(--txt-m);">Not found.</div>';
   const e=escHtml, I=computeInsights(), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE;

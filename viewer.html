@@ -1259,7 +1259,7 @@ body.share-mode #present-exit{display:none !important;}
   <div id="hover-panel">
     <div id="hover-panel-header">
       <div id="hover-panel-title">Node</div>
-      
+      <button class="hp-hdr-btn" id="hp-focus-btn" onclick="focusOnNode(hoverPanelNodeId)" title="Show just this one and what is connected to it" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Focus</button>
       <button class="hp-hdr-btn" id="hp-dock-btn" onclick="toggleHoverDock()" title="Dock this panel to the side">⤢</button>
       <button class="hp-hdr-btn" id="hp-close-btn" onclick="toggleHoverDock(false)" title="Close">✕</button>
     </div>
@@ -3447,6 +3447,15 @@ function fitAll(){
   zoom=Math.max(minZoomAllowed(),Math.min(2,Math.min(W/b.cw,H/b.ch)));
   panX=W/2-(b.minX+b.maxX)/2*zoom;panY=H/2-(b.minY+b.maxY)/2*zoom;draw();
 }
+function focusOnNode(id,depth){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  const d=Math.max(1,Math.min(6,depth||(FOCUS_VIEW&&FOCUS_VIEW.id===id?FOCUS_VIEW.depth:1)));
+  // Only one of the two top bars at a time: starting Focus ends a ripple
+  if(KNOCK){ clearKnock(); highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear(); }
+  FOCUS_VIEW={id,depth:d,shown:0};
+  _focusRecompute(); _focusFit(); _focusViewBar();
+  if(typeof hideHoverPanel==='function') hideHoverPanel(true);
+}
 function _focusRecompute(){
   _focusHidden.clear();
   if(!FOCUS_VIEW) return;
@@ -3768,7 +3777,8 @@ function renderSavedViews(){
   }
   box.innerHTML=h;
 }
-const DOCK_TABS=['glance','ask','filter','report','ripple'];
+const DOCK_TABS=['glance','ask','filter','report','ripple','item'];
+let ITEM_ID=null;   // the item whose report is open in the side panel (null = none)
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
@@ -3806,12 +3816,15 @@ function _dockBadge(){
   c.textContent=n?` (${n})`:'';
 }
 function _dockApply(){
+  if(_dock.tab==='item'&&(ITEM_ID===null||!nodes.some(x=>x.id===ITEM_ID))){ ITEM_ID=null; _dock.tab='glance'; }
   _dockBuild();
   const $=id=>document.getElementById(id);
   const open=_dock.open&&!_dock.suspended;
   $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
   DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
   const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  const it=$('dock-tab-item'); if(it) it.style.display=ITEM_ID!==null?'':'none';
+  if(open&&_dock.tab==='item') renderItemPane();
   if(open&&_dock.tab==='ripple') renderRipplePane();
   const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
   const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
@@ -7826,6 +7839,66 @@ function clusterMemberFlagged(c,id){
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
 let ctxRegionId=null;
 function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
+function renderItemPane(){
+  const el=document.getElementById('dock-pane-item'); if(!el) return;
+  const n=nodes.find(x=>x.id===ITEM_ID);
+  if(!n){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No item chosen. Right-click an item and choose Report on this.</div>'; return; }
+  el.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:4px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Item</div>`+
+    `<div style="font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;">${escHtml(n.label||'Report')}</div></div>`+
+    `<button type="button" onclick="closeItemReport()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;">Close</button></div>`+
+    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button>`+
+    buildNodeProfileHTML(n.id);
+}
+function closeItemReport(){ ITEM_ID=null; dockShow('glance'); }
+function openNodeProfilePage(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  document.getElementById('profile-title').textContent=n.label||'Report';
+  document.getElementById('profile-body').innerHTML=buildNodeProfileHTML(id);
+  document.getElementById('profile-modal-bg').classList.remove('hidden');
+}
+function closeProfileModal(){ document.getElementById('profile-modal-bg').classList.add('hidden'); }
+// A connection in the report: slide the map to it and open its report, panel stays open
+function _profileGoto(id){
+  const modalOpen=!document.getElementById('profile-modal-bg').classList.contains('hidden');
+  if(modalOpen){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); return; }
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_ID=id; _dockApply();
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
+}
+function buildNodeProfileHTML(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return '<div style="color:var(--txt-m);">Not found.</div>';
+  const e=escHtml, I=computeInsights(), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE;
+  const inPool=I.pool.some(p=>p.id===id);
+  // links from the whole map, not just the current filter, so a profile is never short because of an active filter
+  const links=[];
+  edges.forEach(ed=>{
+    const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target;
+    if(a===id||b===id){ const oid=a===id?b:a, on=nodes.find(x=>x.id===oid); if(on&&on.id!==id) links.push({n:on,str:ed.strength||'moderate',note:ed.note||''}); }
+  });
+  const rank={strong:0,moderate:1,weak:2};
+  links.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
+  const adj=_insGraph(nodes.filter(x=>x.type!=='centre')).adj;
+  const loss=adj.has(id)?_connLoss(adj,id,nodes.filter(x=>x.type!=='centre').length):{cut:0};
+  const tile=(v,l,c)=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:8px 10px;"><div style="font-size:18px;font-weight:700;color:${c};">${v}</div><div style="font-size:10.5px;color:var(--txt-m);">${l}</div></div>`;
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;">`+tile(links.length,'connections',C[0])+tile(loss.cut,loss.cut===1?'cut off if removed':'cut off if removed',C[loss.cut?2:1])+(n.colourLabel?tile(e(_rTrunc(n.colourLabel,12)),'group',C[3]):'')+`</div>`;
+  const detail=[n.pJobTitle,n.pCompany,n.pSector,n.area].filter(Boolean).join(' · ');
+  if(detail) h+=`<div style="font-size:12px;color:var(--txt-m);margin-bottom:8px;">${e(detail)}</div>`;
+  if(!inPool) h+=`<div style="font-size:11px;color:var(--txt-m);background:var(--surf-2);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px;">Hidden by the current filter. These figures are for the whole map.</div>`;
+  // what it means
+  const says=[];
+  if(loss.cut>0) says.push(['HOLDS THE MAP TOGETHER',C[2],`Take ${e(n.label)} out and ${loss.cut} ${loss.cut===1?ns:np} lose their only route to the rest of the map.`]);
+  else if(links.length) says.push(['NOT A SINGLE POINT OF FAILURE',C[1],`Everything else stays joined up if ${e(n.label)} is removed.`]);
+  if(!links.length) says.push(['NOT CONNECTED',C[5],`${e(n.label)} has no links yet.`]);
+  const strongN=links.filter(l=>l.str==='strong').length;
+  if(strongN) says.push(['STRONGEST TIES',C[0],`${strongN} of ${e(n.label)}'s links ${strongN===1?'is':'are'} marked strong: ${e(links.filter(l=>l.str==='strong').slice(0,4).map(l=>l.n.label).join(', '))}${strongN>4?' and more':''}.`]);
+  if(says.length) h+=says.map(x=>_repCard(...x)).join('');
+  if(n.notes) h+=`<div style="font-size:12px;color:var(--ink);background:var(--surf-2);border-radius:var(--radius);padding:8px 10px;margin:8px 0;white-space:pre-wrap;">${e(n.notes)}</div>`;
+  h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:10px 0 4px;">Connections (${links.length})</div>`;
+  if(links.length) h+=links.map(l=>`<div class="report-row" style="cursor:pointer;" onclick="_profileGoto(${l.n.id})" title="Click to find on the map"><span>${e(l.n.label)}</span><span class="report-stat">${e(l.str)}</span></div>`).join('');
+  else h+=`<div style="font-size:12px;color:var(--txt-m);">None yet.</div>`;
+  return h;
+}
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
