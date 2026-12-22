@@ -1598,10 +1598,20 @@ body.share-mode #present-exit{display:none !important;}
     <button onclick="toggleFlow()" id="btn-flow-toggle" title="Animate connection flow (systems maps)" style="width:40px;height:40px;padding:0;opacity:0.45;">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M3 12h13" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="3 3.5"/><path d="M14 7l5 5-5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    <button onclick="toggleDockFind()" id="btn-dock-find" title="Find an item" style="width:40px;height:40px;padding:0;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.3"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+    </button>
+    <button onclick="exportPNGSnapshot()" id="btn-dock-picture" title="Save a picture of the map" style="width:40px;height:40px;padding:0;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18v1.5C4 20.3 4.7 21 5.5 21h13c.8 0 1.5-.7 1.5-1.5V18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+    </button>
     <button onclick="toggleFullscreen()" id="btn-fullscreen" title="Full screen" style="width:40px;height:40px;padding:0;">
       <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg id="icon-fs-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+  </div>
+  <div id="dock-find" style="display:none;position:absolute;right:74px;bottom:56px;z-index:12;width:240px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:8px;font-family:'DM Sans',sans-serif;">
+    <input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;">
+    <div id="dock-find-list" style="margin-top:6px;max-height:220px;overflow-y:auto;"></div>
   </div>
   <!-- View mode banner removed per design brief -->
 
@@ -13902,6 +13912,34 @@ function deleteVersion(idx){
   namedVersions.splice(idx,1);
   saveState(); markUnsaved();
   openVersionsModal();
+}
+
+// ── Dock: find an item ────────────────────────────────────────────────────────
+function toggleDockFind(){
+  const box=document.getElementById('dock-find'); if(!box) return;
+  const open=box.style.display==='none';
+  box.style.display=open?'block':'none';
+  if(open){ const i=document.getElementById('dock-find-input'); i.value=''; document.getElementById('dock-find-list').innerHTML=''; i.focus(); }
+}
+function dockFindMatches(){
+  const q=document.getElementById('dock-find-input').value.trim().toLowerCase();
+  if(!q) return [];
+  return nodes.filter(n=>n.label&&n.label.toLowerCase().includes(q)).slice(0,8);
+}
+function dockFindRender(){
+  const list=document.getElementById('dock-find-list');
+  list.innerHTML=dockFindMatches().map(n=>`<div onclick="dockFindGo('${n.id}')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;font-size:12px;color:var(--ink);border-radius:6px;" onmouseover="this.style.background='var(--surf-3)'" onmouseout="this.style.background=''"><span style="width:9px;height:9px;border-radius:50%;background:${n.colour||'#ddd'};flex-shrink:0;"></span><span>${escHtml(n.label)}</span></div>`).join('');
+}
+function dockFindKey(e){
+  if(e.key==='Escape'){ toggleDockFind(); return; }
+  if(e.key==='Enter'){ const m=dockFindMatches(); if(m.length) dockFindGo(m[0].id); }
+}
+function dockFindGo(id){
+  document.getElementById('dock-find').style.display='none';
+  const n=nodes.find(x=>String(x.id)===String(id)); if(!n) return;
+  selectSearchSuggestion(id); // lights up the item and what it touches
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; // slide it to the middle, keep your zoom
+  draw();
 }
 
 // ── Snapshot export (PNG) ─────────────────────────────────────────────────────

@@ -1382,10 +1382,16 @@ body.share-mode #present-exit{display:none !important;}
     </button>
     <button onclick="toggleNodeLabels()" id="btn-labels-toggle" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
     
+    
+    
     <button onclick="toggleFullscreen()" id="btn-fullscreen" title="Full screen" style="width:40px;height:40px;padding:0;">
       <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg id="icon-fs-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+  </div>
+  <div id="dock-find" style="display:none;position:absolute;right:74px;bottom:56px;z-index:12;width:240px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:8px;font-family:'DM Sans',sans-serif;">
+    <input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;">
+    <div id="dock-find-list" style="margin-top:6px;max-height:220px;overflow-y:auto;"></div>
   </div>
   <!-- View mode banner removed per design brief -->
 
