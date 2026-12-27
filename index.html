@@ -1222,6 +1222,42 @@ body.share-mode #present-exit{display:none !important;}
 #dock-ask-away,#dock-report-empty{display:none;font-size:12px;line-height:1.5;color:var(--ink-m);}
 #ask-puddl-report:empty~#dock-report-empty{display:block;}
 @media(max-width:760px){#side-dock.open{position:absolute;inset:0;width:auto !important;min-width:0;z-index:30;}#dock-divider{display:none !important;}}
+/* ── Soft style: raised and pressed-in, one highlight colour ─────────────────
+   Buttons and cards look gently lifted off the page; tracks, toggles and the
+   chosen tab look pressed in. The highlight colour (--hl) is picked in the
+   Map Editor. Report charts keep their own many colours. */
+:root{
+  --hl:#F07A2B; --hl-2:color-mix(in srgb,var(--hl) 70%,#fff);
+  --neu-face:linear-gradient(145deg,#ffffff,#eceef1);
+  --neu-hi:rgba(255,255,255,0.95); --neu-lo:rgba(140,148,168,0.34);
+  --neu-edge:rgba(255,255,255,0.65);
+  --neu-raised:5px 5px 12px var(--neu-lo),-5px -5px 12px var(--neu-hi);
+  --neu-raised-sm:3px 3px 7px var(--neu-lo),-3px -3px 7px var(--neu-hi);
+  --neu-inset:inset 3px 3px 7px var(--neu-lo),inset -3px -3px 7px var(--neu-hi);
+}
+[data-theme="dark"]{
+  --neu-face:linear-gradient(145deg,#2c2f38,#23252c);
+  --neu-hi:rgba(255,255,255,0.05); --neu-lo:rgba(0,0,0,0.55); --neu-edge:rgba(255,255,255,0.06);
+}
+button,[data-theme="dark"] button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+button:hover:not(:disabled),[data-theme="dark"] button:hover:not(:disabled){background:var(--neu-face);border-color:var(--neu-edge);box-shadow:var(--neu-raised);color:var(--ink);}
+button:active:not(:disabled),[data-theme="dark"] button:active:not(:disabled){box-shadow:var(--neu-inset);transform:none;}
+button.active,[data-theme="dark"] button.active,button.active:hover:not(:disabled){background:var(--neu-face);color:var(--hl);border-color:transparent;box-shadow:var(--neu-inset);}
+button.teal,button#btn-addnode,[data-theme="dark"] button#btn-addnode,button.teal:hover:not(:disabled),button#btn-addnode:hover:not(:disabled),[data-theme="dark"] button#btn-addnode:hover{
+  background:linear-gradient(145deg,var(--hl-2),var(--hl));border-color:transparent;color:#fff;transform:none;
+  box-shadow:4px 4px 12px color-mix(in srgb,var(--hl) 38%,transparent),-3px -3px 8px var(--neu-hi);
+}
+/* link-style buttons that set their own "no background" stay flat */
+button[style*="background:none"],button[style*="background: none"],button[style*="background:transparent"],button[style*="background:transparent"]:hover:not(:disabled),button[style*="background:none"]:hover:not(:disabled){box-shadow:none !important;}
+.me-seg.seg-on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
+.zoom-btns button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+.zoom-btns button:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-raised);color:var(--ink);}
+.zoom-btns button:active:not(:disabled){box-shadow:var(--neu-inset);}
+#side-dock .dock-tabs{gap:6px;padding:10px 14px;background:transparent;border-bottom:none;}
+#side-dock .dock-tabs button{height:34px;border:1px solid var(--neu-edge);border-radius:12px;background:var(--neu-face);box-shadow:var(--neu-raised-sm);}
+#side-dock .dock-tabs button.on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
+.report-row{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+.rep-track{background:var(--surf-3);box-shadow:var(--neu-inset);border-radius:999px;}
 </style>
 <!-- Supabase Auth -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2899,6 +2935,11 @@ function selectConnColour(col){
           <label class="me-slider-label" style="margin-top:8px;">How many names show <span id="settings-label-density-val" class="me-val">Default</span> <input type="range" id="settings-label-density" min="1" max="5" step="1" value="3" oninput="setLabelDensity(this.value)" class="me-range" style="max-width:none;"></label>
         </div>
         <div class="me-sec">
+          <h4 class="me-h">Highlight colour</h4>
+          <p class="me-p">The colour of the chosen button, tab and main action. Report charts keep their own colours.</p>
+          <div id="hl-colour-swatches" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+        </div>
+        <div class="me-sec">
           <h4 class="me-h">Background colour</h4>
           <p class="me-p">A soft colour behind the map. Light mode only.</p>
           <div id="bg-colour-swatches" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
@@ -4264,7 +4305,7 @@ function setNodeRing(on){
 function _syncSeg(idPrefix,values,active){
   values.forEach(v=>{
     const b=document.getElementById(idPrefix+v); if(!b) return;
-    b.style.background=v===active?'var(--ink)':''; b.style.color=v===active?'var(--surf)':'';
+    b.classList.toggle('seg-on',v===active);
   });
 }
 function syncLargeMapUI(){
@@ -8447,6 +8488,7 @@ function _svgDonut(items,size){
     }
     a0=a1;
   });
+  out+=`<circle cx="${cx}" cy="${cy}" r="${ri-2}" fill="var(--surf)" style="filter:drop-shadow(2px 3px 4px rgba(120,128,150,0.35)) drop-shadow(-2px -2px 3px rgba(255,255,255,0.9));"/>`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0;">${out}<text x="${cx}" y="${cy+1}" text-anchor="middle" dominant-baseline="middle" style="font-size:${Math.round(size*0.17)}px;font-weight:700;fill:var(--navy);">${total}</text></svg>`;
 }
 function _donutLegend(items,size){
@@ -8457,7 +8499,7 @@ function _barRows(items,vary){
   const e=escHtml, mx=Math.max(1,...items.map(i=>i.value));
   // Bars that would all be one colour get a different colour each, so the list reads at a glance
   if(vary&&items.length>1&&items.every(i=>i.colour===items[0].colour)) items=items.map((it,i)=>Object.assign({},it,{colour:_CHART_PALETTE[i%_CHART_PALETTE.length]}));
-  return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:9px;"><div style="width:${Math.max(3,Math.round(100*it.value/mx))}%;height:9px;border-radius:4px;background:${it.colour};"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
+  return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div class="rep-track" style="flex:1;height:11px;padding:1px;box-sizing:border-box;"><div style="width:${Math.max(4,Math.round(100*it.value/mx))}%;height:9px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,${it.colour} 70%,#fff),${it.colour});box-shadow:0 1px 4px color-mix(in srgb,${it.colour} 50%,transparent);"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
 }
 function _svgColumns(vals,dates,colour,pct,tips){
   const W=250, H=92, padL=4, padR=4, top=16, base=H-18, n=vals.length;
@@ -8466,7 +8508,7 @@ function _svgColumns(vals,dates,colour,pct,tips){
   let bars='';
   vals.forEach((v,i)=>{
     const h=Math.round((base-top)*(v/mx)), x=(padL+i*slot+(slot-bw)/2).toFixed(1), y=base-h;
-    bars+=`<rect x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${Math.max(h,v>0?1:0)}" rx="2" fill="${colour}" opacity="${i===n-1?1:0.78}"/>`;
+    bars+=`<rect x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${Math.max(h,v>0?1:0)}" rx="3" fill="${colour}" opacity="${i===n-1?1:0.78}" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,0.16));"/>`;
     // A full-height hit area per month, so thin and empty bars can still be hovered
     bars+=`<rect class="rep-hit" x="${(padL+i*slot).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}"${_tipA((tips&&tips[i])||[_monthLabel(dates[i]),`${v}${pct?'%':''}`])}/>`;
   });
@@ -13568,7 +13610,7 @@ function buildConnectionsReport(noGrid){
   const N=I.pool.length, L=I.edgesCount, avg=N?(2*L/N).toFixed(1):'0';
   const sec=(t,sub,body)=>`<div class="report-section"><h4>${t}</h4>${sub?`<div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">${sub}</div>`:''}${body}</div>`;
   let _ti=0;
-  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
+  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
   let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${tile(N,np+' on the map')}${tile(L,'connections')}${tile(avg,'links each, on average')}${tile(I.compCount,I.compCount===1?'connected piece':'separate pieces')}${tile(I.isolated,'with no links')}${tile(I.density+'%','of all possible links made')}</div>`;
   // Key players, and what happens if each is lost
   const top=[...I.pool].filter(n=>(I.deg.get(n.id)||0)>0).sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
@@ -13691,7 +13733,7 @@ function buildMatrixReport(){
 }
 
 function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`; }
-function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
+function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
 const _STR_COL={strong:'#1D4ED8',moderate:'#0891B2',weak:'#F59E0B'};
 function buildStrengthReport(){
   const vis=getVisibleNodes();
@@ -16593,7 +16635,7 @@ function buildNodeProfileHTML(id){
   links.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
   const adj=_insGraph(nodes.filter(x=>x.type!=='centre')).adj;
   const loss=adj.has(id)?_connLoss(adj,id,nodes.filter(x=>x.type!=='centre').length):{cut:0};
-  const tile=(v,l,c)=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:8px 10px;"><div style="font-size:18px;font-weight:700;color:${c};">${v}</div><div style="font-size:10.5px;color:var(--txt-m);">${l}</div></div>`;
+  const tile=(v,l,c)=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:8px 10px;"><div style="font-size:18px;font-weight:700;color:${c};">${v}</div><div style="font-size:10.5px;color:var(--txt-m);">${l}</div></div>`;
   let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;">`+tile(links.length,'connections',C[0])+tile(loss.cut,loss.cut===1?'cut off if removed':'cut off if removed',C[loss.cut?2:1])+(n.colourLabel?tile(e(_rTrunc(n.colourLabel,12)),'group',C[3]):'')+`</div>`;
   const detail=[n.pJobTitle,n.pCompany,n.pSector,n.area].filter(Boolean).join(' · ');
   if(detail) h+=`<div style="font-size:12px;color:var(--txt-m);margin-bottom:8px;">${e(detail)}</div>`;
@@ -16899,9 +16941,21 @@ function updateBgMenuItems(){
 // ── Background colour ─────────────────────────────────────────────────────────
 function setBgColour(c){ BG_COLOUR=c||''; syncBgColourUI(); saveState(); markUnsaved(); draw(); }
 function syncBgColourUI(){
+  if(typeof syncHighlightUI==='function') syncHighlightUI();
   const box=document.getElementById('bg-colour-swatches'); if(!box) return;
   box.innerHTML=BG_COLOURS.map(([name,c])=>`<button onclick="setBgColour('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c||'#ffffff'};border:1px solid var(--bdr-m);${c===BG_COLOUR?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('');
 }
+// ── Highlight colour ──────────────────────────────────────────────────────────
+const HL_COLOURS=[['Orange','#F07A2B'],['Blue','#3B82F6'],['Teal','#0D9488'],['Purple','#7C3AED'],['Pink','#DB2777'],['Green','#16A34A'],['Graphite','#3F3F46']];
+function applyHighlight(c){ if(/^#[0-9a-f]{6}$/i.test(c||'')) document.documentElement.style.setProperty('--hl',c); }
+function setHighlight(c){ applyHighlight(c); try{ localStorage.setItem('puddl-hl',c); }catch(e){} syncHighlightUI(); }
+function syncHighlightUI(){
+  const box=document.getElementById('hl-colour-swatches'); if(!box) return;
+  const cur=(getComputedStyle(document.documentElement).getPropertyValue('--hl')||'').trim().toLowerCase();
+  box.innerHTML=HL_COLOURS.map(([name,c])=>`<button onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);${c.toLowerCase()===cur?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('')+
+    `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-m);cursor:pointer;">Other <input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#f07a2b'}" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+}
+(function(){ try{ applyHighlight(localStorage.getItem('puddl-hl')); }catch(e){} })();
 // ── Dark mode ─────────────────────────────────────────────────────────────────
 function toggleDarkMode(){
   const isDark=document.documentElement.getAttribute('data-theme')==='dark';
