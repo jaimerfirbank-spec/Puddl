@@ -89,8 +89,15 @@
   --shadow-lg:0 12px 32px rgba(0,0,0,0.5),0 4px 12px rgba(0,0,0,0.4);
   --shadow-xl:0 24px 48px rgba(0,0,0,0.6),0 8px 20px rgba(0,0,0,0.4);
 }
-#main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);}
-[data-theme="dark"] #main-header{background:color-mix(in srgb,var(--surf) 45%,transparent)!important;border-bottom-color:var(--bdr)!important;}
+/* Top bar: the same clear glass as the right-hand dock, floated as a rounded strip */
+#main-header{
+  background:rgba(255,255,255,0.02)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.45)!important;
+  border-radius:22px;margin:8px 10px 0;
+  box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3)!important;
+}
+[data-theme="dark"] #main-header{background:rgba(255,255,255,0.02)!important;border-color:rgba(255,255,255,0.14)!important;box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06)!important;}
 [data-theme="dark"] #main-header *{color:var(--ink)!important;}
 [data-theme="dark"] #main-header #btn-pres-mode{color:var(--on-ink)!important;}
 [data-theme="dark"] #main-header .h-sub{color:var(--ink-h)!important;}
