@@ -1257,6 +1257,17 @@ button[style*="background:none"],button[style*="background: none"],button[style*
 #focus-bar{top:calc(var(--hdr-h,0px) + 12px + var(--demo-banner-offset,0px)) !important;}
 #timeline-year{top:calc(var(--hdr-h,0px) + 12px) !important;}
 #demo-banner{top:var(--hdr-h,0px) !important;}
+/* Right-hand bar: bigger icons; a switched-on tool is pressed in and takes the highlight colour */
+.zoom-btns{gap:4px;padding:12px 8px;}
+.zoom-btns button{width:50px !important;height:50px !important;font-size:28px;}
+.zoom-btns button svg{width:26px;height:26px;}
+.zoom-btns button#btn-labels-toggle{font-size:18px !important;}
+.zoom-btns button.on,.zoom-btns button.on:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);}
+/* clear (x) button inside search boxes; hidden while the box is empty */
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;line-height:1;justify-content:center;box-shadow:none;background:var(--surf-3);}
+input:placeholder-shown~.search-clear{display:none;}
+#search-input,#dock-find-input{padding-right:34px;}
+#search-input::-webkit-search-cancel-button,#dock-find-input::-webkit-search-cancel-button{display:none;}
 .me-seg.seg-on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
 .zoom-btns button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
 .zoom-btns button:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-raised);color:var(--ink);}
@@ -1551,6 +1562,7 @@ button[style*="background:none"],button[style*="background: none"],button[style*
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
       <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="ITEM_SCOPE_ID=null;applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
+      <button type="button" class="search-clear" onclick="clearSearchText()" title="Clear the search" aria-label="Clear the search">&#10005;</button>
       <div id="search-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);box-shadow:var(--shadow-md);z-index:100;max-height:180px;overflow-y:auto;margin-top:2px;"></div>
     </div>
     <!-- Category and Area filters removed: nodes carry their own colour, shape and notes. -->
@@ -1646,11 +1658,11 @@ button[style*="background:none"],button[style*="background: none"],button[style*
       <!-- Pen icon shown in view mode (click to go to edit) -->
       <svg id="icon-pen" width="19" height="19" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M3 6C3 4.3 4.3 3 6 3H11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17 9V14C17 15.7 15.7 17 14 17H6C4.3 17 3 15.7 3 14V9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M11.5 5.5L14.5 8.5L10 13H7V10L11.5 5.5Z" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" fill="none"/></svg>
     </button>
-    <button onclick="toggleHoverPanelEnabled()" id="btn-hover-toggle" title="Toggle node info popups">
+    <button onclick="toggleHoverPanelEnabled()" id="btn-hover-toggle" class="on" title="Toggle node info popups">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.35"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2.55" stroke-linecap="round"/><circle cx="12" cy="16" r="1.35" fill="currentColor"/></svg>
     </button>
-    <button onclick="toggleNodeLabels()" id="btn-labels-toggle" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
-    <button onclick="toggleFlow()" id="btn-flow-toggle" title="Animate connection flow (systems maps)" style="width:40px;height:40px;padding:0;opacity:0.45;">
+    <button onclick="toggleNodeLabels()" id="btn-labels-toggle" class="on" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
+    <button onclick="toggleFlow()" id="btn-flow-toggle" title="Animate connection flow (systems maps)" style="width:40px;height:40px;padding:0;">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M3 12h13" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-dasharray="3 3.5"/><path d="M14 7l5 5-5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button onclick="toggleDockFind()" id="btn-dock-find" title="Find an item" style="width:40px;height:40px;padding:0;">
@@ -1665,7 +1677,7 @@ button[style*="background:none"],button[style*="background: none"],button[style*
     </button>
   </div>
   <div id="dock-find" style="display:none;position:absolute;right:74px;bottom:56px;z-index:12;width:240px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:8px;font-family:'DM Sans',sans-serif;">
-    <input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;">
+    <div style="position:relative;"><input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;"><button type="button" class="search-clear" onclick="dockFindClear()" title="Clear" aria-label="Clear">&#10005;</button></div>
     <div id="dock-find-list" style="margin-top:6px;max-height:220px;overflow-y:auto;"></div>
   </div>
   <!-- View mode banner removed per design brief -->
@@ -3392,7 +3404,7 @@ function toggleNodeLabels(){
 function syncLabelsBtn(){
   const b=document.getElementById('btn-labels-toggle');
   if(!b) return;
-  b.style.opacity=showNodeLabels?'1':'0.45';
+  b.classList.toggle('on',!!showNodeLabels);
   b.title=showNodeLabels?'Hide node names':'Show node names';
 }
 let DEFAULT_NODE_OUTLINE=false; // false=filled, true=outline
@@ -3635,7 +3647,7 @@ function toggleFlow(){
 function syncFlowBtn(){
   const b=document.getElementById('btn-flow-toggle');
   if(!b) return;
-  b.style.opacity=flowAnim?'1':'0.45';
+  b.classList.toggle('on',!!flowAnim);
   b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
 }
 function setFlowSpeed(v){
@@ -5880,8 +5892,7 @@ function toggleHoverPanelEnabled(){
   hoverPanelEnabled=!hoverPanelEnabled;
   const btn=document.getElementById('btn-hover-toggle');
   if(btn){
-    btn.style.background=hoverPanelEnabled?'':'var(--surf-3)';
-    btn.style.opacity=hoverPanelEnabled?'1':'0.45';
+    btn.classList.toggle('on',hoverPanelEnabled);
     btn.title=hoverPanelEnabled?'Turn node info popups off':'Turn node info popups on';
   }
   if(!hoverPanelEnabled&&typeof hideHoverPanel==='function') hideHoverPanel(true);
@@ -8872,6 +8883,12 @@ function applyFilters(){
   syncSecBadges();
   _syncLoopRow();
   refreshInsightsIfOpen();
+}
+// clears just the search box (clearSearch below also resets every filter)
+function clearSearchText(){
+  ITEM_SCOPE_ID=null;
+  const i=document.getElementById('search-input'); i.value='';
+  applyFilters(); buildSearchSuggestions(); i.focus();
 }
 function clearSearch(){
   ITEM_SCOPE_ID=null;
@@ -14005,6 +14022,7 @@ function toggleDockFind(){
   const box=document.getElementById('dock-find'); if(!box) return;
   const open=box.style.display==='none';
   box.style.display=open?'block':'none';
+  const fb=document.getElementById('btn-dock-find'); if(fb) fb.classList.toggle('on',open);
   if(open){ const i=document.getElementById('dock-find-input'); i.value=''; document.getElementById('dock-find-list').innerHTML=''; i.focus(); }
 }
 function dockFindMatches(){
@@ -14016,12 +14034,14 @@ function dockFindRender(){
   const list=document.getElementById('dock-find-list');
   list.innerHTML=dockFindMatches().map(n=>`<div onclick="dockFindGo('${n.id}')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;font-size:12px;color:var(--ink);border-radius:6px;" onmouseover="this.style.background='var(--surf-3)'" onmouseout="this.style.background=''"><span style="width:9px;height:9px;border-radius:50%;background:${n.colour||'#ddd'};flex-shrink:0;"></span><span>${escHtml(n.label)}</span></div>`).join('');
 }
+function dockFindClear(){ const i=document.getElementById('dock-find-input'); i.value=''; dockFindRender(); i.focus(); }
 function dockFindKey(e){
   if(e.key==='Escape'){ toggleDockFind(); return; }
   if(e.key==='Enter'){ const m=dockFindMatches(); if(m.length) dockFindGo(m[0].id); }
 }
 function dockFindGo(id){
   document.getElementById('dock-find').style.display='none';
+  { const fb=document.getElementById('btn-dock-find'); if(fb) fb.classList.remove('on'); }
   const n=nodes.find(x=>String(x.id)===String(id)); if(!n) return;
   selectSearchSuggestion(id); // lights up the item and what it touches
   panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; // slide it to the middle, keep your zoom
