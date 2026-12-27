@@ -531,15 +531,15 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Map Editor panel: compact sections (kept small on purpose — too much text,
    too many sizes, before) ─────────────────────────────────────────────────── */
 .me-sec{margin-bottom:16px;}
-.me-h{margin:0 0 4px 0;font-size:13px;font-weight:600;color:var(--ink);}
-.me-p{margin:0 0 8px 0;font-size:11px;color:var(--txt-m);line-height:1.4;}
-.me-sub{font-size:11px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
-.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
-.me-select{width:100%;max-width:320px;height:30px;font-size:11px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
-.me-slider-label{display:block;font-size:11px;color:var(--ink);margin-bottom:8px;}
+.me-h{margin:0 0 4px 0;font-size:15px;font-weight:600;color:var(--ink);}
+.me-p{margin:0 0 10px 0;font-size:13px;color:var(--txt-m);line-height:1.45;}
+.me-sub{font-size:13px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
+.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
+.me-select{width:100%;max-width:360px;height:36px;font-size:13px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
+.me-slider-label{display:block;font-size:13px;color:var(--ink);margin-bottom:8px;}
 .me-val{color:var(--txt-m);}
 .me-range{width:100%;max-width:320px;}
-.me-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;}
+.me-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;}
 .me-check input{width:auto;margin:0;accent-color:var(--ink);}
 
 /* ── Modal footer ─────────────────────────────────────────────────────────── */
@@ -8100,8 +8100,14 @@ function setHighlight(c){ applyHighlight(c); try{ localStorage.setItem('puddl-hl
 function syncHighlightUI(){
   const box=document.getElementById('hl-colour-swatches'); if(!box) return;
   const cur=(getComputedStyle(document.documentElement).getPropertyValue('--hl')||'').trim().toLowerCase();
-  box.innerHTML=HL_COLOURS.map(([name,c])=>`<button onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);${c.toLowerCase()===cur?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('')+
-    `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-m);cursor:pointer;">Other <input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#f07a2b'}" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+  // built once: re-building while the colour wheel is open would close it
+  if(!box.dataset.built){
+    box.dataset.built='1';
+    box.innerHTML=HL_COLOURS.map(([name,c])=>`<button data-c="${c}" onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);"></button>`).join('')+
+      `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-m);cursor:pointer;">Other <input id="hl-colour-input" type="color" value="#f07a2b" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+  }
+  box.querySelectorAll('button[data-c]').forEach(b=>{ const on=b.dataset.c.toLowerCase()===cur; b.style.outline=on?'2px solid var(--ink)':''; b.style.outlineOffset=on?'2px':''; });
+  const inp=document.getElementById('hl-colour-input'); if(inp&&/^#[0-9a-f]{6}$/i.test(cur)&&document.activeElement!==inp) inp.value=cur;
 }
 function setTheme(theme){
   document.documentElement.setAttribute('data-theme',theme);

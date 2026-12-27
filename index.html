@@ -530,15 +530,15 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Map Editor panel: compact sections (kept small on purpose — too much text,
    too many sizes, before) ─────────────────────────────────────────────────── */
 .me-sec{margin-bottom:16px;}
-.me-h{margin:0 0 4px 0;font-size:13px;font-weight:600;color:var(--ink);}
-.me-p{margin:0 0 8px 0;font-size:11px;color:var(--txt-m);line-height:1.4;}
-.me-sub{font-size:11px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
-.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
-.me-select{width:100%;max-width:320px;height:30px;font-size:11px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
-.me-slider-label{display:block;font-size:11px;color:var(--ink);margin-bottom:8px;}
+.me-h{margin:0 0 4px 0;font-size:15px;font-weight:600;color:var(--ink);}
+.me-p{margin:0 0 10px 0;font-size:13px;color:var(--txt-m);line-height:1.45;}
+.me-sub{font-size:13px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
+.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
+.me-select{width:100%;max-width:360px;height:36px;font-size:13px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
+.me-slider-label{display:block;font-size:13px;color:var(--ink);margin-bottom:8px;}
 .me-val{color:var(--txt-m);}
 .me-range{width:100%;max-width:320px;}
-.me-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;}
+.me-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;}
 .me-check input{width:auto;margin:0;accent-color:var(--ink);}
 
 /* ── Modal footer ─────────────────────────────────────────────────────────── */
@@ -2909,8 +2909,8 @@ function selectConnColour(col){
           <p class="me-p">Extra boxes every node has, like Area or Type.</p>
           <div id="settings-fields-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
           <div style="display:flex;gap:6px;">
-            <input type="text" id="settings-field-new" placeholder="New field name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();settingsAddField();}" style="flex:1;padding:6px 8px;border:1px solid var(--bdr);border-radius:4px;font-size:11px;background:var(--surf);color:var(--ink);">
-            <button onclick="settingsAddField()" style="padding:6px 12px;font-size:11px;">+ Add field</button>
+            <input type="text" id="settings-field-new" placeholder="New field name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();settingsAddField();}" style="flex:1;padding:6px 8px;border:1px solid var(--bdr);border-radius:4px;font-size:13px;background:var(--surf);color:var(--ink);">
+            <button onclick="settingsAddField()" style="padding:6px 12px;font-size:13px;">+ Add field</button>
           </div>
         </div>
         <div class="me-sec" style="display:none;" id="settings-node-categories">
@@ -2930,7 +2930,7 @@ function selectConnColour(col){
       <div id="customize-content-map" style="display:none;">
         <div class="me-sec">
           <h4 class="me-h">Appearance</h4>
-          <button id="btn-theme" onclick="toggleDarkMode()" title="Toggle dark mode" style="height:30px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;">
+          <button id="btn-theme" onclick="toggleDarkMode()" title="Toggle dark mode" style="height:30px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;">
       <svg id="theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
       <svg id="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
     <span id="theme-btn-label">Dark mode</span></button>
@@ -2956,19 +2956,19 @@ function selectConnColour(col){
           <h4 class="me-h">Background image</h4>
           <p class="me-p">A picture behind the map, like a street map or logo.</p>
           <div style="display:flex;gap:6px;">
-            <button onclick="uploadBgImage()" style="padding:6px 14px;font-size:11px;font-weight:600;">Upload image</button>
-            <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;padding:6px 14px;font-size:11px;">Remove image</button>
+            <button onclick="uploadBgImage()" style="padding:6px 14px;font-size:13px;font-weight:600;">Upload image</button>
+            <button id="btn-settings-remove-bg" onclick="removeBgImage()" style="display:none;padding:6px 14px;font-size:13px;">Remove image</button>
           </div>
         </div>
         <div class="me-sec" style="padding-top:16px;border-top:1px solid var(--bdr);">
           <h4 class="me-h">Spreadsheet template</h4>
           <p class="me-p">The right columns for this map type, with worked examples.</p>
-          <button onclick="downloadImportTemplate()" style="padding:6px 14px;font-size:11px;font-weight:600;">Download spreadsheet template</button>
+          <button onclick="downloadImportTemplate()" style="padding:6px 14px;font-size:13px;font-weight:600;">Download spreadsheet template</button>
         </div>
         <div style="margin-bottom:8px;padding-top:16px;border-top:1px solid var(--bdr);">
           <h4 class="me-h" style="color:var(--coral-t);">Reset map</h4>
           <p class="me-p">Clear every node and connection and start again. Asks first.</p>
-          <button onclick="saveAndCloseCustomizePanel();openResetModal()" style="padding:6px 14px;font-size:11px;font-weight:600;color:var(--coral-t);border-color:var(--coral-t);">Reset map…</button>
+          <button onclick="saveAndCloseCustomizePanel();openResetModal()" style="padding:6px 14px;font-size:13px;font-weight:600;color:var(--coral-t);border-color:var(--coral-t);">Reset map…</button>
         </div>
       </div>
       <div id="customize-content-connections" style="display:none;">
@@ -2980,7 +2980,7 @@ function selectConnColour(col){
           <h4 class="me-h">Strength colours</h4>
           <p class="me-p">Click a colour to change it. Switches colour-by-strength on.</p>
           <div id="connection-styles-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <button onclick="resetStrengthColours()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset colours and thickness</button>
+          <button onclick="resetStrengthColours()" style="margin-top:8px;padding:6px 12px;font-size:13px;">Reset colours and thickness</button>
         </div>
         <div class="me-sec">
           <h4 class="me-h">How the lines look</h4>
@@ -2990,14 +2990,14 @@ function selectConnColour(col){
           <label class="me-slider-label">Flow speed <span id="settings-flow-speed-val" class="me-val">3</span> <input type="range" id="settings-flow-speed" min="1" max="5" step="1" value="3" oninput="setFlowSpeed(this.value)" class="me-range" style="max-width:none;"></label>
           <p class="me-p" style="margin-top:-2px;">Flow speed needs flow switched on from the toolbar.</p>
           <label class="me-check"><input type="checkbox" id="settings-edge-gradient" onchange="setEdgeLook()" style="width:auto;margin:0;accent-color:var(--ink);"> Fade each line end to end</label>
-          <button onclick="resetEdgeLook()" style="margin-top:8px;padding:6px 12px;font-size:11px;">Reset the line look</button>
+          <button onclick="resetEdgeLook()" style="margin-top:8px;padding:6px 12px;font-size:13px;">Reset the line look</button>
         </div>
       </div>
     </div>
 
     <!-- Footer -->
     <div style="padding:14px 24px;border-top:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
-      <div style="font-size:11px;color:var(--txt-h);">
+      <div style="font-size:13px;color:var(--txt-h);">
         Changes are saved automatically
       </div>
       <div style="display:flex;gap:8px;">
@@ -16967,8 +16967,14 @@ function setHighlight(c){ applyHighlight(c); try{ localStorage.setItem('puddl-hl
 function syncHighlightUI(){
   const box=document.getElementById('hl-colour-swatches'); if(!box) return;
   const cur=(getComputedStyle(document.documentElement).getPropertyValue('--hl')||'').trim().toLowerCase();
-  box.innerHTML=HL_COLOURS.map(([name,c])=>`<button onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);${c.toLowerCase()===cur?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('')+
-    `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-m);cursor:pointer;">Other <input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#f07a2b'}" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+  // built once: re-building while the colour wheel is open would close it
+  if(!box.dataset.built){
+    box.dataset.built='1';
+    box.innerHTML=HL_COLOURS.map(([name,c])=>`<button data-c="${c}" onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);"></button>`).join('')+
+      `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-m);cursor:pointer;">Other <input id="hl-colour-input" type="color" value="#f07a2b" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+  }
+  box.querySelectorAll('button[data-c]').forEach(b=>{ const on=b.dataset.c.toLowerCase()===cur; b.style.outline=on?'2px solid var(--ink)':''; b.style.outlineOffset=on?'2px':''; });
+  const inp=document.getElementById('hl-colour-input'); if(inp&&/^#[0-9a-f]{6}$/i.test(cur)&&document.activeElement!==inp) inp.value=cur;
 }
 (function(){ try{ applyHighlight(localStorage.getItem('puddl-hl')); }catch(e){} })();
 // ── Dark mode ─────────────────────────────────────────────────────────────────
