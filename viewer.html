@@ -146,9 +146,10 @@ header{flex-shrink:0;}
 @media (max-width:1040px){
   #main-header{flex-wrap:wrap!important;row-gap:6px!important;}
 }
-#main-header .toolbar-centre{gap:3px;}
-#main-header .toolbar-centre button{height:27px;font-size:11px;padding:0 9px;}
-#main-header .toolbar-centre #btn-undo,#main-header .toolbar-centre #btn-redo{width:30px;height:27px;font-size:15px;}
+#main-header .toolbar-centre{gap:6px;}
+#main-header .toolbar-centre button{height:38px;font-size:12px;padding:0 12px;}
+#main-header .toolbar-centre #btn-undo,#main-header .toolbar-centre #btn-redo{width:38px;height:38px;font-size:16px;padding:0;}
+#main-header>div[style*="justify-content:flex-end"] button{height:38px;}
 #main-header .toolbar-centre #btn-addnode{font-weight:700;}
 .h-title{color:var(--ink);font-size:14px;font-weight:700;letter-spacing:-0.02em;font-family:'DM Sans',sans-serif;}
 .h-sub{color:var(--ink-h);font-size:11px;margin-top:1px;font-weight:400;}
@@ -445,11 +446,11 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Search toggle (top-left, like legend) ───────────────────────────────── */
 #search-toggle-wrap{
   position:absolute;
-  top:calc(14px + var(--demo-banner-offset));
+  top:calc(14px + var(--demo-banner-offset) + var(--hdr-h,0px));
   left:14px;z-index:20;
 }
 #search-panel{
-  top:calc(52px + var(--demo-banner-offset));
+  top:calc(52px + var(--demo-banner-offset) + var(--hdr-h,0px));
   left:14px;
 }
 /* Demo tour — pulse highlight on the control being described */
@@ -605,7 +606,7 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Hover info panel ─────────────────────────────────────────────────────── */
 #hover-panel{
   position:absolute;
-  top:12px;right:66px;
+  top:calc(12px + var(--hdr-h,0px));right:66px;
   width:clamp(220px,28vw,290px);max-width:calc(100% - 90px);max-height:min(420px,calc(100% - 70px));
   background:var(--surf);
   border:1px solid var(--bdr);
@@ -1250,6 +1251,13 @@ button.teal,button#btn-addnode,[data-theme="dark"] button#btn-addnode,button.tea
 }
 /* link-style buttons that set their own "no background" stay flat */
 button[style*="background:none"],button[style*="background: none"],button[style*="background:transparent"],button[style*="background:transparent"]:hover:not(:disabled),button[style*="background:none"]:hover:not(:disabled){box-shadow:none !important;}
+/* The map runs underneath the top bar, so the glass shows it through (--hdr-h is measured in script) */
+#main-header{position:relative;z-index:40;}
+#workspace{margin-top:calc(-1 * var(--hdr-h,0px));}
+#side-dock{padding-top:var(--hdr-h,0px);box-sizing:border-box;}
+#focus-bar{top:calc(var(--hdr-h,0px) + 12px + var(--demo-banner-offset,0px)) !important;}
+#timeline-year{top:calc(var(--hdr-h,0px) + 12px) !important;}
+#demo-banner{top:var(--hdr-h,0px) !important;}
 .me-seg.seg-on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
 .zoom-btns button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
 .zoom-btns button:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-raised);color:var(--ink);}

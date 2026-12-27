@@ -302,7 +302,7 @@ test('ripple and Focus: only one top bar at a time, and the Focus bar sits at th
     const q=id=>document.getElementById(id), vis=id=>q(id)&&getComputedStyle(q(id)).display!=='none';
     const id=nodes[0].id, id2=nodes[1].id, out={};
     focusOnNode(id,1); out.focusOnly={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple')};
-    const area=q('canvas-area').getBoundingClientRect(); out.focusTop=Math.round(q('focus-bar').getBoundingClientRect().top-area.top);
+    const area=q('canvas-area').getBoundingClientRect(); out.focusTop=Math.round(q('focus-bar').getBoundingClientRect().top-Math.max(area.top,q('main-header').getBoundingClientRect().bottom));
     ctxMenuNodeId=id2; ctxKnockOn(); out.rippleOnly={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple'),focusView:FOCUS_VIEW,knock:!!KNOCK};
     focusOnNode(id,1); out.focusAgain={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple'),knock:KNOCK,lit:highlightIds.size};
     return out;
