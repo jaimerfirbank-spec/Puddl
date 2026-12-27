@@ -1558,6 +1558,7 @@ input:placeholder-shown~.search-clear{display:none;}
   <div id="search-panel" style="display:none;position:absolute;z-index:20;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:14px 16px;width:300px;max-height:calc(100vh - 190px - var(--demo-banner-offset, 0px));overflow-y:auto;overscroll-behavior:contain;font-family:'DM Sans',sans-serif;">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:10px;">Filter &amp; Search</div>
     <!-- Saved views: named filter/display snapshots -->
+    <div id="sel-filter-box" style="display:none;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <div id="saved-views-box" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
@@ -5204,7 +5205,35 @@ function _pointInPoly(px,py,pts){
   }
   return inside;
 }
+// A selection counts as a filter: At a glance and the Filter tab cover just the selected nodes,
+// and the Filter tab lists the selection with what you can do with it.
+let _selFilterOn=false;
+function _selectionToFilter(){
+  const box=document.getElementById('sel-filter-box');
+  if(selectedIds.size){
+    _selFilterOn=true;
+    highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
+    selectedIds.forEach(id=>highlightIds.add(id));
+    edges.forEach((e,i)=>{ const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target; if(selectedIds.has(a)&&selectedIds.has(b)) highlightEdges.add(i); });
+    if(typeof updateFilterCount==='function') updateFilterCount(selectedIds.size,true);
+    if(box){
+      const names=[...selectedIds].map(id=>nodes.find(n=>n.id===id)).filter(Boolean).slice(0,4).map(n=>escHtml(n.label||'')).join(', ');
+      const more=selectedIds.size>4?` and ${selectedIds.size-4} more`:'';
+      box.style.display='block';
+      box.innerHTML=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:6px;">Selection</div>`+
+        `<div style="font-size:13px;color:var(--ink);margin-bottom:8px;"><b>${selectedIds.size}</b> selected: ${names}${more}</div>`+
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" onclick="isolateSelection()" style="height:28px;font-size:12px;">Show only these</button><button type="button" onclick="saveSelectionAsView()" style="height:28px;font-size:12px;">Save as view</button><button type="button" onclick="clearSelection()" style="height:28px;font-size:12px;">Clear</button></div>`;
+    }
+    if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  } else if(_selFilterOn){
+    _selFilterOn=false;
+    if(box){ box.style.display='none'; box.innerHTML=''; }
+    applyFilters();   // back to whatever the filters say (nothing lit when there are none)
+    if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  }
+}
 function _afterSelectionChange(){
+  _selectionToFilter();
   const bar=document.getElementById('sel-bar'); if(!bar) return;
   if(mode==='select'){
     bar.style.display='flex';
@@ -8525,7 +8554,8 @@ function _barRows(items,vary){
   const e=escHtml, mx=Math.max(1,...items.map(i=>i.value));
   // Bars that would all be one colour get a different colour each, so the list reads at a glance
   if(vary&&items.length>1&&items.every(i=>i.colour===items[0].colour)) items=items.map((it,i)=>Object.assign({},it,{colour:_CHART_PALETTE[i%_CHART_PALETTE.length]}));
-  return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div class="rep-track" style="flex:1;height:11px;padding:1px;box-sizing:border-box;"><div style="width:${Math.max(4,Math.round(100*it.value/mx))}%;height:9px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,${it.colour} 70%,#fff),${it.colour});box-shadow:0 1px 4px color-mix(in srgb,${it.colour} 50%,transparent);"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
+  // The pop-up belongs to the bar and the figure only, not the name or the empty row
+  return items.map(it=>{ const tp=_tipA(it.tip||[it.label,String(it.value)]); return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);">${e(it.label)}</div><div class="rep-track"${tp} style="flex:1;height:11px;padding:1px;box-sizing:border-box;"><div style="width:${Math.max(4,Math.round(100*it.value/mx))}%;height:9px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,${it.colour} 70%,#fff),${it.colour});box-shadow:0 1px 4px color-mix(in srgb,${it.colour} 50%,transparent);"></div></div><div${tp} style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`; }).join('');
 }
 function _svgColumns(vals,dates,colour,pct,tips){
   const W=250, H=92, padL=4, padR=4, top=16, base=H-18, n=vals.length;
