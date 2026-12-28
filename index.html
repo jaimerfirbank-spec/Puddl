@@ -13695,12 +13695,12 @@ function buildConnectionsReport(noGrid){
   if(I.compCount>1) says.push(['SPLIT',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. Nothing passes between the pieces until something joins them.`]);
   if(I.isolated>0) says.push(['LEFT OUT',_CHART_PALETTE[5],`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?` and ${I.isolated-4} more`:''}. They are not part of the picture yet.`]);
   says.push([I.density<12?'LOOSE':I.density>30?'TIGHT':'BALANCED',_CHART_PALETTE[4],I.density<12?`Only ${I.density}% of possible links exist. It is loosely connected, so news and influence travel slowly and rely on a few routes.`:I.density>30?`${I.density}% of possible links exist. It is tightly knit, so things spread fast, but few ${np} stand out as special.`:`${I.density}% of possible links exist. A healthy spread: connected enough to share things, with room for key players to matter.`]);
-  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
-  h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
+  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`).join('');
+  h+=sec('Key players','The most connected, and what happens if each one is lost. <span style="color:var(--txt-h);">Also called degree centrality: how many direct links an item has.</span>',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
     const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
     return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
   // Bridges and gaps, each said in plain words
-  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`;
+  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`;
   const gpl=F.grp?e(_groupPlural(F.grp.name)):'groups';
   let br='';
   const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
@@ -13794,7 +13794,30 @@ function buildMatrixReport(){
   return html;
 }
 
-function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`; }
+// The technical name for what a report card just said in plain words, small and underneath, so
+// newer people get the plain sentence first and still learn the term the experts use.
+function _techFor(t){
+  const k=String(t||'').toUpperCase();
+  const T=[
+    [/^KEY PLAYERS/,'degree centrality','how many direct links an item has.'],
+    [/^FRAGILE/,'single point of failure (cut vertex)','an item whose removal cuts part of the network off from the rest.'],
+    [/^SOLID/,'resilience','no single removal splits the network.'],
+    [/^(SPLIT|SEPARATE PIECES)/,'connected components','sets of items that link to each other but not to the rest.'],
+    [/^LEFT OUT/,'isolates','items with no links at all.'],
+    [/^(LOOSE|TIGHT|BALANCED)/,'network density','the share of all possible links that actually exist.'],
+    [/^HOLDS THE MAP TOGETHER/,'bridge (cut vertex)','an item whose removal cuts part of the network off.'],
+    [/^LINKS DIFFERENT/,'brokerage (boundary spanner)','an item that connects people in different groups.'],
+    [/^ON MANY ROUTES/,'betweenness centrality','how often an item sits on the shortest route between two others.'],
+    [/^NO LINK BETWEEN GROUPS/,'structural hole','two groups with no direct tie between them.'],
+    [/^NO WEAK POINTS/,'no cut vertices','removing any one item leaves the rest connected.']
+  ];
+  const m=T.find(r=>r[0].test(k)); return m?[m[1],m[2]]:null;
+}
+function _techLine(t){
+  const m=_techFor(t); if(!m) return '';
+  return `<div style="width:100%;box-sizing:border-box;margin-top:5px;padding-top:5px;border-top:1px solid var(--bdr);font-size:11px;line-height:1.45;color:var(--txt-h);">Also called <span style="font-weight:600;color:var(--txt-m);">${m[0]}</span>: ${m[1]}</div>`;
+}
+function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`; }
 function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
 const _STR_COL={strong:'#1D4ED8',moderate:'#0891B2',weak:'#F59E0B'};
 function buildStrengthReport(){
