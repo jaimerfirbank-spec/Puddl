@@ -8714,7 +8714,7 @@ function _systemsReportHTML(I){
   if(top.length&&I.loopsFoundTotal>1) F.push(['LEVERAGE','#7C3AED',`${e(top[0][0].label)} sits in ${top[0][1]} of the ${I.loopsFoundTotal} loops. A change there ripples furthest.`]);
   if(I.limitsToGrowth&&I.limitsToGrowth.length){ const p=I.limitsToGrowth[0]; F.push(['LIMIT',_B_COL,`${e(p.sharedNode.label)} sits in a loop that snowballs and a loop that pushes back. Pushing harder on the snowballing side alone tightens the limit.`]); }
   if(pl.none>0) F.push(['MISSING',_U_COL,`${pl.none} link${pl.none===1?' has':'s have'} no + or &minus;${uC?`, which leaves ${uC} loop${uC===1?'':'s'} unclassified`:''}: ${pl.unsigned.slice(0,4).map(([a,b])=>`${e(a.label)} &rarr; ${e(b.label)}`).join(', ')}${pl.unsigned.length>4?`, and ${pl.unsigned.length-4} more`:''}.`]);
-  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`).join('');
   // Signs chart
   if(pl.pos+pl.neg+pl.none>0){
     h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;max-width:300px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
@@ -8830,9 +8830,9 @@ function _reportChartsHTML(I,F){
     }
   }
   const byDeg=[...pool].sort((a,b)=>adj.get(b.id).size-adj.get(a.id).size||String(a.label).localeCompare(String(b.label))).slice(0,8);
-  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
+  cards.push(card('Best connected','Connections each. Also called degree centrality.',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
   const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff).slice(0,6);
-  if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
+  if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off. Also called bridges or cut vertices.',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
   const bk=[['1',1,1,'#D97706'],['2',2,2,'#64748B'],['3',3,3,'#64748B'],['4–5',4,5,'#2563EB'],['6–9',6,9,'#2563EB'],['10+',10,1e9,'#2563EB']];
   const hist=bk.map(([l,lo,hi,c])=>{ const mem=pool.filter(n=>{ const d=adj.get(n.id).size; return d>=lo&&d<=hi; }); return {label:l,value:mem.length,colour:c,tip:[`${noun(mem.length)} with ${l} connection${l==='1'?'':'s'}`,mem.length?_nameList(mem.map(n=>n.id),nById,10):'None']}; });
   cards.push(card('How many connections each has',`${cap(np)} with this many (amber: hanging by one)`,_barRows(hist)));
@@ -13561,26 +13561,26 @@ function buildSummaryReport(){
     const NI=computeInsights();
 
     if(NI.bridges.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical nodes: all ${NI.bridges.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Items the map leans on (critical nodes): all ${NI.bridges.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Removing this one node cuts others off from the rest.</div>`+
         NI.bridges.map(b=>`<div class="report-row">${escHtml(b.node.label)} <span class="report-stat">cuts off ${b.cutOff}</span></div>`).join('')+`</details>`;
     }
     if(NI.criticalLinks.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical links: all ${NI.criticalLinks.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Links the map hangs on (critical links): all ${NI.criticalLinks.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">The only connection between two parts of the map. The ones cutting off just one item are listed last.</div>`+
         NI.criticalLinks.map(c=>`<div class="report-row">${escHtml(c.a.label)} — ${escHtml(c.b.label)} <span class="report-stat">cuts off ${c.cutOff}</span></div>`).join('')+`</details>`;
     }
     if(NI.betweennessCapped){
-      html+=`<div class="report-section"><h4>Go-between score (bottleneck)</h4><div class="report-row" style="color:var(--txt-m);">Skipped: map has more than 200 nodes.</div></div>`;
+      html+=`<div class="report-section"><h4>Who most things pass through (go-between score)</h4><div class="report-row" style="color:var(--txt-m);">Skipped: map has more than 200 nodes.</div></div>`;
     } else if(NI.topBetweenness.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Go-between score (bottleneck): the top ${NI.topBetweenness.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Who most things pass through (go-between score): the top ${NI.topBetweenness.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Sits on the most paths between everyone else. The first number is roughly how many pairs of the others have their shortest route through it. The percentage is that as a share of all pairs. Hover for a short explanation.</div>`+
         NI.topBetweenness.map(n=>{ const sc=Math.round(NI.betweenness.get(n.id));
           return `<div class="report-row">${escHtml(n.label)} <span class="report-stat">${_bottleneckCell(n,sc,NI.pool.length)}</span></div>`; }).join('')+
         `<div style="font-size:11px;color:var(--txt-m);margin-top:8px;line-height:1.55;"><strong>How it is worked out.</strong> Take every pair of the other ${mapNounPack()[1]} and find the shortest chain of links between them. The score counts how many of those chains pass through this one. If a pair has two equally short chains and only one runs through it, it counts as a half. It is not the same as being the most connected: a quiet one that joins two busy groups can score higher than a busy one in the middle of a crowd. Every link counts, whichever way its arrow points.</div></details>`;
     }
     if(NI.overloadedHubs.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Overloaded hubs: ${NI.overloadedHubs.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Items with many arrows in and few out (overloaded hubs): ${NI.overloadedHubs.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Many arrows in, almost none out.</div>`+
         NI.overloadedHubs.map(n=>`<div class="report-row">${escHtml(n.label)} <span class="report-stat">${NI.inDeg.get(n.id)} in, ${NI.outDeg.get(n.id)} out</span></div>`).join('')+`</details>`;
     }
@@ -13809,8 +13809,22 @@ function _techFor(t){
     [/^LINKS DIFFERENT/,'brokerage (boundary spanner)','an item that connects people in different groups.'],
     [/^ON MANY ROUTES/,'betweenness centrality','how often an item sits on the shortest route between two others.'],
     [/^NO LINK BETWEEN GROUPS/,'structural hole','two groups with no direct tie between them.'],
-    [/^NO WEAK POINTS/,'no cut vertices','removing any one item leaves the rest connected.']
+    [/^NO WEAK POINTS/,'no cut vertices','removing any one item leaves the rest connected.'],
+    [/^PROTECT /,'bridge (cut vertex)','an item whose removal cuts part of the network off.'],
+    [/^GO THROUGH /,'betweenness centrality','how often an item sits on the shortest route between two others.'],
+    [/^LINK IN /,'isolates','items with no links at all.'],
+    [/^JOIN THE /,'connected components','sets of items that link to each other but not to the rest.'],
+    [/^SILENT GIANTS/,'keep satisfied (power-interest grid)','high power, low interest.'],
+    [/^CARE MOST, HEARD LEAST/,'keep informed (power-interest grid)','low power, high interest.'],
+    [/^A WAY IN/,'alliance path','a route to a stakeholder that uses only positive links.'],
+    [/^LOOPS/,'feedback loops','a chain of links that comes back round. Reinforcing loops amplify, balancing loops resist change.'],
+    [/^WATCH/,'runaway reinforcing loop','a loop that keeps amplifying itself with nothing to balance it.'],
+    [/^NOTE/,'balancing-dominated system','only balancing loops, so it settles and resists change.'],
+    [/^LEVERAGE/,'leverage point','a place where a small change has a large effect.'],
+    [/^LIMIT/,'limits to growth','a reinforcing loop meeting a balancing loop, a common system pattern.'],
+    [/^MISSING/,'unsigned links','connections with no + or \u2212, so loops on them cannot be classed.']
   ];
+  if(MAP_TYPE==='stakeholder'&&k==='SPLIT') return null;
   const m=T.find(r=>r[0].test(k)); return m?[m[1],m[2]]:null;
 }
 function _techLine(t){
