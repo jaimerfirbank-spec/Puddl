@@ -16300,16 +16300,16 @@ function rippleStoryHtml(){
     if(v==='mixed') return line(id,'is pulled both ways.','');
     return line(id,'goes '+dir(v)+'.',r&&r.links.length===1?`More ${o} means ${v===1?'more':'less'} ${nm(id)}.`:'');
   }));
-  parts.push(sec('Then, further round','var(--ink)',[...upDown(1),...upDown(-1)].sort((a,b)=>stepOf(a)-stepOf(b)),4,id=>{
+  parts.push(sec('Then, further round','var(--ink)',[...upDown(1),...upDown(-1)].sort((a,b)=>stepOf(a)-stepOf(b)),6,id=>{
     const v=KNOCK.effect.get(id), r=one(id)[0];
     return line(id,'goes '+dir(v)+'.',r?tell(r):'');
   }));
-  parts.push(sec('Pulled both ways','#B45309',byEffect.mixed,3,id=>{
+  parts.push(sec('Pulled both ways','#B45309',byEffect.mixed,6,id=>{
     const rs=one(id), up=rs.find(x=>x.net===1), dn=rs.find(x=>x.net===-1);
     return `<div style="margin:0 0 7px;"><strong>${nm(id)}</strong> goes up by one route and down by another, so the map cannot say which wins.`+
       (up?`<div style="color:var(--ink-m);margin-top:2px;">Up: ${tell(up)}</div>`:'')+(dn?`<div style="color:var(--ink-m);margin-top:2px;">Down: ${tell(dn)}</div>`:'')+`</div>`;
   }));
-  parts.push(sec('Cannot tell yet','#52525B',byEffect[0].filter(id=>stepOf(id)>1),3,id=>{
+  parts.push(sec('Cannot tell yet','#52525B',byEffect[0].filter(id=>stepOf(id)>1),6,id=>{
     const r=one(id).find(x=>x.net===0)||one(id)[0];
     return line(id,'is reached, but a link on the way has no sign.',r?tell(r):'');
   }));
