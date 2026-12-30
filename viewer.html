@@ -5981,7 +5981,7 @@ function _strengthDonutHTML(visEdges){
   const cnt={strong:0,moderate:0,weak:0};
   visEdges.forEach(e=>{ const k=e.strength==='strong'?'strong':(e.strength==='weak'?'weak':'moderate'); cnt[k]++; });
   const sty=id=>{ const s=(CONNECTION_STYLES||[]).find(x=>x.id===id); return s?s.colour:null; };
-  const items=[{label:'Strong',value:cnt.strong,colour:'#1D4ED8'},{label:'Moderate',value:cnt.moderate,colour:'#0891B2'},{label:'Weak',value:cnt.weak,colour:'#F59E0B'}];
+  const items=[{label:'Strong',value:cnt.strong,colour:_STR_COL.strong},{label:'Moderate',value:cnt.moderate,colour:_STR_COL.moderate},{label:'Weak',value:cnt.weak,colour:_STR_COL.weak}];
   if(!items.some(i=>i.value>0)) return '';
   return `<div class="report-section"><h4>How strong the connections are</h4>${_donutLegend(items,128)}</div>`;
 }
@@ -6972,7 +6972,13 @@ function _techLine(t){
 }
 function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`; }
 function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
-const _STR_COL={strong:'#1D4ED8',moderate:'#0891B2',weak:'#F59E0B'};
+// Same colours as the connections on the map, so a change in the Map Editor shows here too.
+const _STR_COL={
+  get strong(){ return _strCol('strong','#1E40AF'); },
+  get moderate(){ return _strCol('moderate','#0EA5E9'); },
+  get weak(){ return _strCol('weak','#888888'); }
+};
+function _strCol(id,fb){ const st=(typeof CONNECTION_STYLES!=='undefined')&&CONNECTION_STYLES.find(s=>s.id===id); return (st&&st.colour)||fb; }
 function buildStrengthReport(){
   const vis=getVisibleNodes();
   const visEdges=getVisibleEdges();
