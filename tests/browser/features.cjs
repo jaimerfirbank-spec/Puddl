@@ -113,7 +113,7 @@ test('shared maps list: badges, who sees Share, Make private and Delete, and a f
     supabaseClient={from(){return {select(){return this},order(){return Promise.resolve({data:rows,error:null})},eq(){return this},maybeSingle(){return Promise.resolve({data:{updated_at:'2026-11-24T11:00:00Z'},error:null})}};},
       rpc(name,args){calls.push([name,args.p_map]);return Promise.resolve(missing?{error:{message:'Could not find the function public.share_map',code:'PGRST202'}}:{error:null});}};
     _authUser={id:'me'};_cloudReady=true;window.confirm=()=>true;
-    const buttonsFor=async role=>{_cloudTeam={team_id:'t',name:'Team One',role,maps_per_user:25};await openMyMaps();return [...document.querySelectorAll('#cloud-maps-list > div')].filter(d=>d.querySelector('button')).map(d=>({title:d.querySelectorAll('div')[1].textContent,sub:d.querySelectorAll('div')[2].textContent,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}));};
+    const buttonsFor=async role=>{_cloudTeam={team_id:'t',name:'Team One',role,maps_per_user:25};await openMyMaps();return [...document.querySelectorAll('#cloud-maps-list > div')].filter(d=>d.querySelector('button')).map(d=>({title:d.querySelectorAll('div')[2].textContent,sub:d.querySelectorAll('div')[3].textContent,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}));};
     const asMember=await buttonsFor('member'), asOwner=await buttonsFor('owner');
     const ok=await cloudShareMap('m1',true);const ok2=await cloudShareMap('m2',false);
     missing=true;const bad=await cloudShareMap('m1',true);const status=(document.getElementById('status-text')||{}).textContent||'';
@@ -183,8 +183,8 @@ test('last saved by: shown on shared maps, and a clash says who saved first and 
       rpc(name){return Promise.resolve(name==='team_roster'?{data:roster,error:null}:{error:null});}};
     _authUser={id:'me'};_cloudReady=true;_cloudTeam={team_id:'t',name:'T',role:'member',maps_per_user:25};
     await openMyMaps();
-    const subs=[...document.querySelectorAll('#cloud-maps-list > div')].map(d=>d.querySelectorAll('div')[2]&&d.querySelectorAll('div')[2].textContent).filter(Boolean);
-    oldDb=true; await openMyMaps(); const subsOld=[...document.querySelectorAll('#cloud-maps-list > div')].map(d=>d.querySelectorAll('div')[2]&&d.querySelectorAll('div')[2].textContent).filter(Boolean);
+    const subs=[...document.querySelectorAll('#cloud-maps-list > div')].map(d=>d.querySelectorAll('div')[3]&&d.querySelectorAll('div')[3].textContent).filter(Boolean);
+    oldDb=true; await openMyMaps(); const subsOld=[...document.querySelectorAll('#cloud-maps-list > div')].map(d=>d.querySelectorAll('div')[3]&&d.querySelectorAll('div')[3].textContent).filter(Boolean);
     // a clash on a shared map
     let asked=[],saved=0; window.confirm=m=>{asked.push(m);return true;}; window.saveFile=()=>{saved++;};
     _cloudMapId='m2';_cloudUpdatedAt='v1';_editRevision++;
@@ -301,10 +301,10 @@ test('ripple and Focus: only one top bar at a time, and the Focus bar sits at th
   const r=await page.evaluate(()=>{
     const q=id=>document.getElementById(id), vis=id=>q(id)&&getComputedStyle(q(id)).display!=='none';
     const id=nodes[0].id, id2=nodes[1].id, out={};
-    focusOnNode(id,1); out.focusOnly={focus:vis('focus-bar'),ripple:vis('knock-banner')};
-    const area=q('canvas-area').getBoundingClientRect(); out.focusTop=Math.round(q('focus-bar').getBoundingClientRect().top-area.top);
-    ctxMenuNodeId=id2; ctxKnockOn(); out.rippleOnly={focus:vis('focus-bar'),ripple:vis('knock-banner'),focusView:FOCUS_VIEW,knock:!!KNOCK};
-    focusOnNode(id,1); out.focusAgain={focus:vis('focus-bar'),ripple:vis('knock-banner'),knock:KNOCK,lit:highlightIds.size};
+    focusOnNode(id,1); out.focusOnly={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple')};
+    const area=q('canvas-area').getBoundingClientRect(); out.focusTop=Math.round(q('focus-bar').getBoundingClientRect().top-Math.max(area.top,q('main-header').getBoundingClientRect().bottom));
+    ctxMenuNodeId=id2; ctxKnockOn(); out.rippleOnly={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple'),focusView:FOCUS_VIEW,knock:!!KNOCK};
+    focusOnNode(id,1); out.focusAgain={focus:vis('focus-bar'),ripple:vis('dock-tab-ripple'),knock:KNOCK,lit:highlightIds.size};
     return out;
   });
   assert.deepEqual(r.focusOnly,{focus:true,ripple:false});
@@ -317,7 +317,7 @@ test('ripple wording is plain, and a dotted line can be chosen for a connection 
   await loadMap(page,SYSTEMS,'systems');
   const r=await page.evaluate(()=>{
     const q=id=>document.getElementById(id);
-    ctxMenuNodeId=nodes[0].id; ctxKnockOn(); const text=q('knock-banner').textContent, title=q('knock-banner').title;
+    ctxMenuNodeId=nodes[0].id; ctxKnockOn(); const text=q('dock-pane-ripple').textContent, title=text;
     const t=KNOCK.totals;
     clearKnock();
     const a=nodes[0].id,b=nodes[1].id; pendingConnection={from:a,to:b}; openConnModal();
@@ -329,9 +329,9 @@ test('ripple wording is plain, and a dotted line can be chosen for a connection 
     draw();
     return {text,title,t,dottedBtns,dotted:e.dotted,plainDotted:!!plain.dotted,kept,off,on:edges[idx].dotted};
   });
-  assert.match(r.text,/If .+ goes up:/);
+  assert.match(r.text,/If .+ goes up/);
   assert.doesNotMatch(r.text,/pushed up|direction only/,'the old wording is gone');
-  assert.match(r.text,/go up|goes up/);assert.match(r.text,/Follows the arrows up to 5 steps out/);assert.match(r.text,/Esc clears/);
+  assert.match(r.text,/go up|goes up/);assert.match(r.text,/Follows the arrows up to 5 steps out/);
   assert.match(r.title,/Nothing on the map is changed/);
   assert.deepEqual(r.dottedBtns,['Solid','Dotted']);
   assert.equal(r.dotted,true);assert.equal(r.plainDotted,false);assert.equal(r.kept,1);assert.equal(r.off,true);assert.equal(r.on,true);

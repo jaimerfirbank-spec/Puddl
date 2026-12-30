@@ -89,7 +89,15 @@
   --shadow-lg:0 12px 32px rgba(0,0,0,0.5),0 4px 12px rgba(0,0,0,0.4);
   --shadow-xl:0 24px 48px rgba(0,0,0,0.6),0 8px 20px rgba(0,0,0,0.4);
 }
-[data-theme="dark"] #main-header{background:var(--surf)!important;border-bottom-color:var(--bdr)!important;}
+/* Top bar: the same clear glass as the right-hand dock, floated as a rounded strip */
+#main-header{
+  background:rgba(255,255,255,0.02)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.45)!important;
+  border-radius:22px;margin:8px 10px 0;
+  box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3)!important;
+}
+[data-theme="dark"] #main-header{background:rgba(255,255,255,0.02)!important;border-color:rgba(255,255,255,0.14)!important;box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06)!important;}
 [data-theme="dark"] #main-header *{color:var(--ink)!important;}
 [data-theme="dark"] #main-header #btn-pres-mode{color:var(--on-ink)!important;}
 [data-theme="dark"] #main-header .h-sub{color:var(--ink-h)!important;}
@@ -138,16 +146,19 @@ header{flex-shrink:0;}
 @media (max-width:1040px){
   #main-header{flex-wrap:wrap!important;row-gap:6px!important;}
 }
-#main-header .toolbar-centre{gap:3px;}
-#main-header .toolbar-centre button{height:27px;font-size:11px;padding:0 9px;}
-#main-header .toolbar-centre #btn-undo,#main-header .toolbar-centre #btn-redo{width:30px;height:27px;font-size:15px;}
+#main-header .toolbar-centre{gap:6px;}
+#main-header .toolbar-centre button{height:38px;font-size:12px;padding:0 12px;}
+#main-header .toolbar-centre #btn-undo,#main-header .toolbar-centre #btn-redo{width:38px;height:38px;font-size:16px;padding:0;}
+#main-header>div[style*="justify-content:flex-end"] button{height:38px;}
 #main-header .toolbar-centre #btn-addnode{font-weight:700;}
 .h-title{color:var(--ink);font-size:14px;font-weight:700;letter-spacing:-0.02em;font-family:'DM Sans',sans-serif;}
 .h-sub{color:var(--ink-h);font-size:11px;margin-top:1px;font-weight:400;}
 
 /* ── Toolbar ──────────────────────────────────────────────────────────────── */
 .toolbar{
-  background:var(--surf);
+  background:color-mix(in srgb,var(--surf) 45%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  backdrop-filter:blur(14px) saturate(150%);
   border-bottom:1px solid var(--bdr);
   padding:6px 12px;
   display:flex;align-items:center;flex-shrink:0;
@@ -379,31 +390,67 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
   letter-spacing:-0.01em;
 }
 
-/* ── Zoom buttons ─────────────────────────────────────────────────────────── */
-.zoom-btns{position:absolute;bottom:56px;right:14px;display:flex;flex-direction:column;gap:4px;z-index:10;}
+/* ── Zoom buttons — glass dock ────────────────────────────────────────────── */
+.zoom-btns{
+  position:absolute;bottom:56px;right:14px;z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 7px;border-radius:26px;
+  background:rgba(255,255,255,0.02);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.45);
+  box-shadow:0 8px 28px rgba(0,0,0,0.14),inset 0 1px 0 rgba(255,255,255,0.3);
+}
+[data-theme="dark"] .zoom-btns{
+  background:rgba(255,255,255,0.02);
+  border-color:rgba(255,255,255,0.14);
+  box-shadow:0 8px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.06);
+}
 .zoom-btns button{
   width:40px;height:40px;padding:0;font-size:21px;font-weight:700;
   display:flex;align-items:center;justify-content:center;
-  border-radius:var(--radius);
-  background:var(--surf);
-  box-shadow:var(--shadow-md);
-  border-color:var(--bdr);color:var(--ink-m);
+  border-radius:50%;
+  background:transparent;
+  box-shadow:none;
+  border:none;color:var(--ink-m);
+  transition:transform .18s cubic-bezier(.34,1.5,.5,1),color .15s;
+  transform:scale(1) translateX(0);
 }
 .zoom-btns button svg{
   flex-shrink:0;
 }
 .zoom-btns button:hover:not(:disabled){
-  background:var(--ink);color:var(--on-ink);border-color:var(--ink);
+  background:transparent;color:var(--ink);border-color:transparent;
 }
+/* ── Dock hover label ─────────────────────────────────────────────────────── */
+.dock-label{
+  position:absolute;right:calc(100% + 10px);top:0;
+  transform:translateY(-50%) translateX(6px);
+  padding:6px 11px;border-radius:9px;
+  background:rgba(255,255,255,0.75);
+  -webkit-backdrop-filter:blur(16px) saturate(170%);
+  backdrop-filter:blur(16px) saturate(170%);
+  border:1px solid rgba(255,255,255,0.5);
+  box-shadow:0 4px 16px rgba(0,0,0,0.16);
+  color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;
+  font-family:'DM Sans',sans-serif;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s ease,transform .15s ease;
+  z-index:11;
+}
+[data-theme="dark"] .dock-label{
+  background:rgba(40,42,48,0.85);border-color:rgba(255,255,255,0.12);color:var(--ink);
+}
+.dock-label.show{opacity:1;transform:translateY(-50%) translateX(0);}
 
 /* ── Search toggle (top-left, like legend) ───────────────────────────────── */
 #search-toggle-wrap{
   position:absolute;
-  top:calc(14px + var(--demo-banner-offset));
+  top:calc(14px + var(--demo-banner-offset) + var(--hdr-h,0px));
   left:14px;z-index:20;
 }
 #search-panel{
-  top:calc(52px + var(--demo-banner-offset));
+  top:calc(52px + var(--demo-banner-offset) + var(--hdr-h,0px));
   left:14px;
 }
 /* Demo tour — pulse highlight on the control being described */
@@ -484,15 +531,15 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Map Editor panel: compact sections (kept small on purpose — too much text,
    too many sizes, before) ─────────────────────────────────────────────────── */
 .me-sec{margin-bottom:16px;}
-.me-h{margin:0 0 4px 0;font-size:13px;font-weight:600;color:var(--ink);}
-.me-p{margin:0 0 8px 0;font-size:11px;color:var(--txt-m);line-height:1.4;}
-.me-sub{font-size:11px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
-.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
-.me-select{width:100%;max-width:320px;height:30px;font-size:11px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
-.me-slider-label{display:block;font-size:11px;color:var(--ink);margin-bottom:8px;}
+.me-h{margin:0 0 4px 0;font-size:15px;font-weight:600;color:var(--ink);}
+.me-p{margin:0 0 10px 0;font-size:13px;color:var(--txt-m);line-height:1.45;}
+.me-sub{font-size:13px;font-weight:600;color:var(--ink);margin:10px 0 4px 0;}
+.me-seg{padding:6px 12px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--bdr);}
+.me-select{width:100%;max-width:360px;height:36px;font-size:13px;padding:0 8px;border:1px solid var(--bdr);border-radius:4px;background:var(--surf);color:var(--ink);}
+.me-slider-label{display:block;font-size:13px;color:var(--ink);margin-bottom:8px;}
 .me-val{color:var(--txt-m);}
 .me-range{width:100%;max-width:320px;}
-.me-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink);cursor:pointer;}
+.me-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;}
 .me-check input{width:auto;margin:0;accent-color:var(--ink);}
 
 /* ── Modal footer ─────────────────────────────────────────────────────────── */
@@ -559,7 +606,7 @@ canvas#bg{position:absolute;top:0;left:0;width:100%;height:100%;cursor:default;}
 /* ── Hover info panel ─────────────────────────────────────────────────────── */
 #hover-panel{
   position:absolute;
-  top:12px;right:66px;
+  top:calc(12px + var(--hdr-h,0px));right:66px;
   width:clamp(220px,28vw,290px);max-width:calc(100% - 90px);max-height:min(420px,calc(100% - 70px));
   background:var(--surf);
   border:1px solid var(--bdr);
@@ -1177,6 +1224,60 @@ body.share-mode #present-exit{display:none !important;}
 #dock-ask-away,#dock-report-empty{display:none;font-size:12px;line-height:1.5;color:var(--ink-m);}
 #ask-puddl-report:empty~#dock-report-empty{display:block;}
 @media(max-width:760px){#side-dock.open{position:absolute;inset:0;width:auto !important;min-width:0;z-index:30;}#dock-divider{display:none !important;}}
+/* ── Soft style: raised and pressed-in, one highlight colour ─────────────────
+   Buttons and cards look gently lifted off the page; tracks, toggles and the
+   chosen tab look pressed in. The highlight colour (--hl) is picked in the
+   Map Editor. Report charts keep their own many colours. */
+:root{
+  --hl:#F07A2B; --hl-2:color-mix(in srgb,var(--hl) 70%,#fff);
+  --neu-face:linear-gradient(145deg,#ffffff,#eceef1);
+  --neu-hi:rgba(255,255,255,0.95); --neu-lo:rgba(140,148,168,0.34);
+  --neu-edge:rgba(255,255,255,0.65);
+  --neu-raised:5px 5px 12px var(--neu-lo),-5px -5px 12px var(--neu-hi);
+  --neu-raised-sm:3px 3px 7px var(--neu-lo),-3px -3px 7px var(--neu-hi);
+  --neu-inset:inset 3px 3px 7px var(--neu-lo),inset -3px -3px 7px var(--neu-hi);
+}
+[data-theme="dark"]{
+  --neu-face:linear-gradient(145deg,#2c2f38,#23252c);
+  --neu-hi:rgba(255,255,255,0.05); --neu-lo:rgba(0,0,0,0.55); --neu-edge:rgba(255,255,255,0.06);
+}
+button,[data-theme="dark"] button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+button:hover:not(:disabled),[data-theme="dark"] button:hover:not(:disabled){background:var(--neu-face);border-color:var(--neu-edge);box-shadow:var(--neu-raised);color:var(--ink);}
+button:active:not(:disabled),[data-theme="dark"] button:active:not(:disabled){box-shadow:var(--neu-inset);transform:none;}
+button.active,[data-theme="dark"] button.active,button.active:hover:not(:disabled){background:var(--neu-face);color:var(--hl);border-color:transparent;box-shadow:var(--neu-inset);}
+button.teal,button#btn-addnode,[data-theme="dark"] button#btn-addnode,button.teal:hover:not(:disabled),button#btn-addnode:hover:not(:disabled),[data-theme="dark"] button#btn-addnode:hover{
+  background:linear-gradient(145deg,var(--hl-2),var(--hl));border-color:transparent;color:#fff;transform:none;
+  box-shadow:4px 4px 12px color-mix(in srgb,var(--hl) 38%,transparent),-3px -3px 8px var(--neu-hi);
+}
+/* link-style buttons that set their own "no background" stay flat */
+button[style*="background:none"],button[style*="background: none"],button[style*="background:transparent"],button[style*="background:transparent"]:hover:not(:disabled),button[style*="background:none"]:hover:not(:disabled){box-shadow:none !important;}
+/* The map runs underneath the top bar, so the glass shows it through (--hdr-h is measured in script) */
+#main-header{position:relative;z-index:40;}
+#workspace{margin-top:calc(-1 * var(--hdr-h,0px));}
+#side-dock{padding-top:var(--hdr-h,0px);box-sizing:border-box;}
+#focus-bar{top:calc(var(--hdr-h,0px) + 12px + var(--demo-banner-offset,0px)) !important;}
+#timeline-year{top:calc(var(--hdr-h,0px) + 12px) !important;}
+#demo-banner{top:var(--hdr-h,0px) !important;}
+/* Right-hand bar: bigger icons; a switched-on tool is pressed in and takes the highlight colour */
+.zoom-btns{gap:4px;padding:12px 8px;}
+.zoom-btns button{width:50px !important;height:50px !important;font-size:28px;}
+.zoom-btns button svg{width:26px;height:26px;}
+.zoom-btns button#btn-labels-toggle{font-size:18px !important;}
+.zoom-btns button.on,.zoom-btns button.on:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);}
+/* clear (x) button inside search boxes; hidden while the box is empty */
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;line-height:1;justify-content:center;box-shadow:none;background:var(--surf-3);}
+input:placeholder-shown~.search-clear{display:none;}
+#search-input,#dock-find-input{padding-right:34px;}
+#search-input::-webkit-search-cancel-button,#dock-find-input::-webkit-search-cancel-button{display:none;}
+.me-seg.seg-on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
+.zoom-btns button{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+.zoom-btns button:hover:not(:disabled){background:var(--neu-face);box-shadow:var(--neu-raised);color:var(--ink);}
+.zoom-btns button:active:not(:disabled){box-shadow:var(--neu-inset);}
+#side-dock .dock-tabs{gap:6px;padding:10px 14px;background:transparent;border-bottom:none;}
+#side-dock .dock-tabs button{height:34px;border:1px solid var(--neu-edge);border-radius:12px;background:var(--neu-face);box-shadow:var(--neu-raised-sm);}
+#side-dock .dock-tabs button.on{background:var(--neu-face);box-shadow:var(--neu-inset);color:var(--hl);border-color:transparent;}
+.report-row{background:var(--neu-face);border:1px solid var(--neu-edge);box-shadow:var(--neu-raised-sm);}
+.rep-track{background:var(--surf-3);box-shadow:var(--neu-inset);border-radius:999px;}
 
 
 /* Viewer chrome */
@@ -1223,7 +1324,8 @@ body.share-mode #present-exit{display:none !important;}
   <div id="hover-panel">
     <div id="hover-panel-header">
       <div id="hover-panel-title">Node</div>
-      
+      <button class="hp-hdr-btn" id="hp-ripple-btn" onclick="knockOnNode(hoverPanelNodeId)" title="See what goes up or down if this changes" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Ripple</button>
+      <button class="hp-hdr-btn" id="hp-focus-btn" onclick="focusOnNode(hoverPanelNodeId)" title="Show just this one and what is connected to it" style="width:auto;padding:0 8px;font-size:11px;font-weight:600;">Focus</button>
       <button class="hp-hdr-btn" id="hp-dock-btn" onclick="toggleHoverDock()" title="Dock this panel to the side">⤢</button>
       <button class="hp-hdr-btn" id="hp-close-btn" onclick="toggleHoverDock(false)" title="Close">✕</button>
     </div>
@@ -1247,10 +1349,12 @@ body.share-mode #present-exit{display:none !important;}
   <div id="search-panel" style="display:none;position:absolute;z-index:20;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:14px 16px;width:300px;max-height:calc(100vh - 190px - var(--demo-banner-offset, 0px));overflow-y:auto;overscroll-behavior:contain;font-family:'DM Sans',sans-serif;">
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:10px;">Filter &amp; Search</div>
     <!-- Saved views: named filter/display snapshots -->
+    <div id="sel-filter-box" style="display:none;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <div id="saved-views-box" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--bdr);"></div>
     <!-- Search with autocomplete -->
     <div style="position:relative;margin-bottom:8px;">
-      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
+      <input type="search" id="search-input" name="puddl_node_search" placeholder="Search nodes…" oninput="ITEM_SCOPE_ID=null;applyFilters();buildSearchSuggestions()" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" style="width:100%;">
+      
       <div id="search-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);box-shadow:var(--shadow-md);z-index:100;max-height:180px;overflow-y:auto;margin-top:2px;"></div>
     </div>
     <!-- Category and Area filters removed: nodes carry their own colour, shape and notes. -->
@@ -1341,15 +1445,21 @@ body.share-mode #present-exit{display:none !important;}
     <button onclick="zoomReset()" title="Reset zoom">⊙</button>
     <button onclick="zoomBy(0.83)" title="Zoom out">−</button>
     
-    <button onclick="toggleHoverPanelEnabled()" id="btn-hover-toggle" title="Toggle node info popups">
+    <button onclick="toggleHoverPanelEnabled()" id="btn-hover-toggle" class="on" title="Toggle node info popups">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.35"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2.55" stroke-linecap="round"/><circle cx="12" cy="16" r="1.35" fill="currentColor"/></svg>
     </button>
-    <button onclick="toggleNodeLabels()" id="btn-labels-toggle" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
+    <button onclick="toggleNodeLabels()" id="btn-labels-toggle" class="on" title="Hide node names" style="width:40px;height:40px;padding:0;font-size:13.5px;font-weight:700;letter-spacing:-0.2px;">Aa</button>
+    
+    
     
     <button onclick="toggleFullscreen()" id="btn-fullscreen" title="Full screen" style="width:40px;height:40px;padding:0;">
       <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg id="icon-fs-exit" width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;margin:auto;"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+  </div>
+  <div id="dock-find" style="display:none;position:absolute;right:74px;bottom:56px;z-index:12;width:240px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);padding:8px;font-family:'DM Sans',sans-serif;">
+    <div style="position:relative;"><input type="search" id="dock-find-input" placeholder="Find an item…" oninput="dockFindRender()" onkeydown="dockFindKey(event)" autocomplete="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true" style="width:100%;box-sizing:border-box;"></div>
+    <div id="dock-find-list" style="margin-top:6px;max-height:220px;overflow-y:auto;"></div>
   </div>
   <!-- View mode banner removed per design brief -->
 
@@ -1609,8 +1719,8 @@ function largeMapOn(){ return nodes.length>=LARGE_MAP_AT; }
 function nodeSizeScale(){ const m=NODE_SIZE_MODE; return (m==='always'||(m==='auto'&&largeMapOn()))?SMALLER_NODE_SCALE:1; }
 // Dark ink for a node's body on large maps. Returns null when the node keeps its own colour.
 // The ring one step out from whatever is lit up (hover, a clicked insight, a filter's neighbours):
-// a single muted gold, so it can never be mistaken for the bright first ring in its own colours.
-const OUTER_RING_COL='#C9B27C';
+// a single muted grey, so it can never be mistaken for the bright first ring in its own colours.
+const OUTER_RING_COL='#A3A9B5';
 function isOuterRing(n){ return secondaryIds.size>0&&secondaryIds.has(n.id)&&!highlightIds.has(n.id); }
 function nodeInk(n){
   if(isOuterRing(n)) return null;
@@ -1757,7 +1867,7 @@ function toggleNodeLabels(){
 function syncLabelsBtn(){
   const b=document.getElementById('btn-labels-toggle');
   if(!b) return;
-  b.style.opacity=showNodeLabels?'1':'0.45';
+  b.classList.toggle('on',!!showNodeLabels);
   b.title=showNodeLabels?'Hide node names':'Show node names';
 }
 let DEFAULT_NODE_OUTLINE=false; // false=filled, true=outline
@@ -1903,7 +2013,7 @@ function flowEnsureRunning(){ if(!_flowRaf && _flowShouldRun()) _flowRaf=request
 function syncFlowBtn(){
   const b=document.getElementById('btn-flow-toggle');
   if(!b) return;
-  b.style.opacity=flowAnim?'1':'0.45';
+  b.classList.toggle('on',!!flowAnim);
   b.title='Animate connection flow (systems maps). Speed is set in the Map Editor.';
 }
 function syncFlowSpeedControl(){
@@ -2080,6 +2190,7 @@ function snap(includeVersions=true){
     nodes:nodes.map(n=>({id:n.id,type:n.type,catId:n.catId||null,area:n.area||null,label:n.label,colour:n.colour,colourLabel:n.colourLabel,shape:n.shape||'circle',nodeSize:n.nodeSize||'medium',titleSize:n.titleSize||'medium',iconId:n.iconId||null,nodeImg:n.nodeImg||null,x:n.x,y:n.y,pinned:n.pinned,notes:n.notes||'',grants:n.grants||[],contacts:n.contacts||[],groupSize:n.groupSize||'',groupStatus:n.groupStatus||'',trainingCompleted:n.trainingCompleted||'',mainAreaOfDelivery:n.mainAreaOfDelivery||'',protectedCharacteristics:n.protectedCharacteristics||[],operationalTimetable:n.operationalTimetable||'',tags:n.tags||[],lastUpdated:n.lastUpdated||null,history:n.history||[],useWDLogo:n.useWDLogo||false,merged:n.merged||false,mergedFrom:n.mergedFrom||[],fromSheet:n.fromSheet||false,sheetKey:n.sheetKey||'',missingSince:n.missingSince||0,outline:n.outline||false,customFields:n.customFields||{},videoUrl:n.videoUrl||'',date:n.date||'',argPart:n.argPart||null,stakeRole:n.stakeRole||'',stakePower:n.stakePower||'',stakeInterest:n.stakeInterest||'',stakeStance:n.stakeStance||''})),
     edges:edges.map(e=>({from:typeof e.source==='object'?e.source.id:e.source,to:typeof e.target==='object'?e.target.id:e.target,strength:e.strength||'moderate',note:e.note||'',colour:e.colour||'',twoWay:e.twoWay||false,arrow:e.arrow||null,date:e.date||'',polarity:e.polarity||null,hasDelay:e.hasDelay||false,dotted:e.dotted||false})),
     bgImageData:document.getElementById('bg-image-data')?.textContent||'',
+    bgColour:BG_COLOUR,
     namedVersions:includeVersions?namedVersions:[],
     colourLegendMap,
     categories:CATEGORIES,
@@ -2193,6 +2304,7 @@ function restoreSnap(s,keepVersions){
   _retireConnStyles();
   if(!keepVersions) namedVersions=Array.isArray(d.namedVersions)?d.namedVersions:[];
   restoreBackground(d.bgImageData||'');
+  BG_COLOUR=/^#[0-9a-f]{6}$/i.test(d.bgColour||'')?d.bgColour:''; syncBgColourUI();
   presentationStops=d.presentationStops||[];
   presSavedId=d.presSavedId||null;
   savedPresentations=Array.isArray(d.savedPresentations)?d.savedPresentations:[];
@@ -2298,6 +2410,8 @@ function wrapLabel(c,text,maxW,maxLines){
   return lines;
 }
 let _lblBoxCache=new Map(), _bgColNow='#ffffff';
+const BG_COLOURS=[['White',''],['Cream','#fbf6ea'],['Sage','#eef4ea'],['Sky','#eaf2fa'],['Blush','#faeeee'],['Lavender','#f1edf8'],['Stone','#ebebe8']];
+let BG_COLOUR='';   // '' = plain white; only used in light mode so dark mode stays readable
 function labelBelowBox(n,sc){
   sc=sc||1;
   const _c=_lblBoxCache.get(n.id); if(_c&&_c.nx===n.x&&_c.ny===n.y&&_c.sc===sc) return _c;
@@ -2438,7 +2552,7 @@ function syncEdgeLookControls(){
 function _syncSeg(idPrefix,values,active){
   values.forEach(v=>{
     const b=document.getElementById(idPrefix+v); if(!b) return;
-    b.style.background=v===active?'var(--ink)':''; b.style.color=v===active?'var(--surf)':'';
+    b.classList.toggle('seg-on',v===active);
   });
 }
 function syncLargeMapUI(){
@@ -2460,7 +2574,8 @@ function draw(){
     if(forceOn) sim.alpha(Math.max(sim.alpha(),0.3)).restart();
   }
   const _dark=document.documentElement.getAttribute('data-theme')==='dark';
-  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+  const _lightBg=BG_COLOUR||'#ffffff';
+  _bgColNow=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):_lightBg;
   const dpr=window.devicePixelRatio||1;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
@@ -2470,7 +2585,7 @@ function draw(){
     ctx.drawImage(bgImg,(W-bw)/2,(H-bh)/2,bw,bh);
     if(_dark){ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,0,W,H);}
   } else {
-    ctx.fillStyle=_dark?(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#16161f'):'#ffffff';
+    ctx.fillStyle=_bgColNow;
     ctx.fillRect(0,0,W,H);
   }
 
@@ -3400,6 +3515,15 @@ function fitAll(){
   zoom=Math.max(minZoomAllowed(),Math.min(2,Math.min(W/b.cw,H/b.ch)));
   panX=W/2-(b.minX+b.maxX)/2*zoom;panY=H/2-(b.minY+b.maxY)/2*zoom;draw();
 }
+function focusOnNode(id,depth){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  const d=Math.max(1,Math.min(6,depth||(FOCUS_VIEW&&FOCUS_VIEW.id===id?FOCUS_VIEW.depth:1)));
+  // Only one of the two top bars at a time: starting Focus ends a ripple
+  if(KNOCK){ clearKnock(); highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear(); }
+  FOCUS_VIEW={id,depth:d,shown:0};
+  _focusRecompute(); _focusFit(); _focusViewBar();
+  if(typeof hideHoverPanel==='function') hideHoverPanel(true);
+}
 function _focusRecompute(){
   _focusHidden.clear();
   if(!FOCUS_VIEW) return;
@@ -3508,7 +3632,7 @@ function _applyFiltersCore(){
   const anyNodeFilter=q||cats.length||areas.length||members.length||tags.length||hasRange;
   nodes.forEach(n=>{
     if(n.type==='centre') return;
-    const matchQ=!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
+    const matchQ=ITEM_SCOPE_ID!==null?n.id===ITEM_SCOPE_ID:!q||n.label.toLowerCase().includes(q)||(n.notes&&n.notes.toLowerCase().includes(q))||(n.pTopic&&n.pTopic.toLowerCase().includes(q))||(n.customFields&&Object.values(n.customFields).some(v=>String(v||'').toLowerCase().includes(q)));
     const matchCat=!cats.length||(n.colourLabel&&cats.includes(n.colourLabel));
     const matchArea=!areas.length||areas.includes(n.area);
     const matchMember=!members.length||(n.owners&&n.owners.some(o=>members.includes(o)));
@@ -3721,7 +3845,9 @@ function renderSavedViews(){
   }
   box.innerHTML=h;
 }
-const DOCK_TABS=['glance','ask','filter','report','ripple'];
+const DOCK_TABS=['glance','ask','filter','report','ripple','item'];
+let ITEM_SCOPE_ID=null; // set when right-click Report/Ripple narrows the filters to one item; any edit to the search box clears it
+let ITEM_ID=null;   // the item whose report is open in the side panel (null = none)
 let _dock={open:false,tab:'glance',frac:0.30,popped:false,suspended:false};   // folded whenever Puddle starts; the person opens Explore when they need it
 try{ const _d=JSON.parse(localStorage.getItem('puddl-dock')||'null'); if(_d&&typeof _d==='object'){
   if(DOCK_TABS.indexOf(_d.tab)>=0) _dock.tab=_d.tab;
@@ -3759,12 +3885,15 @@ function _dockBadge(){
   c.textContent=n?` (${n})`:'';
 }
 function _dockApply(){
+  if(_dock.tab==='item'&&(ITEM_ID===null||!nodes.some(x=>x.id===ITEM_ID))){ ITEM_ID=null; _dock.tab='glance'; }
   _dockBuild();
   const $=id=>document.getElementById(id);
   const open=_dock.open&&!_dock.suspended;
   $('side-dock').classList.toggle('open',open); $('dock-divider').classList.toggle('open',open);
   DOCK_TABS.forEach(t=>{ const b=$('dock-tab-'+t), p=$('dock-pane-'+t), on=t===_dock.tab; if(b){ b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); } if(p) p.classList.toggle('on',on); });
   const rt=$('dock-tab-ripple'); if(rt) rt.style.display=KNOCK?'':'none';
+  const it=$('dock-tab-item'); if(it) it.style.display=ITEM_ID!==null?'':'none';
+  if(open&&_dock.tab==='item') renderItemPane();
   if(open&&_dock.tab==='ripple') renderRipplePane();
   const pop=$('dock-popout'); if(pop) pop.style.display=(_dock.tab==='ask'&&!_dock.popped)?'':'none';
   const away=$('dock-ask-away'); if(away) away.style.display=_dock.popped?'block':'none';
@@ -3789,8 +3918,7 @@ function toggleHoverPanelEnabled(){
   hoverPanelEnabled=!hoverPanelEnabled;
   const btn=document.getElementById('btn-hover-toggle');
   if(btn){
-    btn.style.background=hoverPanelEnabled?'':'var(--surf-3)';
-    btn.style.opacity=hoverPanelEnabled?'1':'0.45';
+    btn.classList.toggle('on',hoverPanelEnabled);
     btn.title=hoverPanelEnabled?'Turn node info popups off':'Turn node info popups on';
   }
   if(!hoverPanelEnabled&&typeof hideHoverPanel==='function') hideHoverPanel(true);
@@ -5559,6 +5687,7 @@ function _svgDonut(items,size){
     }
     a0=a1;
   });
+  out+=`<circle cx="${cx}" cy="${cy}" r="${ri-2}" fill="var(--surf)" style="filter:drop-shadow(2px 3px 4px rgba(120,128,150,0.35)) drop-shadow(-2px -2px 3px rgba(255,255,255,0.9));"/>`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0;">${out}<text x="${cx}" y="${cy+1}" text-anchor="middle" dominant-baseline="middle" style="font-size:${Math.round(size*0.17)}px;font-weight:700;fill:var(--navy);">${total}</text></svg>`;
 }
 function _donutLegend(items,size){
@@ -5569,7 +5698,8 @@ function _barRows(items,vary){
   const e=escHtml, mx=Math.max(1,...items.map(i=>i.value));
   // Bars that would all be one colour get a different colour each, so the list reads at a glance
   if(vary&&items.length>1&&items.every(i=>i.colour===items[0].colour)) items=items.map((it,i)=>Object.assign({},it,{colour:_CHART_PALETTE[i%_CHART_PALETTE.length]}));
-  return items.map(it=>`<div${_tipA(it.tip||[it.label,String(it.value)])} style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);" title="${e(it.label)}">${e(it.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:9px;"><div style="width:${Math.max(3,Math.round(100*it.value/mx))}%;height:9px;border-radius:4px;background:${it.colour};"></div></div><div style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`).join('');
+  // The pop-up belongs to the bar and the figure only, not the name or the empty row
+  return items.map(it=>{ const tp=_tipA(it.tip||[it.label,String(it.value)]); return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;"><div style="width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt-m);">${e(it.label)}</div><div class="rep-track"${tp} style="flex:1;height:11px;padding:1px;box-sizing:border-box;"><div style="width:${Math.max(4,Math.round(100*it.value/mx))}%;height:9px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,${it.colour} 70%,#fff),${it.colour});box-shadow:0 1px 4px color-mix(in srgb,${it.colour} 50%,transparent);"></div></div><div${tp} style="width:26px;text-align:right;font-weight:600;color:var(--navy);">${it.value}</div></div>`; }).join('');
 }
 function _svgColumns(vals,dates,colour,pct,tips){
   const W=250, H=92, padL=4, padR=4, top=16, base=H-18, n=vals.length;
@@ -5578,7 +5708,7 @@ function _svgColumns(vals,dates,colour,pct,tips){
   let bars='';
   vals.forEach((v,i)=>{
     const h=Math.round((base-top)*(v/mx)), x=(padL+i*slot+(slot-bw)/2).toFixed(1), y=base-h;
-    bars+=`<rect x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${Math.max(h,v>0?1:0)}" rx="2" fill="${colour}" opacity="${i===n-1?1:0.78}"/>`;
+    bars+=`<rect x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${Math.max(h,v>0?1:0)}" rx="3" fill="${colour}" opacity="${i===n-1?1:0.78}" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,0.16));"/>`;
     // A full-height hit area per month, so thin and empty bars can still be hovered
     bars+=`<rect class="rep-hit" x="${(padL+i*slot).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}"${_tipA((tips&&tips[i])||[_monthLabel(dates[i]),`${v}${pct?'%':''}`])}/>`;
   });
@@ -5723,7 +5853,7 @@ function _systemsReportHTML(I){
   if(top.length&&I.loopsFoundTotal>1) F.push(['LEVERAGE','#7C3AED',`${e(top[0][0].label)} sits in ${top[0][1]} of the ${I.loopsFoundTotal} loops. A change there ripples furthest.`]);
   if(I.limitsToGrowth&&I.limitsToGrowth.length){ const p=I.limitsToGrowth[0]; F.push(['LIMIT',_B_COL,`${e(p.sharedNode.label)} sits in a loop that snowballs and a loop that pushes back. Pushing harder on the snowballing side alone tightens the limit.`]); }
   if(pl.none>0) F.push(['MISSING',_U_COL,`${pl.none} link${pl.none===1?' has':'s have'} no + or &minus;${uC?`, which leaves ${uC} loop${uC===1?'':'s'} unclassified`:''}: ${pl.unsigned.slice(0,4).map(([a,b])=>`${e(a.label)} &rarr; ${e(b.label)}`).join(', ')}${pl.unsigned.length>4?`, and ${pl.unsigned.length-4} more`:''}.`]);
-  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
+  h+=F.filter(f=>f[0]==='WATCH'||f[0]==='NOTE').concat(loops.length?[]:F).map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`).join('');
   // Signs chart
   if(pl.pos+pl.neg+pl.none>0){
     h+=`<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf);margin:12px 0;max-width:300px;"><div style="font-size:11.5px;font-weight:700;color:var(--navy);">The signs on the links</div><div style="font-size:10.5px;color:var(--txt-m);margin:1px 0 8px;">Every link that has an arrow</div>${_donutLegend([{label:'+ move together',value:pl.pos,colour:_POS_COL,tip:['+ : they move together',`${pl.pos} link${pl.pos===1?'':'s'}`,'More of the first gives more of the next, less gives less.']},{label:'− move apart',value:pl.neg,colour:_NEG_COL,tip:['− : they move apart',`${pl.neg} link${pl.neg===1?'':'s'}`,'More of the first gives less of the next.']},{label:'No sign yet',value:pl.none,colour:'#94A3B8',tip:['No sign yet',`${pl.none} link${pl.none===1?'':'s'}`,pl.unsigned.slice(0,6).map(([a,b])=>a.label+' → '+b.label).join('\n')||'']}],110)}</div>`;
@@ -5839,9 +5969,9 @@ function _reportChartsHTML(I,F){
     }
   }
   const byDeg=[...pool].sort((a,b)=>adj.get(b.id).size-adj.get(a.id).size||String(a.label).localeCompare(String(b.label))).slice(0,8);
-  cards.push(card('Best connected','Connections each',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
+  cards.push(card('Best connected','Connections each. Also called degree centrality.',_barRows(byDeg.map(n=>({label:n.label,value:adj.get(n.id).size,colour:(gcol&&gcol[F.grp.of(n)])||n.colour||'#64748B',tip:[n.label,`${adj.get(n.id).size} connection${adj.get(n.id).size===1?'':'s'}`,'Linked to: '+_nameList([...adj.get(n.id)],nById,10)]})),true)));
   const br=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff).slice(0,6);
-  if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
+  if(br.length) cards.push(card('What the map leans on','Take one out and this many are cut off. Also called bridges or cut vertices.',_barRows(br.map(b=>({label:b.node.label,value:b.cutOff,colour:'#EA580C',tip:[b.node.label,`Take it out and ${noun(b.cutOff)} lose${b.cutOff===1?'s':''} their only route to the rest`,_nameList(_cutOffIds(adj,pool,b.node.id),nById,10)]})))));
   const bk=[['1',1,1,'#D97706'],['2',2,2,'#64748B'],['3',3,3,'#64748B'],['4–5',4,5,'#2563EB'],['6–9',6,9,'#2563EB'],['10+',10,1e9,'#2563EB']];
   const hist=bk.map(([l,lo,hi,c])=>{ const mem=pool.filter(n=>{ const d=adj.get(n.id).size; return d>=lo&&d<=hi; }); return {label:l,value:mem.length,colour:c,tip:[`${noun(mem.length)} with ${l} connection${l==='1'?'':'s'}`,mem.length?_nameList(mem.map(n=>n.id),nById,10):'None']}; });
   cards.push(card('How many connections each has',`${cap(np)} with this many (amber: hanging by one)`,_barRows(hist)));
@@ -5851,7 +5981,7 @@ function _strengthDonutHTML(visEdges){
   const cnt={strong:0,moderate:0,weak:0};
   visEdges.forEach(e=>{ const k=e.strength==='strong'?'strong':(e.strength==='weak'?'weak':'moderate'); cnt[k]++; });
   const sty=id=>{ const s=(CONNECTION_STYLES||[]).find(x=>x.id===id); return s?s.colour:null; };
-  const items=[{label:'Strong',value:cnt.strong,colour:'#1D4ED8'},{label:'Moderate',value:cnt.moderate,colour:'#0891B2'},{label:'Weak',value:cnt.weak,colour:'#F59E0B'}];
+  const items=[{label:'Strong',value:cnt.strong,colour:_STR_COL.strong},{label:'Moderate',value:cnt.moderate,colour:_STR_COL.moderate},{label:'Weak',value:cnt.weak,colour:_STR_COL.weak}];
   if(!items.some(i=>i.value>0)) return '';
   return `<div class="report-section"><h4>How strong the connections are</h4>${_donutLegend(items,128)}</div>`;
 }
@@ -5920,6 +6050,7 @@ function applyFilters(){
   refreshInsightsIfOpen();
 }
 function clearSearch(){
+  ITEM_SCOPE_ID=null;
   document.getElementById('search-input').value='';
   // Clear all multi-select chips
   ['cat-filter','area-filter','conn-type-filter','member-filter','tag-filter'].forEach(id=>{
@@ -6579,26 +6710,26 @@ function buildSummaryReport(){
     const NI=computeInsights();
 
     if(NI.bridges.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical nodes: all ${NI.bridges.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Items the map leans on (critical nodes): all ${NI.bridges.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Removing this one node cuts others off from the rest.</div>`+
         NI.bridges.map(b=>`<div class="report-row">${escHtml(b.node.label)} <span class="report-stat">cuts off ${b.cutOff}</span></div>`).join('')+`</details>`;
     }
     if(NI.criticalLinks.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Critical links: all ${NI.criticalLinks.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Links the map hangs on (critical links): all ${NI.criticalLinks.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">The only connection between two parts of the map. The ones cutting off just one item are listed last.</div>`+
         NI.criticalLinks.map(c=>`<div class="report-row">${escHtml(c.a.label)} — ${escHtml(c.b.label)} <span class="report-stat">cuts off ${c.cutOff}</span></div>`).join('')+`</details>`;
     }
     if(NI.betweennessCapped){
-      html+=`<div class="report-section"><h4>Go-between score (bottleneck)</h4><div class="report-row" style="color:var(--txt-m);">Skipped: map has more than 200 nodes.</div></div>`;
+      html+=`<div class="report-section"><h4>Who most things pass through (go-between score)</h4><div class="report-row" style="color:var(--txt-m);">Skipped: map has more than 200 nodes.</div></div>`;
     } else if(NI.topBetweenness.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Go-between score (bottleneck): the top ${NI.topBetweenness.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Who most things pass through (go-between score): the top ${NI.topBetweenness.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Sits on the most paths between everyone else. The first number is roughly how many pairs of the others have their shortest route through it. The percentage is that as a share of all pairs. Hover for a short explanation.</div>`+
         NI.topBetweenness.map(n=>{ const sc=Math.round(NI.betweenness.get(n.id));
           return `<div class="report-row">${escHtml(n.label)} <span class="report-stat">${_bottleneckCell(n,sc,NI.pool.length)}</span></div>`; }).join('')+
         `<div style="font-size:11px;color:var(--txt-m);margin-top:8px;line-height:1.55;"><strong>How it is worked out.</strong> Take every pair of the other ${mapNounPack()[1]} and find the shortest chain of links between them. The score counts how many of those chains pass through this one. If a pair has two equally short chains and only one runs through it, it counts as a half. It is not the same as being the most connected: a quiet one that joins two busy groups can score higher than a busy one in the middle of a crowd. Every link counts, whichever way its arrow points.</div></details>`;
     }
     if(NI.overloadedHubs.length){
-      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Overloaded hubs: ${NI.overloadedHubs.length}, in full</summary>
+      html+=`<details class="report-section"><summary style="cursor:pointer;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin-bottom:8px;">Items with many arrows in and few out (overloaded hubs): ${NI.overloadedHubs.length}, in full</summary>
         <div style="font-size:11px;color:var(--txt-m);margin-bottom:6px;">Many arrows in, almost none out.</div>`+
         NI.overloadedHubs.map(n=>`<div class="report-row">${escHtml(n.label)} <span class="report-stat">${NI.inDeg.get(n.id)} in, ${NI.outDeg.get(n.id)} out</span></div>`).join('')+`</details>`;
     }
@@ -6683,7 +6814,7 @@ function buildConnectionsReport(noGrid){
   const N=I.pool.length, L=I.edgesCount, avg=N?(2*L/N).toFixed(1):'0';
   const sec=(t,sub,body)=>`<div class="report-section"><h4>${t}</h4>${sub?`<div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">${sub}</div>`:''}${body}</div>`;
   let _ti=0;
-  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
+  const tile=(v,l)=>{ const c=_CHART_PALETTE[_ti++%_CHART_PALETTE.length]; return `<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`; };
   let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${tile(N,np+' on the map')}${tile(L,'connections')}${tile(avg,'links each, on average')}${tile(I.compCount,I.compCount===1?'connected piece':'separate pieces')}${tile(I.isolated,'with no links')}${tile(I.density+'%','of all possible links made')}</div>`;
   // Key players, and what happens if each is lost
   const top=[...I.pool].filter(n=>(I.deg.get(n.id)||0)>0).sort((a,b)=>(I.deg.get(b.id)||0)-(I.deg.get(a.id)||0)||String(a.label).localeCompare(String(b.label))).slice(0,8);
@@ -6706,12 +6837,12 @@ function buildConnectionsReport(noGrid){
   if(I.compCount>1) says.push(['SPLIT',_CHART_PALETTE[3],`The map is in ${I.compCount} separate pieces. The biggest holds ${I.compBig} of ${N}. Nothing passes between the pieces until something joins them.`]);
   if(I.isolated>0) says.push(['LEFT OUT',_CHART_PALETTE[5],`${I.isolated} ${I.isolated===1?ns+' has':np+' have'} no links at all: ${e(I.orphanNodes.slice(0,4).map(n=>n.label).join(', '))}${I.isolated>4?` and ${I.isolated-4} more`:''}. They are not part of the picture yet.`]);
   says.push([I.density<12?'LOOSE':I.density>30?'TIGHT':'BALANCED',_CHART_PALETTE[4],I.density<12?`Only ${I.density}% of possible links exist. It is loosely connected, so news and influence travel slowly and rely on a few routes.`:I.density>30?`${I.density}% of possible links exist. It is tightly knit, so things spread fast, but few ${np} stand out as special.`:`${I.density}% of possible links exist. A healthy spread: connected enough to share things, with room for key players to matter.`]);
-  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`).join('');
-  h+=sec('Key players','The most connected, and what happens if each one is lost.',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
+  h+=says.map(([t,c,x])=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`).join('');
+  h+=sec('Key players','The most connected, and what happens if each one is lost. <span style="color:var(--txt-h);">Also called degree centrality: how many direct links an item has.</span>',top.length?top.map((n,i)=>{ const c=_CHART_PALETTE[i%_CHART_PALETTE.length], d=I.deg.get(n.id), ls=loss.get(n.id);
     const what=ls.cut>0?`<span style="color:#B45309;font-weight:600;">Lose this and ${ls.cut} ${ls.cut===1?ns:np} are cut off.</span>`:`<span style="color:#15803D;">Lose this and everything else stays joined.</span>`;
     return `<div style="margin:8px 0;"><div style="display:flex;align-items:center;gap:8px;font-size:12px;"><div style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;" title="${e(n.label)}">${_rName(n.id,n.label)}</div><div style="flex:1;background:var(--surf-2);border-radius:4px;height:10px;"><div style="width:${Math.round(100*d/mx)}%;background:${c};height:10px;border-radius:4px;"></div></div><div style="width:24px;text-align:right;font-weight:700;color:${c};">${d}</div></div><div style="font-size:11px;color:var(--txt-m);margin:2px 0 0 0;">${d} links, ${pct(d)}% of all connections. ${what}</div></div>`; }).join(''):'<div style="font-size:12px;color:var(--txt-m);">No connections yet.</div>');
   // Bridges and gaps, each said in plain words
-  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`;
+  const card=(t,c,x)=>`<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`;
   const gpl=F.grp?e(_groupPlural(F.grp.name)):'groups';
   let br='';
   const cut=(I.bridges||[]).slice().sort((a,b)=>b.cutOff-a.cutOff);
@@ -6804,9 +6935,50 @@ function buildMatrixReport(){
   html+=`</tbody></table></div></div>`;
   return html;
 }
-function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div></div>`; }
-function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
-const _STR_COL={strong:'#1D4ED8',moderate:'#0891B2',weak:'#F59E0B'};
+function _techFor(t){
+  const k=String(t||'').toUpperCase();
+  const T=[
+    [/^KEY PLAYERS/,'degree centrality','how many direct links an item has.'],
+    [/^FRAGILE/,'single point of failure (cut vertex)','an item whose removal cuts part of the network off from the rest.'],
+    [/^SOLID/,'resilience','no single removal splits the network.'],
+    [/^(SPLIT|SEPARATE PIECES)/,'connected components','sets of items that link to each other but not to the rest.'],
+    [/^LEFT OUT/,'isolates','items with no links at all.'],
+    [/^(LOOSE|TIGHT|BALANCED)/,'network density','the share of all possible links that actually exist.'],
+    [/^HOLDS THE MAP TOGETHER/,'bridge (cut vertex)','an item whose removal cuts part of the network off.'],
+    [/^LINKS DIFFERENT/,'brokerage (boundary spanner)','an item that connects people in different groups.'],
+    [/^ON MANY ROUTES/,'betweenness centrality','how often an item sits on the shortest route between two others.'],
+    [/^NO LINK BETWEEN GROUPS/,'structural hole','two groups with no direct tie between them.'],
+    [/^NO WEAK POINTS/,'no cut vertices','removing any one item leaves the rest connected.'],
+    [/^PROTECT /,'bridge (cut vertex)','an item whose removal cuts part of the network off.'],
+    [/^GO THROUGH /,'betweenness centrality','how often an item sits on the shortest route between two others.'],
+    [/^LINK IN /,'isolates','items with no links at all.'],
+    [/^JOIN THE /,'connected components','sets of items that link to each other but not to the rest.'],
+    [/^SILENT GIANTS/,'keep satisfied (power-interest grid)','high power, low interest.'],
+    [/^CARE MOST, HEARD LEAST/,'keep informed (power-interest grid)','low power, high interest.'],
+    [/^A WAY IN/,'alliance path','a route to a stakeholder that uses only positive links.'],
+    [/^LOOPS/,'feedback loops','a chain of links that comes back round. Reinforcing loops amplify, balancing loops resist change.'],
+    [/^WATCH/,'runaway reinforcing loop','a loop that keeps amplifying itself with nothing to balance it.'],
+    [/^NOTE/,'balancing-dominated system','only balancing loops, so it settles and resists change.'],
+    [/^LEVERAGE/,'leverage point','a place where a small change has a large effect.'],
+    [/^LIMIT/,'limits to growth','a reinforcing loop meeting a balancing loop, a common system pattern.'],
+    [/^MISSING/,'unsigned links','connections with no + or \u2212, so loops on them cannot be classed.']
+  ];
+  if(MAP_TYPE==='stakeholder'&&k==='SPLIT') return null;
+  const m=T.find(r=>r[0].test(k)); return m?[m[1],m[2]]:null;
+}
+function _techLine(t){
+  const m=_techFor(t); if(!m) return '';
+  return `<div style="width:100%;box-sizing:border-box;margin-top:5px;padding-top:5px;border-top:1px solid var(--bdr);font-size:11px;line-height:1.45;color:var(--txt-h);">Also called <span style="font-weight:600;color:var(--txt-m);">${m[0]}</span>: ${m[1]}</div>`;
+}
+function _repCard(t,c,x){ return `<div class="report-row" style="flex-direction:column;align-items:flex-start;gap:2px;border-left:3px solid ${c};padding-left:10px;margin:6px 0;"><div style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:${c};">${t}</div><div style="font-size:12px;line-height:1.5;">${x}</div>${_techLine(t)}</div>`; }
+function _repTiles(list){ return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">${list.map(([v,l,c])=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:10px 12px;"><div style="font-size:20px;font-weight:700;color:${c};">${v}</div><div style="font-size:11px;color:var(--txt-m);">${l}</div></div>`).join('')}</div>`; }
+// Same colours as the connections on the map, so a change in the Map Editor shows here too.
+const _STR_COL={
+  get strong(){ return _strCol('strong','#1E40AF'); },
+  get moderate(){ return _strCol('moderate','#0EA5E9'); },
+  get weak(){ return _strCol('weak','#888888'); }
+};
+function _strCol(id,fb){ const st=(typeof CONNECTION_STYLES!=='undefined')&&CONNECTION_STYLES.find(s=>s.id===id); return (st&&st.colour)||fb; }
 function buildStrengthReport(){
   const vis=getVisibleNodes();
   const visEdges=getVisibleEdges();
@@ -6850,7 +7022,8 @@ function buildStrengthReport(){
   html+=_strengthDonutHTML(visEdges);
   if(hubs.length){
     html+=`<div class="report-section"><h4>Who is held tightest</h4>
-      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score adds up the links: strong 3, moderate 2, weak 1. The little bar shows the mix of strong, moderate and weak.</div>`;
+      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score adds up the links: strong 3, moderate 2, weak 1. The little bar shows the mix of strong, moderate and weak.</div>
+      <div style="font-size:11px;color:var(--txt-m);margin-bottom:10px;display:flex;gap:14px;align-items:center;">${['strong','moderate','weak'].map(k=>`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:16px;height:5px;border-radius:3px;background:${_STR_COL[k]};display:inline-block;"></span>${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</div>`;
     hubs.forEach((n,i)=>{
       const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
       const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
@@ -7524,9 +7697,13 @@ function computeKnock(originId){
 }
 function ctxKnockOn(){
   const id=ctxMenuNodeId; closeNodeCtxMenu();
+  knockOnNode(id);
+}
+function knockOnNode(id){
   const n=nodes.find(x=>x.id===id); if(!n) return;
   // Only one of the two top bars at a time: starting a ripple ends Focus (the view stays where it is)
   if(FOCUS_VIEW){ FOCUS_VIEW=null; _focusHidden.clear(); _focusViewBar(); }
+  scopeToItem(id);
   const r=computeKnock(id);
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(id);
@@ -7585,13 +7762,76 @@ function renderRipplePane(){
   };
 
   el.innerHTML=head+
-    `<div style="font-size:11.5px;color:var(--ink-m);line-height:1.45;margin-bottom:10px;">Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. A + link passes the push on the same way and a &minus; link turns it round. Brighter lines on the map are closer to ${name}.</div>`+
+    rippleStoryHtml()+
+    `<div style="font-size:11.5px;color:var(--ink-m);line-height:1.45;margin-bottom:10px;">Follows the arrows up to ${KNOCK_MAX_STEPS} steps out. Brighter lines on the map are closer to ${name}. The lists below show every item and the chain of links that reaches it.</div>`+
     polarityHelpHtml()+
     block('Goes up','#15803D','Pushed the same way as '+name+'. Every route that reaches these agrees.',groups[1],sameHelpHtml(name))+
     block('Goes down','#B91C1C','Pushed the opposite way to '+name+'. Every route that reaches these agrees.',groups['-1'],oppHelpHtml(name))+
     block('Pushed both ways','#B45309','Two or more routes reach these and they disagree: one pushes it up, another pushes it down.',groups.mixed,mixedHelpHtml())+
     block('Direction unclear','#52525B','The push reaches these, but a link on the way has no + or &minus; sign, so the map cannot say which way.',groups[0],unclearHelpHtml())+
     `<div style="font-size:10.5px;color:var(--ink-h);border-top:1px solid var(--bdr);padding-top:8px;">Nothing on the map is changed. The ripple says which way, never how much: the map does not record how strong a link is.</div>`;
+}
+function rippleStoryHtml(){
+  if(!KNOCK||!KNOCK.out) return '';
+  const nm=nid=>{ const n=nodes.find(x=>x.id===nid); return escHtml(n?(n.label||'Untitled'):'an item that has since gone'); };
+  const o=nm(KNOCK.origin);
+  const dir=v=>v===1?'up':'down';
+  // "Waiting Times goes up, so Caseload goes up, so Referral Criteria goes down."
+  const tell=route=>{
+    if(!route||!route.links.length) return '';
+    const l0=route.links[0];
+    if(route.links.length===1){
+      if(l0.sign===0) return `${o} is connected to ${nm(l0.to)}, but that link has no sign yet.`;
+      return `More ${o} means ${l0.sign===1?'more':'less'} ${nm(l0.to)}.`;
+    }
+    let state=1, prev=KNOCK.origin, out=`${o} goes up`;
+    for(const l of route.links){
+      if(l.sign===0){ return out+`, and pushes on ${nm(l.to)}, but the link from ${nm(prev)} to ${nm(l.to)} has no sign yet.`; }
+      state*=l.sign; out+=`, so ${nm(l.to)} goes ${dir(state)}`; prev=l.to;
+    }
+    return out+'.';
+  };
+  const line=(id,verb,why)=>`<div style="margin:0 0 7px;"><strong>${nm(id)}</strong> ${verb}${why?' <span style="color:var(--ink-m);">'+why+'</span>':''}</div>`;
+  const byEffect={1:[],'-1':[],mixed:[],0:[]};
+  KNOCK.effect.forEach((v,id)=>{ if(nodes.some(n=>n.id===id)) (byEffect[v]||byEffect[0]).push(id); });
+  const stepOf=id=>KNOCK.step.get(id)||0;
+  Object.values(byEffect).forEach(a=>a.sort((x,y)=>stepOf(x)-stepOf(y)||nm(x).localeCompare(nm(y))));
+  const T=KNOCK.totals;
+  const sec=(title,tint,arr,cap,fn)=>{
+    if(!arr.length) return '';
+    const shown=arr.slice(0,cap).map(fn).join('');
+    const more=arr.length>cap?`<div style="color:var(--ink-h);font-size:11px;margin:0 0 7px;">and ${arr.length-cap} more, in the lists below.</div>`:'';
+    return `<div style="font-size:11px;font-weight:800;color:${tint};text-transform:uppercase;letter-spacing:0.05em;margin:10px 0 5px;">${title}</div>`+shown+more;
+  };
+  const one=id=>{ const r=rippleRoutes(id); return r.length?r:[]; };
+  const direct=[...byEffect[1],...byEffect[-1],...byEffect[0]].filter(id=>stepOf(id)===1);
+  const upDown=v=>byEffect[v].filter(id=>stepOf(id)>1);
+  const parts=[];
+  parts.push(`<div style="margin-bottom:6px;">You are asking what happens across your map if <strong>${o}</strong> goes up. Here is what your map says.</div>`);
+  parts.push(sec('Straight away','var(--ink)',direct,6,id=>{
+    const v=KNOCK.effect.get(id), r=one(id).find(x=>x.links.length===1)||one(id)[0];
+    if(v===0) return line(id,'is connected, but the link has no sign yet.','I cannot say which way it moves.');
+    if(v==='mixed') return line(id,'is pulled both ways.','');
+    return line(id,'goes '+dir(v)+'.',r&&r.links.length===1?`More ${o} means ${v===1?'more':'less'} ${nm(id)}.`:'');
+  }));
+  parts.push(sec('Then, further round','var(--ink)',[...upDown(1),...upDown(-1)].sort((a,b)=>stepOf(a)-stepOf(b)),6,id=>{
+    const v=KNOCK.effect.get(id), r=one(id)[0];
+    return line(id,'goes '+dir(v)+'.',r?tell(r):'');
+  }));
+  parts.push(sec('Pulled both ways','#B45309',byEffect.mixed,6,id=>{
+    const rs=one(id), up=rs.find(x=>x.net===1), dn=rs.find(x=>x.net===-1);
+    return `<div style="margin:0 0 7px;"><strong>${nm(id)}</strong> goes up by one route and down by another, so the map cannot say which wins.`+
+      (up?`<div style="color:var(--ink-m);margin-top:2px;">Up: ${tell(up)}</div>`:'')+(dn?`<div style="color:var(--ink-m);margin-top:2px;">Down: ${tell(dn)}</div>`:'')+`</div>`;
+  }));
+  parts.push(sec('Cannot tell yet','#52525B',byEffect[0].filter(id=>stepOf(id)>1),6,id=>{
+    const r=one(id).find(x=>x.net===0)||one(id)[0];
+    return line(id,'is reached, but a link on the way has no sign.',r?tell(r):'');
+  }));
+  const bits=[]; if(T.up) bits.push(`${T.up} ${T.up===1?'goes':'go'} up`); if(T.down) bits.push(`${T.down} ${T.down===1?'goes':'go'} down`); if(T.mixed) bits.push(`${T.mixed} ${T.mixed===1?'is':'are'} pulled both ways`); if(T.unknown) bits.push(`${T.unknown} ${T.unknown===1?'is':'are'} unclear because a link has no sign`);
+  parts.push(`<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bdr);font-weight:600;color:var(--ink);">In short: of the ${T.all} items it reaches, ${bits.join(', ')}.</div>`);
+  parts.push(`<div style="margin-top:4px;color:var(--ink-h);font-size:11px;">Up and down say which way things move. The map does not record how big the change is.</div>`);
+  return `<div style="border:1px solid var(--bdr);border-radius:10px;background:var(--surf);padding:11px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.5;color:var(--ink);box-shadow:var(--neu-raised-sm);">`+
+    `<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);margin-bottom:4px;">In plain words</div>`+parts.join('')+`</div>`;
 }
 function rippleRoutes(targetId){
   if(!KNOCK||!KNOCK.out) return [];
@@ -7700,7 +7940,16 @@ function mixedHelpHtml(){
     `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">These are the ones worth talking about. A change aimed here is fighting itself, so the real question is which route is stronger in practice &mdash; and the map cannot answer that. It records direction, never size.</div>`+
     `<div style="margin-top:6px;">Open one to see both chains. If the two disagree because a + or &minus; sign is wrong, that is the quickest way to spot it.</div></div>`;
 }
-let _polHelpOpen=true;
+function _polExample(sign){
+  const want=sign===1?'positive':'negative';
+  const e=edges.find(x=>x.polarity===want&&x.source&&x.target);
+  if(!e) return '';
+  const g=v=>{ const id=(typeof v==='object')?v.id:v; const n=nodes.find(x=>x.id===id); return n?escHtml(n.label||'Untitled'):''; };
+  const a=g(e.source), b=g(e.target); if(!a||!b) return '';
+  return sign===1?`On your map, ${a} and ${b} are linked this way: more ${a}, more ${b}; less ${a}, less ${b}.`
+                 :`On your map, ${a} and ${b} are linked this way: more ${a}, less ${b}; less ${a}, more ${b}.`;
+}
+let _polHelpOpen=false;
 function togglePolarityHelp(){ _polHelpOpen=!_polHelpOpen; renderRipplePane(); }
 function polarityHelpHtml(){
   if(MAP_TYPE!=='systems') return '';
@@ -7708,8 +7957,8 @@ function polarityHelpHtml(){
     `<span>Polarity: what the + and &minus; signs mean</span><span style="font-size:9px;">${_polHelpOpen?'\u25BE':'\u25B8'}</span></button>`;
   if(!_polHelpOpen) return head;
   return head+`<div style="border:1px solid var(--bdr);border-radius:8px;background:var(--surf-2);padding:9px 10px;margin-bottom:12px;font-size:11.5px;line-height:1.5;color:var(--ink-m);">`+
-    `<div>A <strong>positive</strong> link, marked <span style="color:#16A34A;font-weight:800;">+</span>, means the two move <strong>the same way</strong>. More rain, more puddles. Less rain, fewer puddles.</div>`+
-    `<div style="margin-top:5px;">A <strong>negative</strong> link, marked <span style="color:#DC2626;font-weight:800;">&minus;</span>, means they move <strong>opposite ways</strong>. More sun, fewer puddles. Less sun, more puddles.</div>`+
+    `<div>A <strong>positive</strong> link, marked <span style="color:#16A34A;font-weight:800;">+</span>, means the two move <strong>the same way</strong>. ${_polExample(1)||'More rain, more puddles. Less rain, fewer puddles.'}</div>`+
+    `<div style="margin-top:5px;">A <strong>negative</strong> link, marked <span style="color:#DC2626;font-weight:800;">&minus;</span>, means they move <strong>opposite ways</strong>. ${_polExample(-1)||'More sun, fewer puddles. Less sun, more puddles.'}</div>`+
     `<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bdr);">Positive and negative are not good and bad. More burnout causing more sickness is a positive link, because both rise together.</div>`+
     `<div style="margin-top:5px;">Hover any connection on the map and it will say its sign in plain words.</div></div>`;
 }
@@ -7779,6 +8028,81 @@ function clusterMemberFlagged(c,id){
 let ctxMenuNodeId=null,_ctxClientX=0,_ctxClientY=0;
 let ctxRegionId=null;
 function closeRegionCtxMenu(){ const m=document.getElementById('region-ctx-menu'); if(m) m.style.display='none'; ctxRegionId=null; }
+function scopeToItem(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  ITEM_SCOPE_ID=id;
+  const inp=document.getElementById('search-input'); if(inp) inp.value=n.label||'';
+  applyFilters();
+  // the item plus whoever it connects to directly
+  edges.forEach((e,i)=>{
+    const a=typeof e.source==='object'?e.source.id:e.source, b=typeof e.target==='object'?e.target.id:e.target;
+    if(a===id||b===id){ highlightIds.add(a); highlightIds.add(b); highlightEdges.add(i); }
+  });
+  updateFilterCount(highlightIds.size,true);
+  if(typeof refreshInsightsIfOpen==='function') refreshInsightsIfOpen();
+  draw();
+}
+function renderItemPane(){
+  const el=document.getElementById('dock-pane-item'); if(!el) return;
+  const n=nodes.find(x=>x.id===ITEM_ID);
+  if(!n){ el.innerHTML='<div style="font-size:11.5px;color:var(--ink-h);">No item chosen. Right-click an item and choose Report on this.</div>'; return; }
+  el.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:4px;">`+
+    `<div style="flex:1;"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink-h);">Item</div>`+
+    `<div style="font-size:15px;font-weight:800;color:var(--ink);margin-top:2px;">${escHtml(n.label||'Report')}</div></div>`+
+    `<button type="button" onclick="closeItemReport()" style="flex-shrink:0;height:26px;padding:0 12px;font-size:11px;font-weight:600;">Close</button></div>`+
+    `<div style="display:flex;align-items:center;gap:12px;margin:2px 0 4px;"><button type="button" onclick="knockOnNode(${n.id})" style="height:26px;padding:0 12px;font-size:11.5px;font-weight:600;">Ripple effects</button>`+
+    `<button type="button" onclick="openNodeProfilePage(${n.id})" style="border:none;background:none;padding:0;font-size:11.5px;color:var(--acc);text-decoration:underline;cursor:pointer;">Open as a full page to print</button></div>`+
+    buildNodeProfileHTML(n.id);
+}
+function closeItemReport(){ ITEM_ID=null; dockShow('glance'); }
+function openNodeProfilePage(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  document.getElementById('profile-title').textContent=n.label||'Report';
+  document.getElementById('profile-body').innerHTML=buildNodeProfileHTML(id);
+  document.getElementById('profile-modal-bg').classList.remove('hidden');
+}
+function closeProfileModal(){ document.getElementById('profile-modal-bg').classList.add('hidden'); }
+// A connection in the report: slide the map to it and open its report, panel stays open
+function _profileGoto(id){
+  const modalOpen=!document.getElementById('profile-modal-bg').classList.contains('hidden');
+  if(modalOpen){ closeProfileModal(); if(typeof focusOnNode==='function') focusOnNode(id); return; }
+  const n=nodes.find(x=>x.id===id); if(!n) return;
+  scopeToItem(id); ITEM_ID=id; _dockApply();
+  panX=W/2-n.x*zoom; panY=H/2-n.y*zoom; draw();
+}
+function buildNodeProfileHTML(id){
+  const n=nodes.find(x=>x.id===id); if(!n) return '<div style="color:var(--txt-m);">Not found.</div>';
+  const e=escHtml, I=computeInsights(), NOUN=mapNounPack(), ns=NOUN[0], np=NOUN[1], C=_CHART_PALETTE;
+  const inPool=I.pool.some(p=>p.id===id);
+  // links from the whole map, not just the current filter, so a profile is never short because of an active filter
+  const links=[];
+  edges.forEach(ed=>{
+    const a=typeof ed.source==='object'?ed.source.id:ed.source, b=typeof ed.target==='object'?ed.target.id:ed.target;
+    if(a===id||b===id){ const oid=a===id?b:a, on=nodes.find(x=>x.id===oid); if(on&&on.id!==id) links.push({n:on,str:ed.strength||'moderate',note:ed.note||''}); }
+  });
+  const rank={strong:0,moderate:1,weak:2};
+  links.sort((x,y)=>(rank[x.str]??1)-(rank[y.str]??1)||String(x.n.label).localeCompare(String(y.n.label)));
+  const adj=_insGraph(nodes.filter(x=>x.type!=='centre')).adj;
+  const loss=adj.has(id)?_connLoss(adj,id,nodes.filter(x=>x.type!=='centre').length):{cut:0};
+  const tile=(v,l,c)=>`<div style="flex:1 1 90px;background:${c}14;border-top:3px solid ${c};border-radius:var(--radius);box-shadow:var(--neu-raised-sm);padding:8px 10px;"><div style="font-size:18px;font-weight:700;color:${c};">${v}</div><div style="font-size:10.5px;color:var(--txt-m);">${l}</div></div>`;
+  let h=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;">`+tile(links.length,'connections',C[0])+tile(loss.cut,loss.cut===1?'cut off if removed':'cut off if removed',C[loss.cut?2:1])+(n.colourLabel?tile(e(_rTrunc(n.colourLabel,12)),'group',C[3]):'')+`</div>`;
+  const detail=[n.pJobTitle,n.pCompany,n.pSector,n.area].filter(Boolean).join(' · ');
+  if(detail) h+=`<div style="font-size:12px;color:var(--txt-m);margin-bottom:8px;">${e(detail)}</div>`;
+  if(!inPool) h+=`<div style="font-size:11px;color:var(--txt-m);background:var(--surf-2);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px;">Hidden by the current filter. These figures are for the whole map.</div>`;
+  // what it means
+  const says=[];
+  if(loss.cut>0) says.push(['HOLDS THE MAP TOGETHER',C[2],`Take ${e(n.label)} out and ${loss.cut} ${loss.cut===1?ns:np} lose their only route to the rest of the map.`]);
+  else if(links.length) says.push(['NOT A SINGLE POINT OF FAILURE',C[1],`Everything else stays joined up if ${e(n.label)} is removed.`]);
+  if(!links.length) says.push(['NOT CONNECTED',C[5],`${e(n.label)} has no links yet.`]);
+  const strongN=links.filter(l=>l.str==='strong').length;
+  if(strongN) says.push(['STRONGEST TIES',C[0],`${strongN} of ${e(n.label)}'s links ${strongN===1?'is':'are'} marked strong: ${e(links.filter(l=>l.str==='strong').slice(0,4).map(l=>l.n.label).join(', '))}${strongN>4?' and more':''}.`]);
+  if(says.length) h+=says.map(x=>_repCard(...x)).join('');
+  if(n.notes) h+=`<div style="font-size:12px;color:var(--ink);background:var(--surf-2);border-radius:var(--radius);padding:8px 10px;margin:8px 0;white-space:pre-wrap;">${e(n.notes)}</div>`;
+  h+=`<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--txt-h);margin:10px 0 4px;">Connections (${links.length})</div>`;
+  if(links.length) h+=links.map(l=>`<div class="report-row" style="cursor:pointer;" onclick="_profileGoto(${l.n.id})" title="Click to find on the map"><span>${e(l.n.label)}</span><span class="report-stat">${e(l.str)}</span></div>`).join('');
+  else h+=`<div style="font-size:12px;color:var(--txt-m);">None yet.</div>`;
+  return h;
+}
 function closeNodeCtxMenu(){
   const m=document.getElementById('node-ctx-menu');
   if(m) m.style.display='none';
@@ -7890,6 +8214,27 @@ function updateBgMenuItems(){
   const hasBg=!!bgImg;
   const rem=document.getElementById('btn-settings-remove-bg');
   if(rem) rem.style.display=hasBg?'':'none';
+}
+function setBgColour(c){ BG_COLOUR=c||''; syncBgColourUI(); saveState(); markUnsaved(); draw(); }
+function syncBgColourUI(){
+  if(typeof syncHighlightUI==='function') syncHighlightUI();
+  const box=document.getElementById('bg-colour-swatches'); if(!box) return;
+  box.innerHTML=BG_COLOURS.map(([name,c])=>`<button onclick="setBgColour('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c||'#ffffff'};border:1px solid var(--bdr-m);${c===BG_COLOUR?'outline:2px solid var(--ink);outline-offset:2px;':''}"></button>`).join('');
+}
+const HL_COLOURS=[['Orange','#F07A2B'],['Blue','#3B82F6'],['Teal','#0D9488'],['Purple','#7C3AED'],['Pink','#DB2777'],['Green','#16A34A'],['Graphite','#3F3F46']];
+function applyHighlight(c){ if(/^#[0-9a-f]{6}$/i.test(c||'')) document.documentElement.style.setProperty('--hl',c); }
+function setHighlight(c){ applyHighlight(c); try{ localStorage.setItem('puddl-hl',c); }catch(e){} syncHighlightUI(); }
+function syncHighlightUI(){
+  const box=document.getElementById('hl-colour-swatches'); if(!box) return;
+  const cur=(getComputedStyle(document.documentElement).getPropertyValue('--hl')||'').trim().toLowerCase();
+  // built once: re-building while the colour wheel is open would close it
+  if(!box.dataset.built){
+    box.dataset.built='1';
+    box.innerHTML=HL_COLOURS.map(([name,c])=>`<button data-c="${c}" onclick="setHighlight('${c}')" title="${name}" aria-label="${name}" style="width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2px solid var(--surf);"></button>`).join('')+
+      `<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-m);cursor:pointer;">Other <input id="hl-colour-input" type="color" value="#f07a2b" oninput="setHighlight(this.value)" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></label>`;
+  }
+  box.querySelectorAll('button[data-c]').forEach(b=>{ const on=b.dataset.c.toLowerCase()===cur; b.style.outline=on?'2px solid var(--ink)':''; b.style.outlineOffset=on?'2px':''; });
+  const inp=document.getElementById('hl-colour-input'); if(inp&&/^#[0-9a-f]{6}$/i.test(cur)&&document.activeElement!==inp) inp.value=cur;
 }
 function setTheme(theme){
   document.documentElement.setAttribute('data-theme',theme);
@@ -8120,7 +8465,7 @@ function showHoverPanel(id){
   hoverPanelNodeId=id;
   hoverEdgeIndex=null;
   sidePanelNodeId=id;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display=''; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display=''; }
 
   // Hover highlight: available during ordinary editing as well as view mode. After the
   // deliberate pause, keep the node and its immediate connections bright and fade the next ring.
@@ -8160,7 +8505,7 @@ function scheduleHoverPanel(id){
     const next=hoverCandidateId;
     hoverCandidateId=null;
     if(next) showHoverPanel(Number(next.slice(5)));
-  },2000);
+  },700);
 }
 function scheduleEdgeHoverPanel(index){
   const key='edge:'+index;
@@ -8181,7 +8526,7 @@ function showEdgeHoverPanel(index){
   const a=nodes.find(n=>n.id===aid), b=nodes.find(n=>n.id===bid);
   if(!a||!b) return;
   hoverPanelNodeId=null; hoverEdgeIndex=index;
-  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; }
+  { const fb=document.getElementById('hp-focus-btn'); if(fb) fb.style.display='none'; const rb=document.getElementById('hp-ripple-btn'); if(rb) rb.style.display='none'; }
   highlightIds.clear(); highlightEdges.clear(); secondaryIds.clear();
   highlightIds.add(aid); highlightIds.add(bid); highlightEdges.add(index);
   _animateHoverFocus();
@@ -8495,6 +8840,62 @@ function renderHoverPanel(n){
     });
   }
 
+  function wireDockRail(){
+    var rail=document.querySelector('.zoom-btns');
+    if(!rail||rail.dataset.viewerWired) return;
+    rail.dataset.viewerWired='1';
+    var btns=Array.prototype.slice.call(rail.querySelectorAll('button'));
+    var label=document.createElement('div');
+    label.className='dock-label';
+    rail.appendChild(label);
+    var labelTimer=null, activeBtn=null;
+
+    function resetScales(){ btns.forEach(function(b){ b.style.transform='scale(1) translateX(0)'; }); }
+
+    rail.addEventListener('mousemove',function(e){
+      btns.forEach(function(b){
+        var r=b.getBoundingClientRect();
+        var cy=r.top+r.height/2;
+        var dist=Math.abs(e.clientY-cy);
+        var falloff=Math.max(0,1-dist/70);
+        var scale=1+0.32*falloff;
+        var shift=-6*falloff;
+        b.style.transform='scale('+scale.toFixed(3)+') translateX('+shift.toFixed(2)+'px)';
+      });
+    });
+    rail.addEventListener('mouseleave',function(){
+      resetScales();
+      clearTimeout(labelTimer);
+      label.classList.remove('show');
+      activeBtn=null;
+    });
+
+    btns.forEach(function(b){
+      b.addEventListener('mouseenter',function(){
+        activeBtn=b;
+        var text=b.getAttribute('title')||b.getAttribute('aria-label')||'';
+        b._puddlTitle=text;
+        if(text) b.removeAttribute('title'); // suppress the native tooltip; we show our own
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        labelTimer=setTimeout(function(){
+          if(activeBtn!==b||!text) return;
+          var railRect=rail.getBoundingClientRect();
+          var r=b.getBoundingClientRect();
+          label.textContent=text;
+          label.style.top=(r.top-railRect.top+r.height/2)+'px';
+          label.classList.add('show');
+        },750);
+      });
+      b.addEventListener('mouseleave',function(){
+        if(activeBtn===b) activeBtn=null;
+        clearTimeout(labelTimer);
+        label.classList.remove('show');
+        if(b._puddlTitle){ b.setAttribute('title',b._puddlTitle); b._puddlTitle=null; }
+      });
+    });
+  }
+
   function wirePresentationDivider(){
     var divider=document.getElementById('present-divider');
     var left=document.getElementById('present-left');
@@ -8545,6 +8946,7 @@ function renderHoverPanel(n){
 
   wireViewerCanvas();
   wirePresentationDivider();
+  wireDockRail();
 
   // The canvas backing store starts at the browser default (300x150) until
   // something sizes it. The real app does this with a top-level resize()
