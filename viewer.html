@@ -7022,7 +7022,8 @@ function buildStrengthReport(){
   html+=_strengthDonutHTML(visEdges);
   if(hubs.length){
     html+=`<div class="report-section"><h4>Who is held tightest</h4>
-      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score adds up the links: strong 3, moderate 2, weak 1. The little bar shows the mix of strong, moderate and weak.</div>`;
+      <div style="font-size:11px;color:var(--txt-m);margin-bottom:8px;">Score adds up the links: strong 3, moderate 2, weak 1. The little bar shows the mix of strong, moderate and weak.</div>
+      <div style="font-size:11px;color:var(--txt-m);margin-bottom:10px;display:flex;gap:14px;align-items:center;">${['strong','moderate','weak'].map(k=>`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:16px;height:5px;border-radius:3px;background:${_STR_COL[k]};display:inline-block;"></span>${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</div>`;
     hubs.forEach((n,i)=>{
       const sc=score[n.id], pct=Math.round((sc/maxScore)*100), col=_CHART_PALETTE[i%_CHART_PALETTE.length], c=cnt[n.id], t=c.strong+c.moderate+c.weak;
       const seg=(k)=>c[k]?`<div style="width:${Math.round(100*c[k]/t)}%;background:${_STR_COL[k]};height:5px;"></div>`:'';
